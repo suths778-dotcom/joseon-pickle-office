@@ -817,7 +817,7 @@ var Stage = (function () {
   var ZONES = {
     throne:      { x: [0.42, 0.62], y: [0.42, 0.62] },
     secretariat: { x: [0.26, 0.56], y: [0.58, 0.90] },
-    hall:        { x: [0.42, 0.84], y: [0.42, 0.84] },
+    hall:        { x: [0.54, 0.86], y: [0.54, 0.86] },
     library:     { x: [0.60, 0.88], y: [0.28, 0.54] }
   };
   var LINES = {
@@ -1013,7 +1013,7 @@ var Stage = (function () {
     var tx = z.x[0] + Math.random() * (z.x[1] - z.x[0]);
     var ty = z.y[0] + Math.random() * (z.y[1] - z.y[0]);
     /* 어좌 앞 전포 한가운데는 비워 두어 전하가 가리지 않게 */
-    var band = 0.15;
+    var band = 0.19;
     if (Math.abs(tx - ty) < band && (tx + ty) < 1.06) {
       if (Math.random() < 0.5) tx = ty + band; else ty = tx + band;
     }
