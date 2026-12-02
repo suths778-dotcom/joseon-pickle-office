@@ -665,11 +665,10 @@ var SD_LOOK = {
 /* 손에 드는 물건 */
 function sdPropArt(kind) {
   if (kind === 'brush') {
-    return '<g transform="translate(76,95) rotate(16)">' +
-      '<rect x="-1.7" y="-32" width="3.4" height="25" rx="1.7" fill="#8a5a2c"/>' +
-      '<rect x="-1.7" y="-11.4" width="3.4" height="3.4" fill="#c9a227"/>' +
-      '<path d="M-2.7 -32 h5.4 l1.5 -8.6 h-8.4 z" fill="#33333c"/>' +
-      '<path d="M-1.1 -41 h2.2" stroke="#4a4a56" stroke-width="1.6" stroke-linecap="round"/>' +
+    return '<g transform="translate(75,93.6) rotate(20)">' +
+      '<rect x="-1.6" y="-25" width="3.2" height="18.6" rx="1.6" fill="#8a5a2c"/>' +
+      '<rect x="-1.8" y="-8.4" width="3.6" height="3.2" rx=".6" fill="#c9a227"/>' +
+      '<path d="M-2.6 -25 h5.2 l1.4 -8 h-8 z" fill="#33333c"/>' +
     '</g>';
   }
   if (kind === 'fan') {
@@ -696,8 +695,8 @@ function sdHatArt(id, kind) {
   if (kind === 'samo' || kind === 'samo2') {
     var gold = kind === 'samo';
     return '<g class="hat">' +
-      '<path d="M34 25 L 23.6 5.4 Q 22.4 2.4 25.8 4.2 L 39 22 Z" fill="#2b2b36"/>' +
-      '<path d="M66 25 L 76.4 5.4 Q 77.6 2.4 74.2 4.2 L 61 22 Z" fill="#2b2b36"/>' +
+      '<rect x="30.6" y="6.6" width="5.4" height="16" rx="2.4" transform="rotate(-9 33.3 14.6)" fill="#2b2b36"/>' +
+      '<rect x="64" y="6.6" width="5.4" height="16" rx="2.4" transform="rotate(9 66.7 14.6)" fill="#2b2b36"/>' +
       '<path d="M31 26 Q 31 5 50 5 Q 69 5 69 26 Z" fill="url(#' + id + 'hat)"/>' +
       '<rect x="29" y="21" width="42" height="6" rx="3" fill="#12121a"/>' +
       (gold
@@ -712,8 +711,7 @@ function sdHatArt(id, kind) {
       '<path d="M23 28 Q 23 9 50 9 Q 77 9 77 28 Z" fill="url(#' + id + 'hat)"/>' +
       '<rect x="21.5" y="23.4" width="57" height="6" rx="3" fill="#12121a"/>' +
       '<path d="M27 16 Q 50 7.4 73 16" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1.4"/>' +
-      '<circle cx="21" cy="27" r="3.4" fill="#12121a"/>' +
-      '<path d="M20 29 q-3.4 4.6 -1.2 9" fill="none" stroke="#12121a" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M35 24.6 Q 50 20.6 65 24.6" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="1.1"/>' +
     '</g>';
   }
   return '';
@@ -812,8 +810,12 @@ function sdFigure(p) {
       '<g class="arm-rest">' +
         '<path d="M33.5 66.5 Q 24 70 21.4 82 Q 20.4 91.6 27.4 90.6 Q 33.4 89.6 34.2 79 Q 34.6 71.6 37.6 69 Z" fill="' + sleeve + '" stroke="' + dark + '" stroke-width=".8"/>' +
         '<path d="M66.5 66.5 Q 76 70 78.6 82 Q 79.6 91.6 72.6 90.6 Q 66.6 89.6 65.8 79 Q 65.4 71.6 62.4 69 Z" fill="' + sleeve + '" stroke="' + dark + '" stroke-width=".8"/>' +
+        '<path d="M21.8 85.4 Q 26.6 89.6 32.4 87.8" fill="none" stroke="' + dark + '" stroke-width="2.6" opacity=".55"/>' +
+        '<path d="M78.2 85.4 Q 73.4 89.6 67.6 87.8" fill="none" stroke="' + dark + '" stroke-width="2.6" opacity=".55"/>' +
         '<ellipse cx="26.4" cy="92.6" rx="5.3" ry="4.8" fill="url(#' + id + 'skin)" stroke="#e6b892" stroke-width=".8"/>' +
         '<ellipse cx="73.6" cy="92.6" rx="5.3" ry="4.8" fill="url(#' + id + 'skin)" stroke="#e6b892" stroke-width=".8"/>' +
+        '<path d="M23.4 90.2 q1.4 -1.4 2.6 -.4" fill="none" stroke="#e0ad86" stroke-width="1" stroke-linecap="round"/>' +
+        '<path d="M76.6 90.2 q-1.4 -1.4 -2.6 -.4" fill="none" stroke="#e0ad86" stroke-width="1" stroke-linecap="round"/>' +
         sdPropArt(look.prop) +
       '</g>' +
       /* 목 · 머리 */
@@ -828,6 +830,7 @@ function sdFigure(p) {
       '<path d="M23.6 34 Q 20.6 40 21.4 47.6" fill="none" stroke="#33200f" stroke-width="4" stroke-linecap="round"/>' +
       '<path d="M76.4 34 Q 79.4 40 78.6 47.6" fill="none" stroke="#33200f" stroke-width="4" stroke-linecap="round"/>' +
       sdHatArt(id, look.hat) +
+      '<path d="M24.8 30.2 Q 30.4 25.6 36.6 29.2 Q 42.4 24.8 50 28.2 Q 57.6 24.8 63.4 29.2 Q 69.6 25.6 75.2 30.2 Q 63 34.4 50 33.8 Q 37 34.4 24.8 30.2 Z" fill="#33200f"/>' +
       sdFaceArt(id, { mouth: look.prop === 'scroll' ? 'o' : 'smile' }) +
       /* 팔 (지시 자세) */
       '<g class="arm-point">' +
