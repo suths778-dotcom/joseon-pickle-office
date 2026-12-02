@@ -561,7 +561,7 @@ const App = (function () {
 
       const badges = [];
       if (r.id === 'hall') badges.push('대화 ' + count);
-      if (r.id === 'library') badges.push('진행 ' + count);
+      if (r.id === 'library') badges.push('남은 일 ' + count);
       if (r.id === 'secretariat') badges.push('집무 ' + count + '명');
       if (r.id === 'throne') badges.push('어명 ' + count + '건');
 
@@ -571,8 +571,9 @@ const App = (function () {
 
       let foot = '';
       if (r.id === 'throne') {
-        const openItems = boardList().filter(function (b) { return b.status === 'open'; });
-        foot = openItems.length ? ('최근 어명 · ' + openItems[0].title) : '아직 내려진 어명이 없습니다';
+        const all = boardList();
+        const openItems = all.filter(function (b) { return b.status !== 'done'; });
+        foot = openItems.length ? ('최근 어명 · ' + openItems[0].title) : (all.length ? '모든 어명이 완료되었습니다' : '아직 내려진 어명이 없습니다');
       } else if (r.id === 'secretariat') {
         const w = people.filter(function (p) { return p.status === 'working'; }).length;
         foot = '출근 ' + w + '명 · 대기 ' + (people.length - w) + '명';
