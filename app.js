@@ -1331,7 +1331,7 @@ var Stage = (function () {
           a.y -= (sx >= 0 ? 1 : -1) * push;
         }
         if (Math.abs(sy) < sepY) {
-          var pushY = ((sepY - Math.abs(sy)) / BD) * kk * 0.85 * dt;
+          var pushY = ((sepY - Math.abs(sy)) / BD) * kk * 1.25 * dt;
           a.x += (sy >= 0 ? 1 : -1) * pushY;
           a.y += (sy >= 0 ? 1 : -1) * pushY;
         }
