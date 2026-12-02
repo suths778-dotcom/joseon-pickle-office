@@ -986,7 +986,7 @@ const App = (function () {
       room: active,
       status: active === 'throne' ? 'working' : 'idle',
       msg: !!(latest && latest.who === 'master'),
-      text: (latest && latest.who === 'master') ? clipText(latest.text, 20) : (active === 'throne' ? '집무 중' : ''),
+      text: (latest && latest.who === 'master') ? clipText(latest.text, 24) : (active === 'throne' ? '집무 중' : '거동 중'),
       title: '현수 전하 · ' + (active === 'throne' ? '집무 중' : '거동 중'),
       sig: 'master',
       svg: kingSvg()
@@ -1000,7 +1000,7 @@ const App = (function () {
         room: home,
         status: p.status || 'idle',
         msg: isMsg,
-        text: isMsg ? clipText(latest.text, 20) : (p.status === 'working' ? statusLabel(p.status) : ''),
+        text: isMsg ? clipText(latest.text, 24) : statusLabel(p.status),
         title: p.name + ' · ' + statusLabel(p.status),
         sig: p.id + '|' + (p.mark || '') + '|' + (p.color || ''),
         svg: figureSvg(p)
@@ -1029,6 +1029,10 @@ const App = (function () {
         const i = others.indexOf(t);
         return (i % 2 === 0 ? 1 : -1) * (Math.floor(i / 2) + 1);
       });
+      const hasMsg = arr.some(function (t) { return t.msg; });
+      if (hasMsg) {
+        arr.forEach(function (t) { if (!t.msg) t.text = ''; });
+      }
       const maxOff = Math.max(1, Math.max.apply(null, offs.map(function (v) { return Math.abs(v); })));
       const ah = Math.max(32, Math.min(78, b.width * 0.24));
       const slot = Math.max(20, Math.min(64, (b.width * 0.27) / maxOff));
