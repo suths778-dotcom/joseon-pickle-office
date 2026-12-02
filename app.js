@@ -1451,8 +1451,7 @@ const App = (function () {
         '</button>';
     }).join('');
     const mark = $('#stageRoom');
-    const r0 = ROOM_MAP[active];
-    if (mark && r0) mark.textContent = r0.sub;
+    if (mark) mark.textContent = ROOM_MAP.throne.sub;
   }
 
   function renderPanelHead() {
