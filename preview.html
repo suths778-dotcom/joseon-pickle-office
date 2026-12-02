@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SD 신하 미리보기</title>
+<style>
+  body{margin:0;background:#f6ecd8;font-family:system-ui,sans-serif;color:#2a2018}
+  h2{font-size:14px;margin:14px 12px 6px}
+  .row{display:flex;flex-wrap:wrap;gap:14px;padding:0 12px 10px}
+  .cell{background:#fffdf7;border:1px solid #e2d3b6;border-radius:10px;padding:8px 6px 4px;text-align:center}
+  .figbox{width:190px;height:250px;display:block;margin:0 auto}
+  .figbox svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px rgba(50,28,8,.25))}
+  .cap{font-size:12px;color:#6b5a44;margin-top:2px}
+  .actor .body-grp{transform-box:fill-box;transform-origin:50% 100%}
+  .actor .work-tool{opacity:0;transform-box:fill-box;transform-origin:50% 50%}
+  .actor .eyes{transform-box:fill-box;transform-origin:50% 50%}
+  .actor .foot{transform-box:fill-box;transform-origin:50% 50%}
+  .actor .arm-point{opacity:0}
+  .actor.pointing .arm-rest{opacity:0}
+  .actor.pointing .arm-point{opacity:1}
+  .actor.pointing .point-fx{opacity:1;animation:point-pulse .75s ease-out infinite}
+  @keyframes point-pulse{0%{transform:scale(.55);opacity:0}35%{opacity:1}100%{transform:scale(1.55);opacity:0}}
+  .actor.working .work-tool{opacity:1;animation:tool-float 1.8s ease-in-out infinite}
+  @keyframes tool-float{0%,100%{transform:translateY(0) rotate(-6deg);opacity:.95}50%{transform:translateY(-3px) rotate(6deg);opacity:1}}
+  .row.small .figbox{width:76px;height:100px}
+  #xml{font:12px/1.4 monospace;white-space:pre-wrap;background:#fff;margin:10px;padding:8px;border:1px solid #ddd}
+</style>
+</head>
+<body>
+<h2>1) 기본 모습 (190px)</h2>
+<div class="row" id="big"></div>
+<h2>2) 걸음 · 지시 · 집무 상태</h2>
+<div class="row small" id="states"></div>
+<h2>3) 명부 아이콘 크기 (38x50)</h2>
+<div class="row" id="icons" style="align-items:flex-end"></div>
+<div id="xml"></div>
+<script src="app.js?v=preview"></script>
+<script>
+(function () {
+  var people = [
+    { id: 'sosin',  name: '소신 (청록 단령·흉배·사모·붓)' },
+    { id: 'jaei',   name: '재이 (옥색 도포·유건·부채)' },
+    { id: 'guest1', name: '시운 (자주 도포·사모·두루마리)' },
+    { id: 'guest2', name: '게스트 (남색 도포·유건)' },
+    { id: 'master', name: '현수 전하 (비교)' }
+  ];
+  function cell(p, cls) {
+    var svg = p.id === 'master' ? kingSvg() : figureSvg(p);
+    return '<div class="cell"><span class="figbox ' + (cls || '') + '">' + svg + '</span>' +
+      '<div class="cap">' + p.name + (cls ? ' · ' + cls : '') + '</div></div>';
+  }
+  document.getElementById('big').innerHTML = people.map(function (p) { return cell(p, ''); }).join('');
+  var states = '';
+  people.slice(0, 4).forEach(function (p) {
+    ['actor walking', 'actor pointing', 'actor working', 'actor idle'].forEach(function (c) {
+      states += cell(p, c);
+    });
+  });
+  document.getElementById('states').innerHTML = states;
+  document.getElementById('icons').innerHTML = people.slice(0, 4).map(function (p) {
+    return '<div class="cell"><span class="figbox" style="width:38px;height:50px">' + figureSvg(p) + '</span></div>';
+  }).join('');
+
+  /* SVG XML 유효성: 브라우저 DOMParser 로 검사 */
+  var out = [];
+  people.forEach(function (p) {
+    var svg = p.id === 'master' ? kingSvg() : figureSvg(p);
+    var doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+    var err = doc.querySelector('parsererror');
+    out.push(p.id + ': ' + (err ? 'XML ERROR ' + err.textContent.slice(0, 120) : 'OK (' + svg.length + ' chars)'));
+  });
+  document.getElementById('xml').textContent = 'SVG 검사\n' + out.join('\n');
+})();
+</script>
+</body>
+</html>
