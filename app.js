@@ -833,6 +833,12 @@ var Stage = (function () {
   }
 
   function baseHeight() { return Math.min(H * 0.26, W * 0.235, 152); }
+  function xMargin() {
+    var half = baseHeight() * 0.76 / 2 + 3;
+    var span = W * (1 - SIDE * 2);
+    if (!span) return 0.05;
+    return Math.min(0.34, Math.max(0.03, half / span));
+  }
 
   function boot() {
     root = document.getElementById('palace');
@@ -911,6 +917,7 @@ var Stage = (function () {
     if (a.seated) { a.x = 0.5; a.y = 0.02; }
     a.tx = a.x; a.ty = a.y;
     setEyes(a);
+    if (!a.seated) { var xm0 = xMargin(); a.x = clamp(a.x, xm0, 1 - xm0); a.tx = a.x; }
     return a;
   }
 
@@ -955,7 +962,8 @@ var Stage = (function () {
   }
 
   function goTo(a, x, y) {
-    a.tx = clamp(x, 0.03, 0.97);
+    var m = xMargin();
+    a.tx = clamp(x, m, 1 - m);
     a.ty = clamp(y, 0, 1);
     a.walking = true;
   }
@@ -1064,7 +1072,8 @@ var Stage = (function () {
     var r = root.getBoundingClientRect();
     var nx = ((e.clientX - r.left) / r.width - SIDE) / (1 - SIDE * 2);
     var ny = ((e.clientY - r.top) / r.height - FLOOR_TOP) / (FLOOR_BOT - FLOOR_TOP);
-    nx = clamp(nx, 0.03, 0.97);
+    var xm1 = xMargin();
+    nx = clamp(nx, xm1, 1 - xm1);
     ny = clamp(ny, 0, 1);
     ripple(e.clientX - r.left, e.clientY - r.top);
     var a = actors.master;
@@ -1131,7 +1140,8 @@ var Stage = (function () {
         var push = (sepGap - Math.abs(ddx)) / sepGap * (a.walking ? 0.12 : 0.30) * dt;
         a.x += (ddx > 0 ? 1 : -1) * push;
       }
-      a.x = clamp(a.x, 0.03, 0.97);
+      var xm = xMargin();
+      a.x = clamp(a.x, xm, 1 - xm);
     }
 
     /* 점프 */
