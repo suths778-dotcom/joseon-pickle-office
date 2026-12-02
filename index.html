@@ -67,7 +67,7 @@
   .section-title span{font-size:.72rem;color:var(--ink-2);opacity:.85}
 
   .map-wrap{position:relative}
-  .map-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 18px;padding-top:34px}
+  .map-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 26px;padding-top:34px}
   @media (max-width:430px){ .map-grid{grid-template-columns:1fr} }
 
   /* ---------- 방(건물) ---------- */
@@ -78,7 +78,7 @@
     transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
   .room:hover{transform:translateY(-3px);box-shadow:0 16px 30px rgba(74,47,22,.2)}
   .room.active{border-color:#b9912f;box-shadow:0 0 0 2px rgba(201,162,39,.42),0 16px 30px rgba(74,47,22,.2)}
-  .roof{position:absolute;left:-14px;right:-14px;top:-18px;height:19px;z-index:2;
+  .roof{position:absolute;left:-10px;right:-10px;top:-18px;height:19px;z-index:2;
     background:linear-gradient(180deg,#6b4a26 0%,#3d2613 48%,#241507 100%);
     border-radius:50% 50% 4px 4px/100% 100% 4px 4px;
     box-shadow:0 3px 7px rgba(40,24,8,.2),inset 0 1px 0 rgba(255,214,140,.35)}
