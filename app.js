@@ -646,7 +646,7 @@ function kingSeatedSvg() {
 /* --- 조선 관복 색감 (피클별) --- */
 function robePalette(p) {
   var map = {
-    sosin:  { a: '#4ea39a', b: '#226b73', c: '#123f4a' },   /* 청록 단령 */
+    sosin:  { a: '#3d93a8', b: '#1c5f7a', c: '#0e3a4e' },   /* 청록 단령 */
     jaei:   { a: '#63b39a', b: '#2b8271', c: '#175648' },   /* 옥색 도포 */
     guest1: { a: '#b8576f', b: '#8a2f4e', c: '#5a1b32' },   /* 자주 도포 */
     guest2: { a: '#5175ad', b: '#2b4676', c: '#1a2c4e' }    /* 남색 도포 */
