@@ -979,7 +979,7 @@ var Stage = (function () {
     a.pointTimer = setTimeout(function () {
       a.pointing = false;
       a.el.classList.remove('pointing');
-    }, 12000);
+    }, 120000);
     say(a, line || pick(LINES.order), 2400, true);
     var target = (targetId && targetId !== 'master' && actors[targetId]) ? actors[targetId] : (actors.sosin || nearest(a));
     if (!target) return;
