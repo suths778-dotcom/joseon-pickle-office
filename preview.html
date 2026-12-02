@@ -28,14 +28,16 @@
 </style>
 </head>
 <body>
-<h2>1) 기본 모습 (240px)</h2>
+<h2>1) 기본 모습</h2>
 <div class="row" id="big"></div>
+<h2>1-2) 확대 (400px)</h2>
+<div class="row" id="zoom"></div>
 <h2>2) 걸음 · 지시 · 집무 상태</h2>
 <div class="row small" id="states"></div>
 <h2>3) 명부 아이콘 크기 (38x50)</h2>
 <div class="row" id="icons" style="align-items:flex-end"></div>
 <div id="xml"></div>
-<script src="app.js?v=preview"></script>
+<script src="app.js?v=p3"></script>
 <script>
 (function () {
   var people = [
@@ -50,6 +52,7 @@
     return '<div class="cell"><span class="figbox actor ' + (cls || 'idle') + '">' + svg + '</span>' +
       '<div class="cap">' + p.name + (cls ? ' · ' + cls : '') + '</div></div>';
   }
+  document.getElementById('zoom').innerHTML = people.map(function (p) { return cell(p, 'idle'); }).join('');
   document.getElementById('big').innerHTML = people.map(function (p) { return cell(p, 'idle'); }).join('');
   var states = '';
   people.slice(0, 4).forEach(function (p) {
