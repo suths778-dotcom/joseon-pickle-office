@@ -82,7 +82,7 @@
   .stage-top p{margin:0;font-size:.7rem;color:var(--ink-2);text-align:right}
   @media (max-width:600px){ .stage-top p{flex:1 1 100%;text-align:left;font-size:.64rem} }
 
-  .palace{position:relative;width:100%;aspect-ratio:1200/740;max-height:none;
+  .palace{position:relative;width:100%;aspect-ratio:1200/700;max-height:none;
     border-radius:20px;overflow:hidden;border:1px solid rgba(60,34,12,.6);background:#1a0e05;
     box-shadow:0 18px 38px rgba(74,47,22,.24),inset 0 0 0 3px rgba(201,162,39,.42);
     cursor:crosshair;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
@@ -171,7 +171,7 @@
   .jump-btn:hover{background:linear-gradient(180deg,rgba(96,60,24,.95),rgba(40,24,9,.95))}
   .jump-btn:active{transform:translateY(1px) scale(.98)}
   @media (max-width:640px){
-    .palace{width:100%;aspect-ratio:1200/740;height:auto;min-height:0}
+    .palace{width:100%;aspect-ratio:1200/700;height:auto;min-height:0}
     .stage-hud{right:8px;top:8px}
     .jump-btn{font-size:.72rem;padding:8px 12px}
     .hud-btn,.jump-btn{font-size:.68rem;padding:7px 9px}
@@ -390,7 +390,7 @@
       <p id="stageHint">마루를 누르면 전하가 그리로 거동하오 · 인물을 누르면 반응하오</p>
     </div>
     <div class="palace" id="palace" role="application" aria-label="어전 무대">
-      <svg class="hall-art" viewBox="0 0 1200 740" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+      <svg class="hall-art" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
 <defs>
   <radialGradient id="voidG" cx=".5" cy=".55" r=".78">
     <stop offset="0" stop-color="#2c1c0e"/><stop offset=".5" stop-color="#1a0f05"/><stop offset="1" stop-color="#0b0602"/>
@@ -465,7 +465,7 @@
     <polygon points="600,26 1124,198 1124,504 600,674 76,504 76,198"/>
   </clipPath>
 </defs>
-<rect width="1200" height="740" fill="url(#voidG)"/>
+<rect width="1200" height="700" fill="url(#voidG)"/>
 <polygon points="600,30 80,200 80,170 600,0" fill="url(#roofG)" stroke="#0d0f16" stroke-width="1"/>
 <polyline points="580,36.54 580,5.54" fill="none" stroke="#4a4f5c" stroke-width="1.6" opacity=".55"/>
 <polyline points="560,43.08 560,12.08" fill="none" stroke="#4a4f5c" stroke-width="1.6" opacity=".55"/>
@@ -708,7 +708,7 @@
 <ellipse cx="178.8" cy="471.1" rx="14" ry="6.4" fill="#3a2410"/>
 <g stroke="#2f6b45" stroke-width="4" stroke-linecap="round" fill="none"><path d="M178.8 471.1 q-16 -18 -22 -44"/><path d="M178.8 471.1 q2 -26 10 -50"/><path d="M178.8 471.1 q16 -14 26 -36"/></g>
 <g fill="#3f8355"><ellipse cx="156.8" cy="427.1" rx="9" ry="5" transform="rotate(-38 156.8 427.1)"/><ellipse cx="188.8" cy="421.1" rx="9" ry="5" transform="rotate(-24 188.8 421.1)"/><ellipse cx="204.8" cy="435.1" rx="8" ry="4.6" transform="rotate(28 204.8 435.1)"/></g>
-<rect width="1200" height="740" fill="url(#vign)"/>
+<rect width="1200" height="700" fill="url(#vign)"/>
 </svg>
 
       <div class="stage-actors" id="stageActors"></div>
@@ -811,6 +811,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=20261202b"></script>
+<script src="app.js?v=20261202c"></script>
 </body>
 </html>
