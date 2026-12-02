@@ -517,7 +517,7 @@ function kingSvg() {
         '<path d="M95 60 L 101 55" stroke="#f9d9b9" stroke-width="4.4" stroke-linecap="round"/>' +
         '<path d="M89 57 q4 -2 6 1" fill="none" stroke="#e8b994" stroke-width="1.2" stroke-linecap="round"/>' +
         '<g class="point-fx">' +
-          '<circle cx="100" cy="52" r="8" fill="none" stroke="#f2c94c" stroke-width="2" opacity=".95"/>' +
+          '<circle cx="100" cy="52" r="9" fill="none" stroke="#f2c94c" stroke-width="2.4" opacity=".95"/>' +
           '<path d="M94 45 l 1 -6 M100 62 l 6 1 M89 47 l -5 -3" stroke="#f2c94c" stroke-width="2.2" stroke-linecap="round"/>' +
         '</g>' +
       '</g>' +
@@ -607,7 +607,7 @@ function kingSeatedSvg() {
         '<path d="M95 58 L 101 53" stroke="#f9d9b9" stroke-width="4.4" stroke-linecap="round"/>' +
         '<path d="M89 55 q4 -2 6 1" fill="none" stroke="#e8b994" stroke-width="1.2" stroke-linecap="round"/>' +
         '<g class="point-fx">' +
-          '<circle cx="100" cy="50" r="8" fill="none" stroke="#f2c94c" stroke-width="2" opacity=".95"/>' +
+          '<circle cx="100" cy="50" r="9" fill="none" stroke="#f2c94c" stroke-width="2.4" opacity=".95"/>' +
           '<path d="M94 43 l 1 -6 M100 60 l 6 1 M89 45 l -5 -3" stroke="#f2c94c" stroke-width="2.2" stroke-linecap="round"/>' +
         '</g>' +
       '</g>' +
@@ -983,7 +983,7 @@ var Stage = (function () {
     a.pointTimer = setTimeout(function () {
       a.pointing = false;
       a.el.classList.remove('pointing');
-    }, 120000);
+    }, 3000);
     say(a, line || pick(LINES.order), 2400, true);
     var target = (targetId && targetId !== 'master' && actors[targetId]) ? actors[targetId] : (actors.sosin || nearest(a));
     if (!target) return;
