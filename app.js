@@ -692,9 +692,9 @@ var Stage = (function () {
   var FLOOR_TOP = 0.742, FLOOR_BOT = 0.952, SIDE = 0.05;
   var ZONES = {
     throne:      { x: [0.40, 0.60], y: [0.00, 0.45] },
-    secretariat: { x: [0.08, 0.29], y: [0.10, 0.85] },
+    secretariat: { x: [0.06, 0.29], y: [0.10, 0.85] },
     hall:        { x: [0.30, 0.70], y: [0.20, 0.95] },
-    library:     { x: [0.71, 0.92], y: [0.10, 0.85] }
+    library:     { x: [0.68, 0.94], y: [0.10, 0.85] }
   };
   var LINES = {
     master: ['으음…', '어명을 살펴보자', '차 한 잔 오너라', '누구 없느냐?', '허허, 좋구나', '오늘도 바쁘도다'],
@@ -703,6 +703,7 @@ var Stage = (function () {
   };
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function sepGapNow() { return clamp(W ? 74 / (W * 0.9) : 0.085, 0.085, 0.16); }
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
   function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
 
@@ -824,8 +825,14 @@ var Stage = (function () {
     a.jumpDur = 0.56 + Math.random() * 0.08;
   }
 
-  function say(a, text, ms) {
+  function say(a, text, ms, force) {
     if (!a || !a.bubble) return;
+    if (!force) {
+      var t0 = nowMs();
+      for (var oid in actors) {
+        if (oid !== a.id && actors[oid].bubUntil > t0) return;
+      }
+    }
     a.bubble.textContent = text;
     a.bubble.classList.add('show');
     a.bubUntil = nowMs() + (ms || 2600);
@@ -839,7 +846,7 @@ var Stage = (function () {
     if (id === 'master') line = pick(['으음, 반갑도다', '내가 여기 있노라', '무슨 일이냐?', '하하, 좋구나']);
     else if (a.status === 'working') line = pick(['어명 살피는 중이옵니다', '열일 중이옵니다', '곧 올리겠사옵니다']);
     else line = pick(['전하, 부르셨사옵니까?', '말씀하시옵소서', '네, 들었사옵니다', '무엇을 도와드릴까요']);
-    say(a, line, 2600);
+    say(a, line, 2600, true);
     if (id !== 'master' && actors.master) a.face = actors.master.x < a.x ? -1 : 1;
   }
 
@@ -911,13 +918,14 @@ var Stage = (function () {
 
     /* 서로 겹치지 않게 살짝 밀어내기 */
     if (!a.walking) {
+      var sepGap = sepGapNow();
       for (var oid in actors) {
         if (oid === a.id) continue;
         var o = actors[oid];
         var ddx = a.x - o.x;
-        if (Math.abs(ddx) > 0.085 || Math.abs(a.y - o.y) > 0.62) continue;
+        if (Math.abs(ddx) > sepGap || Math.abs(a.y - o.y) > 0.62) continue;
         if (Math.abs(ddx) < 0.003) ddx = (a.id < oid ? -1 : 1) * 0.003;
-        var push = (0.085 - Math.abs(ddx)) / 0.085 * 0.30 * dt;
+        var push = (sepGap - Math.abs(ddx)) / sepGap * 0.30 * dt;
         a.x += (ddx > 0 ? 1 : -1) * push;
       }
       a.x = clamp(a.x, 0.03, 0.97);
@@ -968,7 +976,7 @@ var Stage = (function () {
 
   function draw(a) {
     var s = 0.80 + 0.30 * a.y;
-    var base = Math.min(H * 0.27, 156);
+    var base = Math.min(H * 0.26, W * 0.21, 152);
     var h = Math.max(26, base * s);
     var w = h * 0.76;
     var px = W * (SIDE + a.x * (1 - SIDE * 2));
@@ -1181,7 +1189,7 @@ const App = (function () {
     }).join('');
     const mark = $('#stageRoom');
     const r0 = ROOM_MAP[active];
-    if (mark && r0) mark.textContent = r0.hanja + ' ' + r0.name;
+    if (mark && r0) mark.textContent = r0.hanja + ' ' + r0.name + ' · ' + r0.sub;
   }
 
   function renderPanelHead() {
