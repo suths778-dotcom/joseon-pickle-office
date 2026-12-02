@@ -44,7 +44,7 @@
 
   /* ---------- 머리 ---------- */
   .site-header{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,#33200f 0%,#241509 62%,#1a0e05 100%);border-bottom:2px solid #b9912f;box-shadow:0 8px 24px rgba(30,18,6,.3)}
-  .tiles{height:17px;background:repeating-linear-gradient(90deg,#4a2f18 0 14px,#2b1a0c 14px 20px);border-bottom:1px solid rgba(255,205,120,.28)}
+  .tiles{height:16px;background-color:#241509;background-image:radial-gradient(circle at 50% 100%,#6b4726 0 52%,rgba(107,71,38,0) 53%);background-size:15px 16px;border-bottom:1px solid rgba(255,205,120,.35)}
   .header-inner{max-width:1180px;margin:0 auto;padding:11px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
   .brand{display:flex;align-items:center;gap:11px;min-width:0}
   .seal{flex:0 0 auto;width:40px;height:40px;border-radius:9px;display:grid;place-items:center;font-weight:700;font-size:1.3rem;color:#fff3dc;background:linear-gradient(150deg,#c0392b,#8c1f16);box-shadow:inset 0 0 0 2px rgba(255,235,200,.55),0 3px 9px rgba(0,0,0,.4)}
@@ -67,7 +67,7 @@
   .section-title span{font-size:.72rem;color:var(--ink-2);opacity:.85}
 
   .map-wrap{position:relative}
-  .map-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px;padding-top:14px}
+  .map-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 18px;padding-top:34px}
   @media (max-width:430px){ .map-grid{grid-template-columns:1fr} }
 
   /* ---------- 방(건물) ---------- */
@@ -78,14 +78,15 @@
     transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
   .room:hover{transform:translateY(-3px);box-shadow:0 16px 30px rgba(74,47,22,.2)}
   .room.active{border-color:#b9912f;box-shadow:0 0 0 2px rgba(201,162,39,.42),0 16px 30px rgba(74,47,22,.2)}
-  .roof{position:absolute;left:-9px;right:-9px;top:-15px;height:18px;z-index:2;border-radius:50% 50% 3px 3px/100% 100% 3px 3px;
-    background:linear-gradient(180deg,#56381c,#2b1a0c);
-    box-shadow:inset 0 1px 0 rgba(255,214,140,.4),0 2px 7px rgba(0,0,0,.22)}
-  .roof::before{content:"";position:absolute;left:9px;right:9px;top:-5px;height:7px;border-radius:50% 50% 0 0/100% 100% 0 0;background:linear-gradient(180deg,#6d4726,#39230f)}
-  .roof::after{content:"";position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(90deg,rgba(0,0,0,.5) 0 2px,transparent 2px 8px);opacity:.5}
-  .room.active .roof{background:linear-gradient(180deg,#6b4a22,#332012);box-shadow:inset 0 1px 0 rgba(255,220,150,.6),0 2px 9px rgba(0,0,0,.28)}
-  .eave{display:block;height:8px;border-radius:12px 12px 0 0;background:repeating-linear-gradient(90deg,#1f6f66 0 10px,#26456b 10px 20px,#a3261d 20px 30px,#c9a227 30px 40px);opacity:.88}
-  .room.active .eave{opacity:1}
+  .roof{position:absolute;left:-10px;right:-10px;top:-21px;height:26px;z-index:2;
+    background:linear-gradient(180deg,#5f3f21 0%,#3a2411 52%,#221507 100%);
+    clip-path:polygon(0% 100%,9% 33%,50% 0%,91% 33%,100% 100%)}
+  .roof::after{content:"";position:absolute;inset:0;clip-path:inherit;opacity:.5;
+    background:repeating-linear-gradient(98deg,rgba(0,0,0,.55) 0 2px,transparent 2px 8px)}
+  .room.active .roof{background:linear-gradient(180deg,#7a5528 0%,#4a2f16 52%,#2a1a0b 100%)}
+  .eave{display:block;height:6px;border-radius:10px 10px 0 0;border-top:1px solid rgba(201,162,39,.55);
+    background:repeating-linear-gradient(90deg,#2c6a61 0 9px,#2b4a6b 9px 18px,#8c3a30 18px 27px,#a98f3d 27px 36px);opacity:.8}
+  .room.active .eave{opacity:.95}
   .room-body{display:block;padding:12px 14px 14px}
   .room-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
   .room-name{font-size:1.06rem;font-weight:700;letter-spacing:.06em;color:var(--ink);display:flex;align-items:center;gap:7px}
