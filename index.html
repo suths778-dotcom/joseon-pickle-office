@@ -59,6 +59,7 @@
   .mode-badge.local{border-color:rgba(246,231,200,.32)}
   .btn-settings{font-family:inherit;font-size:.8rem;padding:7px 11px;border-radius:10px;border:1px solid rgba(201,162,39,.55);background:linear-gradient(180deg,rgba(201,162,39,.22),rgba(201,162,39,.08));color:#f8e8bf;cursor:pointer;white-space:nowrap}
   .btn-settings:hover{background:linear-gradient(180deg,rgba(201,162,39,.38),rgba(201,162,39,.16))}
+  @media (max-width:640px){ main{padding-left:12px;padding-right:12px} }
   @media (max-width:600px){
     .tiles{height:10px;background-size:13px 10px}
     .header-inner{padding:6px 10px;gap:8px}
@@ -173,8 +174,8 @@
   .jump-btn:hover{background:linear-gradient(180deg,rgba(96,60,24,.95),rgba(40,24,9,.95))}
   .jump-btn:active{transform:translateY(1px) scale(.98)}
   @media (max-width:640px){
-    .palace{width:100vw;height:clamp(420px,55vh,480px);
-      margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);
+    .palace{width:calc(100% + 24px);height:clamp(420px,55vh,480px);
+      margin-left:-12px;margin-right:-12px;
       border-radius:0;border-left:0;border-right:0;
       box-shadow:0 12px 26px rgba(74,47,22,.24),inset 0 0 0 3px rgba(201,162,39,.42)}
     .stage-hud{right:8px;top:8px}
@@ -817,6 +818,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=20261203a"></script>
+<script src="app.js?v=20261203b"></script>
 </body>
 </html>

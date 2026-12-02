@@ -1249,9 +1249,21 @@ var Stage = (function () {
         var du2 = a.x - o.x, dw2 = a.y - o.y;
         var sx = BW * (du2 - dw2);
         var sy = BD * (du2 + dw2);
-        if (Math.abs(sy) > 124 || Math.abs(sx) > 146) continue;
-        var push = ((146 - Math.abs(sx)) / BW) * (a.walking ? 0.35 : 1.05) * dt;
-        a.x += (sx >= 0 ? 1 : -1) * push;
+        /* 인물 크기에 맞춘 간격 — 화면이 좁아도 앞뒤로 갈라서게 */
+        var sepX = Math.max(104, (a.w || 90) * 1.06);
+        var sepY = Math.max(86, (a.h || 120) * 0.66);
+        if (Math.abs(sy) > sepY * 1.3 || Math.abs(sx) > sepX * 1.45) continue;
+        var kk = a.walking ? 0.32 : 1.0;
+        if (Math.abs(sx) < sepX) {
+          var push = ((sepX - Math.abs(sx)) / BW) * kk * dt;
+          a.x += (sx >= 0 ? 1 : -1) * push;
+          a.y -= (sx >= 0 ? 1 : -1) * push;
+        }
+        if (Math.abs(sy) < sepY) {
+          var pushY = ((sepY - Math.abs(sy)) / BD) * kk * 0.85 * dt;
+          a.x += (sy >= 0 ? 1 : -1) * pushY;
+          a.y += (sy >= 0 ? 1 : -1) * pushY;
+        }
       }
       var pc = clampFloor(a.x, a.y);
       a.x = pc.u; a.y = pc.w;
