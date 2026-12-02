@@ -511,14 +511,14 @@ function kingSvg() {
         '<circle cx="78.5" cy="93.5" r="5.6" fill="url(#' + id + 'skin)"/>' +
       '</g>' +
       '<g class="arm-point">' +
-        '<path d="M74 72 Q 85 64 90 55" fill="none" stroke="#a8281e" stroke-width="11.5" stroke-linecap="round"/>' +
-        '<circle cx="95" cy="51" r="11" fill="url(#' + id + 'gold)" opacity=".28"/>' +
-        '<circle cx="91" cy="53" r="6" fill="url(#' + id + 'skin)"/>' +
-        '<path d="M94 51 L 100 45" stroke="#f9d9b9" stroke-width="4.4" stroke-linecap="round"/>' +
-        '<path d="M88 48 q4 -2 6 1" fill="none" stroke="#e8b994" stroke-width="1.2" stroke-linecap="round"/>' +
+        '<path d="M74 76 Q 85 72 90 64" fill="none" stroke="#a8281e" stroke-width="11.5" stroke-linecap="round"/>' +
+        '<circle cx="95" cy="60" r="11" fill="url(#' + id + 'gold)" opacity=".28"/>' +
+        '<circle cx="92" cy="62" r="6" fill="url(#' + id + 'skin)"/>' +
+        '<path d="M95 60 L 101 55" stroke="#f9d9b9" stroke-width="4.4" stroke-linecap="round"/>' +
+        '<path d="M89 57 q4 -2 6 1" fill="none" stroke="#e8b994" stroke-width="1.2" stroke-linecap="round"/>' +
         '<g class="point-fx">' +
-          '<circle cx="99" cy="43" r="8" fill="none" stroke="#f2c94c" stroke-width="2" opacity=".95"/>' +
-          '<path d="M93 36 l 1 -6 M99 53 l 6 1 M88 38 l -5 -3" stroke="#f2c94c" stroke-width="2.2" stroke-linecap="round"/>' +
+          '<circle cx="100" cy="52" r="8" fill="none" stroke="#f2c94c" stroke-width="2" opacity=".95"/>' +
+          '<path d="M94 45 l 1 -6 M100 62 l 6 1 M89 47 l -5 -3" stroke="#f2c94c" stroke-width="2.2" stroke-linecap="round"/>' +
         '</g>' +
       '</g>' +
       '<circle cx="50" cy="41" r="30" fill="url(#' + id + 'skin)"/>' +
@@ -601,14 +601,14 @@ function kingSeatedSvg() {
       '</g>' +
       /* 팔 (지시 자세) */
       '<g class="arm-point">' +
-        '<path d="M73 70 Q 84 62 90 54" fill="none" stroke="#a8281e" stroke-width="11.5" stroke-linecap="round"/>' +
-        '<circle cx="95" cy="50" r="11" fill="url(#' + id + 'gold)" opacity=".28"/>' +
-        '<circle cx="91" cy="52" r="6" fill="url(#' + id + 'skin)"/>' +
-        '<path d="M94 50 L 100 44" stroke="#f9d9b9" stroke-width="4.4" stroke-linecap="round"/>' +
-        '<path d="M88 47 q4 -2 6 1" fill="none" stroke="#e8b994" stroke-width="1.2" stroke-linecap="round"/>' +
+        '<path d="M73 74 Q 84 70 90 62" fill="none" stroke="#a8281e" stroke-width="11.5" stroke-linecap="round"/>' +
+        '<circle cx="95" cy="58" r="11" fill="url(#' + id + 'gold)" opacity=".28"/>' +
+        '<circle cx="92" cy="60" r="6" fill="url(#' + id + 'skin)"/>' +
+        '<path d="M95 58 L 101 53" stroke="#f9d9b9" stroke-width="4.4" stroke-linecap="round"/>' +
+        '<path d="M89 55 q4 -2 6 1" fill="none" stroke="#e8b994" stroke-width="1.2" stroke-linecap="round"/>' +
         '<g class="point-fx">' +
-          '<circle cx="99" cy="42" r="8" fill="none" stroke="#f2c94c" stroke-width="2" opacity=".95"/>' +
-          '<path d="M93 35 l 1 -6 M99 52 l 6 1 M88 37 l -5 -3" stroke="#f2c94c" stroke-width="2.2" stroke-linecap="round"/>' +
+          '<circle cx="100" cy="50" r="8" fill="none" stroke="#f2c94c" stroke-width="2" opacity=".95"/>' +
+          '<path d="M94 43 l 1 -6 M100 60 l 6 1 M89 45 l -5 -3" stroke="#f2c94c" stroke-width="2.2" stroke-linecap="round"/>' +
         '</g>' +
       '</g>' +
       /* 머리 */
