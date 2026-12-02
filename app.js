@@ -1171,7 +1171,7 @@ var Stage = (function () {
         } else if (r < 0.8) {
           if (a.status === 'working') say(a, pick(LINES.working), 2400);
           else say(a, pick(LINES.idle), 2400);
-          a.next = t + 4200 + Math.random() * 2600;
+          a.next = t + 8000 + Math.random() * 7000;
         } else {
           a.face = Math.random() < 0.5 ? -1 : 1;
           a.next = t + 1600 + Math.random() * 2600;
