@@ -885,8 +885,8 @@ var Stage = (function () {
     var z = ZONES[d.room] || ZONES.hall;
     var bestX = 0, bestY = 0, bestD = -1;
     for (var gi = 0; gi < 8; gi++) {
-      var gx = z.x[0] + Math.random() * (z.x[1] - z.x[0]);
-      var gy = z.y[0] + Math.random() * (z.y[1] - z.y[0]);
+      var gsp = pickSpot(d.room);
+      var gx = gsp.x, gy = gsp.y;
       var gd = 9;
       for (var oid2 in actors) {
         if (actors[oid2].seated) continue;
@@ -968,9 +968,17 @@ var Stage = (function () {
     a.walking = true;
   }
 
+  function pickSpot(room) {
+    var z = ZONES[room] || ZONES.hall;
+    var tx = z.x[0] + Math.random() * (z.x[1] - z.x[0]);
+    var ty = z.y[0] + Math.random() * (z.y[1] - z.y[0]);
+    if (Math.abs(tx - 0.5) < 0.10 && ty < 0.5) ty = 0.55 + Math.random() * 0.35;
+    return { x: tx, y: ty };
+  }
+
   function wanderOn(a) {
-    var z = ZONES[a.room] || ZONES.hall;
-    goTo(a, z.x[0] + Math.random() * (z.x[1] - z.x[0]), z.y[0] + Math.random() * (z.y[1] - z.y[0]));
+    var sp = pickSpot(a.room);
+    goTo(a, sp.x, sp.y);
   }
 
   function startJump(a, force) {
