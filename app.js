@@ -511,12 +511,14 @@ function kingSvg() {
         '<circle cx="78.5" cy="93.5" r="5.6" fill="url(#' + id + 'skin)"/>' +
       '</g>' +
       '<g class="arm-point">' +
-        '<path d="M75 70 q10 -10 13 -20" fill="none" stroke="#a8281e" stroke-width="11" stroke-linecap="round"/>' +
-        '<circle cx="89" cy="46" r="5.6" fill="url(#' + id + 'skin)"/>' +
-        '<path d="M92 43 L 98 37" stroke="#f9d9b9" stroke-width="3.6" stroke-linecap="round"/>' +
+        '<path d="M74 72 Q 85 64 90 55" fill="none" stroke="#a8281e" stroke-width="11.5" stroke-linecap="round"/>' +
+        '<circle cx="95" cy="51" r="11" fill="url(#' + id + 'gold)" opacity=".28"/>' +
+        '<circle cx="91" cy="53" r="6" fill="url(#' + id + 'skin)"/>' +
+        '<path d="M94 51 L 100 45" stroke="#f9d9b9" stroke-width="4.4" stroke-linecap="round"/>' +
+        '<path d="M88 48 q4 -2 6 1" fill="none" stroke="#e8b994" stroke-width="1.2" stroke-linecap="round"/>' +
         '<g class="point-fx">' +
-          '<circle cx="98" cy="35" r="8" fill="none" stroke="#f2c94c" stroke-width="1.8" opacity=".9"/>' +
-          '<path d="M92 28 l 2 -6 M99 46 l 6 2 M88 32 l -5 -2" stroke="#f2c94c" stroke-width="2" stroke-linecap="round"/>' +
+          '<circle cx="99" cy="43" r="8" fill="none" stroke="#f2c94c" stroke-width="2" opacity=".95"/>' +
+          '<path d="M93 36 l 1 -6 M99 53 l 6 1 M88 38 l -5 -3" stroke="#f2c94c" stroke-width="2.2" stroke-linecap="round"/>' +
         '</g>' +
       '</g>' +
       '<circle cx="50" cy="41" r="30" fill="url(#' + id + 'skin)"/>' +
@@ -580,8 +582,8 @@ function kingSeatedSvg() {
       /* 곤룡포 */
       '<path d="M50 54 C 63 54 71 63 72 78 L 74 96 L 26 96 C 27 63 35 54 50 54 Z" fill="url(#' + id + 'robe)" stroke="rgba(105,25,15,.45)" stroke-width="1.4"/>' +
       /* 무릎 (옷자락) */
-      '<path d="M24 88 Q 50 84 76 88 L 79 105 Q 50 113 21 105 Z" fill="url(#' + id + 'robe)" stroke="rgba(105,25,15,.45)" stroke-width="1.2"/>' +
-      '<path d="M21.6 103 Q 50 111 78.4 103 L 79 108 Q 50 116 21 108 Z" fill="#c9a227" opacity=".92"/>' +
+      '<path d="M27 88 Q 50 84 73 88 L 75 104 Q 50 112 25 104 Z" fill="url(#' + id + 'robe)" stroke="rgba(105,25,15,.45)" stroke-width="1.2"/>' +
+      '<path d="M25.6 102 Q 50 110 74.4 102 L 75 106.5 Q 50 114.5 25 106.5 Z" fill="#c9a227" opacity=".92"/>' +
       '<path d="M50 62 V 96" stroke="#8d1f17" stroke-width="2" opacity=".75"/>' +
       /* 동정 */
       '<path d="M40 55 Q50 66 60 55 L 64 60 Q50 74 36 60 Z" fill="#fdf6e6"/>' +
@@ -599,12 +601,14 @@ function kingSeatedSvg() {
       '</g>' +
       /* 팔 (지시 자세) */
       '<g class="arm-point">' +
-        '<path d="M74 68 q10 -8 14 -20" fill="none" stroke="#a8281e" stroke-width="11" stroke-linecap="round"/>' +
-        '<circle cx="89" cy="44" r="5.6" fill="url(#' + id + 'skin)"/>' +
-        '<path d="M92 41 L 98 35" stroke="#f9d9b9" stroke-width="3.6" stroke-linecap="round"/>' +
+        '<path d="M73 70 Q 84 62 90 54" fill="none" stroke="#a8281e" stroke-width="11.5" stroke-linecap="round"/>' +
+        '<circle cx="95" cy="50" r="11" fill="url(#' + id + 'gold)" opacity=".28"/>' +
+        '<circle cx="91" cy="52" r="6" fill="url(#' + id + 'skin)"/>' +
+        '<path d="M94 50 L 100 44" stroke="#f9d9b9" stroke-width="4.4" stroke-linecap="round"/>' +
+        '<path d="M88 47 q4 -2 6 1" fill="none" stroke="#e8b994" stroke-width="1.2" stroke-linecap="round"/>' +
         '<g class="point-fx">' +
-          '<circle cx="98" cy="33" r="8" fill="none" stroke="#f2c94c" stroke-width="1.8" opacity=".9"/>' +
-          '<path d="M92 26 l 2 -6 M99 44 l 6 2 M88 30 l -5 -2" stroke="#f2c94c" stroke-width="2" stroke-linecap="round"/>' +
+          '<circle cx="99" cy="42" r="8" fill="none" stroke="#f2c94c" stroke-width="2" opacity=".95"/>' +
+          '<path d="M93 35 l 1 -6 M99 52 l 6 1 M88 37 l -5 -3" stroke="#f2c94c" stroke-width="2.2" stroke-linecap="round"/>' +
         '</g>' +
       '</g>' +
       /* 머리 */
