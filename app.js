@@ -646,10 +646,10 @@ function kingSeatedSvg() {
 /* --- 조선 관복 색감 (피클별) --- */
 function robePalette(p) {
   var map = {
-    sosin:  { a: '#3d93a8', b: '#1c5f7a', c: '#0e3a4e' },   /* 청록 단령 */
-    jaei:   { a: '#63b39a', b: '#2b8271', c: '#175648' },   /* 옥색 도포 */
-    guest1: { a: '#b8576f', b: '#8a2f4e', c: '#5a1b32' },   /* 자주 도포 */
-    guest2: { a: '#5175ad', b: '#2b4676', c: '#1a2c4e' }    /* 남색 도포 */
+    sosin:  { a: '#5bb4c6', b: '#2d829a', c: '#17566b' },   /* 청록 단령 */
+    jaei:   { a: '#78c6aa', b: '#379c85', c: '#1d6b59' },   /* 옥색 도포 */
+    guest1: { a: '#c96d84', b: '#9c3d5b', c: '#6d2440' },   /* 자주 도포 */
+    guest2: { a: '#6480b8', b: '#3b5588', c: '#243a60' }    /* 남색 도포 */
   };
   return map[p && p.id] || { a: '#5b8e95', b: '#2f6b74', c: '#1c4852' };
 }
@@ -703,6 +703,7 @@ function sosinSvg(p) {
         /* 흉배 */
         '<rect x="66" y="72" width="24" height="17" rx="2.4" fill="#17293c" stroke="#c9a227" stroke-width="1.5"/>' +
         '<path d="M73 86 q-1.6 -6 4 -6.4 q1.2 -4.4 6 -2.6 q3.6 -3 6 1 q4.4 .4 3.2 6.6 Z" fill="#f4e6c2" opacity=".92"/>' +
+        '<path d="M74.4 84.6 q-1 -4 3.4 -4.4 q1 -3.4 4.8 -2 q2.8 -2.4 4.8 .8 q3.4 .4 2.4 5" fill="none" stroke="#17293c" stroke-width=".7" opacity=".6"/>' +
         '<circle cx="88" cy="76.6" r="1.4" fill="#f2c94c" opacity=".9"/>' +
         /* 단령깃 */
         '<path d="M58 58 Q 78 71 98 58" fill="none" stroke="' + shade(rb.c, 0.05) + '" stroke-width="8.4" stroke-linecap="round"/>' +
@@ -822,8 +823,9 @@ function pickleSvg(p) {
           '<rect x="43.5" y="103.6" width="13" height="8" rx="2.2" fill="#c9a227" opacity=".92"/>' +
           '<rect x="47" y="105.6" width="6" height="4" rx="1" fill="#5f4710"/>' +
         '</g>' +
-        '<path d="M35 72 Q 50 82 65 72 L 68.4 76.4 Q 50 89 31.6 76.4 Z" fill="#fbf4e2" stroke="#dfcba6" stroke-width=".9"/>' +
-        '<path d="M35 72 Q 50 82 65 72" fill="none" stroke="' + rb.c + '" stroke-width="2.2" opacity=".5"/>' +
+        '<path d="M38 71.5 Q 50 80.5 62 71.5 L 65.6 75.4 Q 50 86.6 34.4 75.4 Z" fill="#fbf4e2" stroke="#dfcba6" stroke-width=".9"/>' +
+        '<path d="M38 71.5 Q 50 80.5 62 71.5" fill="none" stroke="' + rb.c + '" stroke-width="2" opacity=".55"/>' +
+        '<path d="M34.6 75.2 Q 50 86.2 65.4 75.2" fill="none" stroke="' + shade(rb.c, -0.3) + '" stroke-width=".9" opacity=".5"/>' +
         '<path d="M37.6 79 q-3.4 6 -4.4 12.4" fill="none" stroke="#f8efd8" stroke-width="2.6" stroke-linecap="round"/>' +
         '<path d="M41 79 q1.4 7 -0.6 13" fill="none" stroke="#f8efd8" stroke-width="2.6" stroke-linecap="round"/>' +
         '<circle cx="39.4" cy="78.4" r="2.6" fill="#f8efd8" stroke="' + rb.c + '" stroke-width=".7"/>' +
