@@ -696,8 +696,8 @@ function sdHatArt(id, kind) {
   if (kind === 'samo' || kind === 'samo2') {
     var gold = kind === 'samo';
     return '<g class="hat">' +
-      '<path d="M33 24 L 26.6 5.4 Q 25.8 2.6 28.8 4.6 L 39 21 Z" fill="#2b2b36"/>' +
-      '<path d="M67 24 L 73.4 5.4 Q 74.2 2.6 71.2 4.6 L 61 21 Z" fill="#2b2b36"/>' +
+      '<path d="M33.4 24 L 28.6 8.4 Q 27.8 5.2 31.2 6.6 L 39.4 20.4 Z" fill="#2b2b36"/>' +
+      '<path d="M66.6 24 L 71.4 8.4 Q 72.2 5.2 68.8 6.6 L 60.6 20.4 Z" fill="#2b2b36"/>' +
       '<path d="M31 26 Q 31 5 50 5 Q 69 5 69 26 Z" fill="url(#' + id + 'hat)"/>' +
       '<rect x="29" y="21" width="42" height="6" rx="3" fill="#12121a"/>' +
       (gold
