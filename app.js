@@ -706,8 +706,10 @@ function sosinSvg(p) {
         '<path d="M74.4 84.6 q-1 -4 3.4 -4.4 q1 -3.4 4.8 -2 q2.8 -2.4 4.8 .8 q3.4 .4 2.4 5" fill="none" stroke="#17293c" stroke-width=".7" opacity=".6"/>' +
         '<circle cx="88" cy="76.6" r="1.4" fill="#f2c94c" opacity=".9"/>' +
         /* 단령깃 */
-        '<path d="M58 58 Q 78 71 98 58" fill="none" stroke="' + shade(rb.c, 0.05) + '" stroke-width="8.4" stroke-linecap="round"/>' +
-        '<path d="M58 58 Q 78 71 98 58" fill="none" stroke="#fbf4e2" stroke-width="4.2" stroke-linecap="round"/>' +
+        '<g clip-path="url(#' + id + 'rbclip)">' +
+          '<path d="M58 58 Q 78 71 98 58" fill="none" stroke="' + shade(rb.c, 0.05) + '" stroke-width="8.4" stroke-linecap="round"/>' +
+          '<path d="M58 58 Q 78 71 98 58" fill="none" stroke="#fbf4e2" stroke-width="4.2" stroke-linecap="round"/>' +
+        '</g>' +
       '</g>' +
       '<g class="eyes">' +
         '<ellipse cx="30" cy="31" rx="8.6" ry="9.8" fill="#fffdf8"/>' +
