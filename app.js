@@ -798,14 +798,27 @@ var Stage = (function () {
   var actors = {};
   var lastT = 0, raf = null;
   var reduce = false;
-  var FLOOR_TOP = 0.742, FLOOR_BOT = 0.952, SIDE = 0.05;
-  var SEAT = { x: 600, y: 408 };
+  /* ---- 45도 쿼터뷰 방 좌표계 ----
+     마루는 plan(바닥 평면) u·w 두 축으로 깔리고, 화면에는 마름모로 투영된다.
+     AX·AY = 마루 뒤 모서리, BW = 가로 반지름, BD = 세로 반지름(부감 압축). */
+  var ART_W = 1200, ART_H = 740;
+  var AX = 600, AY = 330, BW = 520, BD = 170;
+  var CHAR_H = 240;                                  // 캐릭터 키(그림 단위)
+  var SEAT = { x: 600, y: 424 };                     // 어좌 착석 기준점(그림 좌표)
   var SEAT_FRAC = 0.833;
+  var STAND_SPOT = { x: 0.40, y: 0.40 };             // 어좌 앞(계단 아래) 섬 자리
+  var DAIS_LIMIT = 0.35;                             // 단상 앞 경계(plan)
+  var PROPS = [                                      // 밟고 지나가지 못할 소품
+    { u: 0.125, w: 0.710, r: 0.135 },                // 서안
+    { u: 0.670, w: 0.170, r: 0.100 },                // 다과상
+    { u: 0.110, w: 0.920, r: 0.090 },                // 화분
+    { u: 0.400, w: 0.130, r: 0.070 }                 // 향로
+  ];
   var ZONES = {
-    throne:      { x: [0.40, 0.60], y: [0.00, 0.42] },
-    secretariat: { x: [0.05, 0.26], y: [0.10, 0.85] },
-    hall:        { x: [0.22, 0.78], y: [0.20, 0.95] },
-    library:     { x: [0.72, 0.95], y: [0.10, 0.85] }
+    throne:      { x: [0.42, 0.62], y: [0.42, 0.62] },
+    secretariat: { x: [0.28, 0.60], y: [0.56, 0.88] },
+    hall:        { x: [0.30, 0.76], y: [0.30, 0.76] },
+    library:     { x: [0.62, 0.88], y: [0.30, 0.56] }
   };
   var LINES = {
     master: ['으음…', '어명을 살펴보자', '차 한 잔 오너라', '누구 없느냐?', '허허, 좋구나', '오늘도 바쁘도다'],
@@ -818,26 +831,53 @@ var Stage = (function () {
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
   function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
-  function sepGapNow() { return clamp(W ? 74 / (W * 0.9) : 0.085, 0.085, 0.16); }
-
   function measure() {
     if (!root) return;
     W = root.clientWidth || 0;
     H = root.clientHeight || 0;
   }
 
-  /* 무대 그림 좌표 → 화면 좌표 (preserveAspectRatio xMidYMax slice) */
+  /* 무대 그림 좌표 → 화면 좌표 (preserveAspectRatio xMidYMid meet) */
+  function fit() {
+    var sc = (W && H) ? Math.min(W / ART_W, H / ART_H) : 1;
+    if (!sc) sc = 1;
+    return { sc: sc, ox: (W - ART_W * sc) / 2, oy: (H - ART_H * sc) / 2 };
+  }
   function artPoint(ax, ay) {
-    var sc = Math.max(W / 1200, H / 640);
-    return { x: (W - 1200 * sc) / 2 + ax * sc, y: (H - 640 * sc) + ay * sc, s: sc };
+    var f = fit();
+    return { x: f.ox + ax * f.sc, y: f.oy + ay * f.sc, s: f.sc };
+  }
+  /* plan(u,w) → 그림 좌표 */
+  function floorArt(u, w) {
+    return { x: AX + BW * (u - w), y: AY + BD * (u + w) };
   }
 
-  function baseHeight() { return Math.min(H * 0.26, W * 0.235, 152); }
-  function xMargin() {
-    var half = baseHeight() * 0.76 / 2 + 3;
-    var span = W * (1 - SIDE * 2);
-    if (!span) return 0.05;
-    return Math.min(0.34, Math.max(0.03, half / span));
+  function baseHeight() { return Math.max(18, CHAR_H * fit().sc); }
+
+  /* 캐릭터 몸 너비만큼 마루 가장자리에서 띄운다 */
+  function floorMargin() {
+    var half = baseHeight() * 0.76 / 2 + 4;
+    return clamp(half / (BW * fit().sc), 0.045, 0.15);
+  }
+
+  /* 마름모 마루 안쪽 + 단상·소품 회피 */
+  function clampFloor(u, w) {
+    var m = floorMargin();
+    var uu = clamp(u, m, 1 - m), ww = clamp(w, m, 1 - m);
+    if (uu < DAIS_LIMIT && ww < DAIS_LIMIT) {
+      if (DAIS_LIMIT - uu < DAIS_LIMIT - ww) uu = DAIS_LIMIT; else ww = DAIS_LIMIT;
+    }
+    for (var i = 0; i < PROPS.length; i++) {
+      var p = PROPS[i];
+      var du = uu - p.u, dw = ww - p.w;
+      var d = Math.sqrt(du * du + dw * dw);
+      if (d < p.r) {
+        if (d < 0.0001) { du = 0; dw = 1; d = 1; }
+        uu = p.u + du / d * p.r;
+        ww = p.w + dw / d * p.r;
+      }
+    }
+    return { u: clamp(uu, m, 1 - m), w: clamp(ww, m, 1 - m) };
   }
 
   function boot() {
@@ -855,7 +895,7 @@ var Stage = (function () {
       if (a.seated) {
         a.seated = false;
         a.el.classList.remove('seated');
-        a.x = 0.5; a.y = 0.08; a.face = 1;
+        a.x = STAND_SPOT.x; a.y = STAND_SPOT.y; a.face = 1;
         a.returnAt = nowMs() + 9000;
       }
       startJump(a, true);
@@ -914,10 +954,10 @@ var Stage = (function () {
       eyesList: [],
       pointTimer: null
     };
-    if (a.seated) { a.x = 0.5; a.y = 0.02; }
+    if (a.seated) { a.x = STAND_SPOT.x; a.y = STAND_SPOT.y; }
     a.tx = a.x; a.ty = a.y;
     setEyes(a);
-    if (!a.seated) { var xm0 = xMargin(); a.x = clamp(a.x, xm0, 1 - xm0); a.tx = a.x; }
+    if (!a.seated) { var p0 = clampFloor(a.x, a.y); a.x = p0.u; a.y = p0.w; a.tx = a.x; a.ty = a.y; }
     return a;
   }
 
@@ -962,9 +1002,9 @@ var Stage = (function () {
   }
 
   function goTo(a, x, y) {
-    var m = xMargin();
-    a.tx = clamp(x, m, 1 - m);
-    a.ty = clamp(y, 0, 1);
+    var p = clampFloor(x, y);
+    a.tx = p.u;
+    a.ty = p.w;
     a.walking = true;
   }
 
@@ -972,8 +1012,8 @@ var Stage = (function () {
     var z = ZONES[room] || ZONES.hall;
     var tx = z.x[0] + Math.random() * (z.x[1] - z.x[0]);
     var ty = z.y[0] + Math.random() * (z.y[1] - z.y[0]);
-    if (Math.abs(tx - 0.5) < 0.10 && ty < 0.5) ty = 0.55 + Math.random() * 0.35;
-    return { x: tx, y: ty };
+    var p = clampFloor(tx, ty);
+    return { x: p.u, y: p.w };
   }
 
   function wanderOn(a) {
@@ -1059,7 +1099,7 @@ var Stage = (function () {
     if (!a) return;
     if (a.seated) { say(a, '이미 어좌에 앉아 있노라', 1900, true); return; }
     a.wantSeat = true;
-    goTo(a, 0.5, 0.02);
+    goTo(a, STAND_SPOT.x, STAND_SPOT.y);
     say(a, '어좌로 돌아가겠노라', 1600, true);
   }
 
@@ -1078,21 +1118,21 @@ var Stage = (function () {
     var el = e.target.closest('[data-actor]');
     if (el) { react(el.getAttribute('data-actor')); return; }
     var r = root.getBoundingClientRect();
-    var nx = ((e.clientX - r.left) / r.width - SIDE) / (1 - SIDE * 2);
-    var ny = ((e.clientY - r.top) / r.height - FLOOR_TOP) / (FLOOR_BOT - FLOOR_TOP);
-    var xm1 = xMargin();
-    nx = clamp(nx, xm1, 1 - xm1);
-    ny = clamp(ny, 0, 1);
+    var f = fit();
+    var gx = (e.clientX - r.left - f.ox) / f.sc;
+    var gy = (e.clientY - r.top - f.oy) / f.sc;
+    var du = (gx - AX) / BW, dv = (gy - AY) / BD;
+    var np = clampFloor((du + dv) / 2, (dv - du) / 2);
     ripple(e.clientX - r.left, e.clientY - r.top);
     var a = actors.master;
     if (!a) return;
     if (a.seated) {
       a.seated = false;
       a.el.classList.remove('seated');
-      a.x = 0.5; a.y = 0.0;
+      a.x = STAND_SPOT.x; a.y = STAND_SPOT.y;
     }
-    a.face = nx < a.x ? -1 : 1;
-    goTo(a, nx, ny);
+    a.face = np.u < a.x ? -1 : 1;
+    goTo(a, np.u, np.w);
     a.returnAt = nowMs() + 9000;
   }
 
@@ -1100,7 +1140,7 @@ var Stage = (function () {
     var a = actors.master;
     if (!a || a.seated) return;
     var z = ZONES[roomId] || ZONES.hall;
-    goTo(a, (z.x[0] + z.x[1]) / 2, Math.min(0.9, (z.y[0] + z.y[1]) / 2 + 0.15));
+    goTo(a, (z.x[0] + z.x[1]) / 2, (z.y[0] + z.y[1]) / 2);
   }
 
   function step(a, t, dt) {
@@ -1123,7 +1163,7 @@ var Stage = (function () {
     if (a.walking) {
       var dx = a.tx - a.x, dy = a.ty - a.y;
       var dist = Math.sqrt(dx * dx + dy * dy);
-      var sp = (a.id === 'master' ? 0.30 : 0.115) * dt;
+      var sp = (a.id === 'master' ? 0.42 : 0.20) * dt;
       if (dist <= sp || dist < 0.0035) {
         a.x = a.tx; a.y = a.ty; a.walking = false;
         if (a.wantSeat) { seatNow(a); }
@@ -1135,21 +1175,21 @@ var Stage = (function () {
       }
     }
 
-    /* 서로 겹치지 않게 (앉은 전하는 제외) */
+    /* 서로 겹치지 않게 (앉은 전하는 제외) — 화면 좌표로 재고 마루 안쪽으로 밀어낸다 */
     if (!a.seated) {
-      var sepGap = sepGapNow();
       for (var oid in actors) {
         if (oid === a.id) continue;
         var o = actors[oid];
         if (o.seated) continue;
-        var ddx = a.x - o.x;
-        if (Math.abs(ddx) > sepGap || Math.abs(a.y - o.y) > 0.62) continue;
-        if (Math.abs(ddx) < 0.003) ddx = (a.id < oid ? -1 : 1) * 0.003;
-        var push = (sepGap - Math.abs(ddx)) / sepGap * (a.walking ? 0.12 : 0.30) * dt;
-        a.x += (ddx > 0 ? 1 : -1) * push;
+        var du2 = a.x - o.x, dw2 = a.y - o.y;
+        var sx = BW * (du2 - dw2);
+        var sy = BD * (du2 + dw2);
+        if (Math.abs(sy) > 118 || Math.abs(sx) > 132) continue;
+        var push = ((132 - Math.abs(sx)) / BW) * (a.walking ? 0.30 : 0.85) * dt;
+        a.x += (sx >= 0 ? 1 : -1) * push;
       }
-      var xm = xMargin();
-      a.x = clamp(a.x, xm, 1 - xm);
+      var pc = clampFloor(a.x, a.y);
+      a.x = pc.u; a.y = pc.w;
     }
 
     /* 점프 */
@@ -1177,7 +1217,7 @@ var Stage = (function () {
     if (a.id === 'master' && !a.seated && !a.walking && a.returnAt && t > a.returnAt) {
       a.returnAt = 0;
       a.wantSeat = true;
-      goTo(a, 0.5, 0.02);
+      goTo(a, STAND_SPOT.x, STAND_SPOT.y);
     }
 
     /* 자율 행동 */
@@ -1230,12 +1270,15 @@ var Stage = (function () {
       a.body.style.transform = 'none';
       a.shadow.style.opacity = '0';
     } else {
-      var s = 0.80 + 0.30 * a.y;
+      var depth = (a.x + a.y) / 2;              // 0 = 뒤(어좌) · 1 = 앞
+      var s = 0.78 + 0.34 * depth;
       var base = baseHeight();
       var hh = Math.max(26, base * s);
       var ww = hh * 0.76;
-      var px = W * (SIDE + a.x * (1 - SIDE * 2));
-      var py = H * (FLOOR_TOP + a.y * (FLOOR_BOT - FLOOR_TOP));
+      var fa = floorArt(a.x, a.y);
+      var fp = artPoint(fa.x, fa.y);
+      var px = fp.x;
+      var py = fp.y;
       a.h = hh; a.w = ww;
       if (!a._h || Math.abs(a._h - hh) > 0.4) {
         el.style.width = ww.toFixed(1) + 'px';
@@ -1243,7 +1286,7 @@ var Stage = (function () {
         a._h = hh;
       }
       el.style.transform = 'translate3d(' + (px - ww / 2).toFixed(1) + 'px,' + (py - hh).toFixed(1) + 'px,0)';
-      el.style.zIndex = String(100 + Math.round(a.y * 200));
+      el.style.zIndex = String(100 + Math.round(depth * 200));
       a.body.style.transform = 'translateY(' + (-a.jumpY).toFixed(1) + 'px)';
       var k = Math.max(0.32, 1 - a.jumpY / (hh * 1.45));
       a.shadow.style.transform = 'translate(-50%,50%) scale(' + k.toFixed(3) + ')';
