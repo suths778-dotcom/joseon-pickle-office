@@ -59,7 +59,6 @@
   .mode-badge.local{border-color:rgba(246,231,200,.32)}
   .btn-settings{font-family:inherit;font-size:.8rem;padding:7px 11px;border-radius:10px;border:1px solid rgba(201,162,39,.55);background:linear-gradient(180deg,rgba(201,162,39,.22),rgba(201,162,39,.08));color:#f8e8bf;cursor:pointer;white-space:nowrap}
   .btn-settings:hover{background:linear-gradient(180deg,rgba(201,162,39,.38),rgba(201,162,39,.16))}
-  @media (max-width:640px){ main{padding-left:12px;padding-right:12px} }
   @media (max-width:600px){
     .tiles{height:10px;background-size:13px 10px}
     .header-inner{padding:6px 10px;gap:8px}
@@ -69,7 +68,6 @@
     .tagline,.clock{display:none}
     .mode-badge{font-size:.6rem;padding:2px 6px}
     .btn-settings{font-size:.72rem;padding:5px 8px}
-    main{padding:6px 12px 30px;gap:10px}
   }
   @media (max-width:380px){
     .mode-badge{display:none}
@@ -77,6 +75,7 @@
 
   /* ---------- 본문 ---------- */
   main{max-width:1180px;margin:0 auto;padding:16px 16px 44px;display:flex;flex-direction:column;gap:14px}
+  @media (max-width:640px){ main{padding:6px 12px 30px;gap:10px} }
 
   /* ---------- 어전 무대 ---------- */
   .stage-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;margin:2px 2px 8px;flex-wrap:wrap}
