@@ -1337,6 +1337,7 @@ var Stage = (function () {
       var h = baseHeight() * 0.96;
       var w = h * 0.76;
       a.h = h; a.w = w;
+      a._cx = ap.x;
       if (!a._h || Math.abs(a._h - h) > 0.4) {
         el.style.width = w.toFixed(1) + 'px';
         el.style.height = h.toFixed(1) + 'px';
@@ -1357,6 +1358,7 @@ var Stage = (function () {
       var px = fp.x;
       var py = fp.y;
       a.h = hh; a.w = ww;
+      a._cx = px;
       if (!a._h || Math.abs(a._h - hh) > 0.4) {
         el.style.width = ww.toFixed(1) + 'px';
         el.style.height = hh.toFixed(1) + 'px';
@@ -1371,6 +1373,16 @@ var Stage = (function () {
     }
 
     if (a._face !== a.face) { a._face = a.face; el.style.setProperty('--face', a.face); }
+    /* 말풍선이 무대 밖으로 잘리지 않게 안쪽으로 당긴다 */
+    if (a.bubUntil && a.bubble && W) {
+      var bw = a.bubble.offsetWidth;
+      if (bw) {
+        var cx = a._cx || 0;
+        var bl = cx - bw / 2;
+        var want = clamp(bl, 4, Math.max(4, W - bw - 4));
+        a.bubble.style.setProperty('--bx', (want - bl).toFixed(1) + 'px');
+      }
+    }
     if (a._walk !== a.walking) { el.classList.toggle('walking', a.walking); a._walk = a.walking; }
     if (a._seated !== a.seated) {
       el.classList.toggle('seated', a.seated);
