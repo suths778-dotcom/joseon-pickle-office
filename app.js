@@ -852,7 +852,12 @@ var Stage = (function () {
     return { x: AX + BW * (u - w), y: AY + BD * (u + w) };
   }
 
-  function baseHeight() { return Math.max(18, CHAR_H * fit().sc); }
+  function baseHeight() {
+    var f = fit();
+    /* 좁은 화면에서는 인물이 너무 작아지지 않게 살짝 키운다 */
+    var boost = (W && W < 520) ? 1.2 : 1;
+    return Math.max(18, CHAR_H * f.sc * boost);
+  }
 
   /* 캐릭터 몸 너비만큼 마루 가장자리에서 띄운다 */
   function floorMargin() {
