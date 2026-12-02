@@ -177,7 +177,6 @@
     .hud-btn,.jump-btn{font-size:.68rem;padding:7px 9px}
     .actor .name-tag{font-size:8.5px;padding:1px 5px 2px;gap:3px}
     .actor .name-tag .dot{width:4px;height:4px}
-    .stats{grid-template-columns:repeat(2,1fr)}
   }
 
   .ripple{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;z-index:120;
@@ -356,6 +355,11 @@
 
   @media (prefers-reduced-motion: reduce){
     .actor .body-grp,.actor .foot,.actor .work-tool{animation:none !important}
+  }
+  @media (max-width:640px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .stat{padding:8px 4px}
+    .stat-l{font-size:.64rem}
   }
 </style>
 </head>

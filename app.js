@@ -803,9 +803,9 @@ var Stage = (function () {
   var SEAT_FRAC = 0.833;
   var ZONES = {
     throne:      { x: [0.40, 0.60], y: [0.00, 0.42] },
-    secretariat: { x: [0.06, 0.29], y: [0.10, 0.85] },
-    hall:        { x: [0.30, 0.70], y: [0.20, 0.95] },
-    library:     { x: [0.68, 0.94], y: [0.10, 0.85] }
+    secretariat: { x: [0.05, 0.26], y: [0.10, 0.85] },
+    hall:        { x: [0.22, 0.78], y: [0.20, 0.95] },
+    library:     { x: [0.72, 0.95], y: [0.10, 0.85] }
   };
   var LINES = {
     master: ['으음…', '어명을 살펴보자', '차 한 잔 오너라', '누구 없느냐?', '허허, 좋구나', '오늘도 바쁘도다'],
@@ -1219,7 +1219,11 @@ var Stage = (function () {
 
     if (a._face !== a.face) { a._face = a.face; el.style.setProperty('--face', a.face); }
     if (a._walk !== a.walking) { el.classList.toggle('walking', a.walking); a._walk = a.walking; }
-    if (a._seated !== a.seated) { el.classList.toggle('seated', a.seated); a._seated = a.seated; }
+    if (a._seated !== a.seated) {
+      el.classList.toggle('seated', a.seated);
+      a._seated = a.seated;
+      el.setAttribute('aria-label', a.name + ' · ' + (a.seated ? '어좌에 앉음' : statusLabel(a.status)));
+    }
     var working = a.status === 'working' && !a.seated;
     if (a._work !== working) { el.classList.toggle('working', working); a._work = working; }
     if (a._status !== a.status) {
