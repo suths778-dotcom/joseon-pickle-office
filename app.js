@@ -877,11 +877,23 @@ var Stage = (function () {
       '<span class="name-tag"><i class="dot"></i><b>' + esc(d.name) + '</b></span>';
     layer.appendChild(el);
     var z = ZONES[d.room] || ZONES.hall;
+    var bestX = 0, bestY = 0, bestD = -1;
+    for (var gi = 0; gi < 8; gi++) {
+      var gx = z.x[0] + Math.random() * (z.x[1] - z.x[0]);
+      var gy = z.y[0] + Math.random() * (z.y[1] - z.y[0]);
+      var gd = 9;
+      for (var oid2 in actors) {
+        if (actors[oid2].seated) continue;
+        var od = Math.abs(actors[oid2].x - gx) + Math.abs(actors[oid2].y - gy) * 0.35;
+        if (od < gd) gd = od;
+      }
+      if (gd > bestD) { bestD = gd; bestX = gx; bestY = gy; }
+    }
     var a = {
       id: d.id, name: d.name, status: d.status, room: d.room,
       seated: d.id === 'master', wantSeat: false, pointing: false,
-      x: z.x[0] + Math.random() * (z.x[1] - z.x[0]),
-      y: z.y[0] + Math.random() * (z.y[1] - z.y[0]),
+      x: bestX,
+      y: bestY,
       tx: 0, ty: 0, face: 1,
       walking: false, jumpT: 0, jumpDur: 0.6, jumpY: 0,
       next: nowMs() + 900 + Math.random() * 2200,
@@ -1107,7 +1119,7 @@ var Stage = (function () {
     }
 
     /* 서로 겹치지 않게 (앉은 전하는 제외) */
-    if (!a.walking && !a.seated) {
+    if (!a.seated) {
       var sepGap = sepGapNow();
       for (var oid in actors) {
         if (oid === a.id) continue;
@@ -1116,7 +1128,7 @@ var Stage = (function () {
         var ddx = a.x - o.x;
         if (Math.abs(ddx) > sepGap || Math.abs(a.y - o.y) > 0.62) continue;
         if (Math.abs(ddx) < 0.003) ddx = (a.id < oid ? -1 : 1) * 0.003;
-        var push = (sepGap - Math.abs(ddx)) / sepGap * 0.30 * dt;
+        var push = (sepGap - Math.abs(ddx)) / sepGap * (a.walking ? 0.12 : 0.30) * dt;
         a.x += (ddx > 0 ? 1 : -1) * push;
       }
       a.x = clamp(a.x, 0.03, 0.97);
@@ -1138,6 +1150,9 @@ var Stage = (function () {
     if (a.bubUntil && t > a.bubUntil) {
       a.bubble.classList.remove('show');
       a.bubUntil = 0;
+      setTimeout(function () {
+        if (!a.bubUntil && a.bubble) a.bubble.textContent = '';
+      }, 220);
     }
 
     /* 마루에 내려온 전하는 잠시 뒤 복위 */
