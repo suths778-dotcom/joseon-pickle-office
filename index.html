@@ -39,6 +39,7 @@
     line-height:1.6;
   }
   body.modal-open{overflow:hidden}
+  body{overflow-x:hidden}
   button,input,select,textarea{font-family:inherit}
   :focus-visible{outline:2px solid rgba(201,162,39,.75);outline-offset:2px}
 
@@ -49,7 +50,7 @@
   .brand{display:flex;align-items:center;gap:11px;min-width:0}
   .seal{flex:0 0 auto;width:40px;height:40px;border-radius:9px;display:grid;place-items:center;font-weight:700;font-size:1.3rem;color:#fff3dc;background:linear-gradient(150deg,#c0392b,#8c1f16);box-shadow:inset 0 0 0 2px rgba(255,235,200,.55),0 3px 9px rgba(0,0,0,.4)}
   .brand-text{min-width:0}
-  .brand h1{margin:0;font-size:clamp(1.05rem,3.6vw,1.45rem);letter-spacing:.14em;line-height:1.25;color:#f6e2b4;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+  .brand h1{margin:0;font-size:clamp(1.05rem,3.6vw,1.45rem);letter-spacing:.14em;line-height:1.25;color:#f6e2b4;text-shadow:0 1px 0 rgba(0,0,0,.5);white-space:nowrap}
   .tagline{margin:2px 0 0;font-size:.68rem;letter-spacing:.2em;color:rgba(246,231,200,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .header-right{display:flex;align-items:center;gap:8px;min-width:0}
   .clock{font-size:.82rem;color:#f3ddb0;font-variant-numeric:tabular-nums;letter-spacing:.06em;white-space:nowrap}
@@ -58,6 +59,18 @@
   .mode-badge.local{border-color:rgba(246,231,200,.32)}
   .btn-settings{font-family:inherit;font-size:.8rem;padding:7px 11px;border-radius:10px;border:1px solid rgba(201,162,39,.55);background:linear-gradient(180deg,rgba(201,162,39,.22),rgba(201,162,39,.08));color:#f8e8bf;cursor:pointer;white-space:nowrap}
   .btn-settings:hover{background:linear-gradient(180deg,rgba(201,162,39,.38),rgba(201,162,39,.16))}
+  @media (max-width:600px){
+    .header-inner{padding:9px 12px;gap:8px}
+    .brand{gap:8px}
+    .seal{width:33px;height:33px;font-size:1.05rem;border-radius:7px}
+    .brand h1{font-size:1rem;letter-spacing:.06em}
+    .tagline,.clock{display:none}
+    .mode-badge{font-size:.62rem;padding:3px 7px}
+    .btn-settings{font-size:.72rem;padding:6px 9px}
+  }
+  @media (max-width:380px){
+    .mode-badge{display:none}
+  }
 
   /* ---------- 본문 ---------- */
   main{max-width:1180px;margin:0 auto;padding:24px 16px 44px;display:grid;grid-template-columns:1fr;gap:22px;align-items:start}
