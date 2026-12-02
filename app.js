@@ -681,10 +681,11 @@ function sdPropArt(kind) {
   }
   if (kind === 'scroll') {
     return '<g transform="translate(77,95) rotate(-10)">' +
-      '<rect x="-6.4" y="-24" width="12.8" height="25.5" rx="3.2" fill="#fbf3df" stroke="#8a6a48" stroke-width="1"/>' +
-      '<rect x="-6.6" y="-24.6" width="13.2" height="3.6" rx="1.8" fill="#dcc79d"/>' +
-      '<path d="M-6.2 -13.6 H 6.2" stroke="#c9a227" stroke-width="1.5"/>' +
-      '<path d="M-3.4 -7.6 H 3.4" stroke="#c9a227" stroke-width=".9" opacity=".7"/>' +
+      '<rect x="-5.8" y="-21" width="11.6" height="21" rx="2.4" fill="#fbf3df" stroke="#8a6a48" stroke-width=".9"/>' +
+      '<rect x="-7" y="-24.4" width="14" height="5" rx="2.5" fill="#e7d3ac" stroke="#8a6a48" stroke-width=".9"/>' +
+      '<rect x="-7" y="-0.6" width="14" height="5" rx="2.5" fill="#e7d3ac" stroke="#8a6a48" stroke-width=".9"/>' +
+      '<path d="M-5.4 -13.4 H 5.4" stroke="#c9a227" stroke-width="1.4"/>' +
+      '<path d="M-3 -8.4 H 3" stroke="#c9a227" stroke-width=".9" opacity=".7"/>' +
     '</g>';
   }
   return '';
@@ -695,8 +696,8 @@ function sdHatArt(id, kind) {
   if (kind === 'samo' || kind === 'samo2') {
     var gold = kind === 'samo';
     return '<g class="hat">' +
-      '<rect x="30.6" y="6.6" width="5.4" height="16" rx="2.4" transform="rotate(-9 33.3 14.6)" fill="#2b2b36"/>' +
-      '<rect x="64" y="6.6" width="5.4" height="16" rx="2.4" transform="rotate(9 66.7 14.6)" fill="#2b2b36"/>' +
+      '<path d="M33 24 L 26.6 5.4 Q 25.8 2.6 28.8 4.6 L 39 21 Z" fill="#2b2b36"/>' +
+      '<path d="M67 24 L 73.4 5.4 Q 74.2 2.6 71.2 4.6 L 61 21 Z" fill="#2b2b36"/>' +
       '<path d="M31 26 Q 31 5 50 5 Q 69 5 69 26 Z" fill="url(#' + id + 'hat)"/>' +
       '<rect x="29" y="21" width="42" height="6" rx="3" fill="#12121a"/>' +
       (gold
@@ -745,7 +746,7 @@ function sdFigure(p) {
   var rb = look.robe;
   var dark = shade(rb[2], -0.35);
   var robePath = 'M50 63 C 39 63 32 70 30 81 L 21 103 Q 18 109 26 109 L 74 109 Q 82 109 79 103 L 70 81 C 68 70 61 63 50 63 Z';
-  var sleeve = shade(rb[1], -0.06);
+  var sleeve = shade(rb[1], -0.17);
   var collar = look.patch
     ? '<path d="M37 66.5 Q 50 79 63 66.5 L 67 70 Q 50 86 33 70 Z" fill="#fbf4e2" stroke="#e3cfa8" stroke-width="1"/>' +
       '<path d="M37.4 67.2 Q 50 79.4 62.6 67.2" fill="none" stroke="' + rb[2] + '" stroke-width="1.6" opacity=".3"/>'
@@ -761,12 +762,12 @@ function sdFigure(p) {
     : '<path d="M25.6 92 Q 50 96 74.4 92 L 75 98.4 Q 50 102.4 25.2 98.4 Z" fill="#6d211c"/>' +
       '<path d="M25.8 92.6 Q 50 96.6 74.2 92.6" fill="none" stroke="#c9a227" stroke-width=".9" opacity=".6"/>';
   var goreumCol = look.patch ? '#c0392b' : '#fbf4e2';
-  var goreum = '<path d="M45 86.4 q-3.6 6 -4.8 12.6" fill="none" stroke="' + goreumCol + '" stroke-width="2.6" stroke-linecap="round"/>' +
-    '<path d="M48.4 86.4 q1.6 6.4 -0.6 12.4" fill="none" stroke="' + goreumCol + '" stroke-width="2.6" stroke-linecap="round"/>' +
-    '<circle cx="46.6" cy="85.8" r="2.7" fill="' + goreumCol + '" stroke="' + (look.patch ? '#8d1f17' : '#dcc7a2') + '" stroke-width=".7"/>';
+  var goreum = '<path d="M41.4 86.6 q-3.2 6 -4.4 12.2" fill="none" stroke="' + goreumCol + '" stroke-width="2.5" stroke-linecap="round"/>' +
+    '<path d="M44.6 86.6 q1.4 6.2 -0.8 12.2" fill="none" stroke="' + goreumCol + '" stroke-width="2.5" stroke-linecap="round"/>' +
+    '<circle cx="43" cy="86" r="2.5" fill="' + goreumCol + '" stroke="' + (look.patch ? '#8d1f17' : '#dcc7a2') + '" stroke-width=".7"/>';
   var patch = look.patch
-    ? '<rect x="55" y="71" width="18" height="14.5" rx="2" fill="#17293c" stroke="#c9a227" stroke-width="1.5"/>' +
-      '<path d="M60 75.6 H 68.6 V 82" fill="none" stroke="#f2c94c" stroke-width="2" stroke-linecap="square"/>'
+    ? '<rect x="51.6" y="68.4" width="18.4" height="15" rx="2" fill="#17293c" stroke="#c9a227" stroke-width="1.5"/>' +
+      '<path d="M56.8 73.2 H 65.4 V 79.6" fill="none" stroke="#f2c94c" stroke-width="2.1" stroke-linecap="square"/>'
     : '';
   var hem = '<path d="M21.6 100.4 Q 50 105.4 78.4 100.4 L 79 105.2 Q 50 110.4 21 105.2 Z" fill="' + dark + '"/>' +
     '<path d="M21.9 101 Q 50 106 78.1 101" fill="none" stroke="rgba(255,255,255,.18)" stroke-width=".9"/>';
@@ -812,6 +813,8 @@ function sdFigure(p) {
         '<path d="M66.5 66.5 Q 76 70 78.6 82 Q 79.6 91.6 72.6 90.6 Q 66.6 89.6 65.8 79 Q 65.4 71.6 62.4 69 Z" fill="' + sleeve + '" stroke="' + dark + '" stroke-width=".8"/>' +
         '<path d="M21.8 85.4 Q 26.6 89.6 32.4 87.8" fill="none" stroke="' + dark + '" stroke-width="2.6" opacity=".55"/>' +
         '<path d="M78.2 85.4 Q 73.4 89.6 67.6 87.8" fill="none" stroke="' + dark + '" stroke-width="2.6" opacity=".55"/>' +
+        '<path d="M25 88.6 h3.2" stroke="#f6c9a4" stroke-width="4.6" stroke-linecap="round"/>' +
+        '<path d="M71.8 88.6 h3.2" stroke="#f6c9a4" stroke-width="4.6" stroke-linecap="round"/>' +
         '<ellipse cx="26.4" cy="92.6" rx="5.3" ry="4.8" fill="url(#' + id + 'skin)" stroke="#e6b892" stroke-width=".8"/>' +
         '<ellipse cx="73.6" cy="92.6" rx="5.3" ry="4.8" fill="url(#' + id + 'skin)" stroke="#e6b892" stroke-width=".8"/>' +
         '<path d="M23.4 90.2 q1.4 -1.4 2.6 -.4" fill="none" stroke="#e0ad86" stroke-width="1" stroke-linecap="round"/>' +
