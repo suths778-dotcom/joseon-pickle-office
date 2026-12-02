@@ -1028,8 +1028,21 @@ var Stage = (function () {
   }
 
   function wanderOn(a) {
-    var sp = pickSpot(a.room);
-    goTo(a, sp.x, sp.y);
+    /* 여러 후보 중 다른 이들과 가장 떨어진 자리로 */
+    var best = null, bestD = -1;
+    for (var i = 0; i < 4; i++) {
+      var sp = pickSpot(a.room);
+      var d = 9;
+      for (var oid in actors) {
+        if (oid === a.id) continue;
+        var o = actors[oid];
+        if (o.seated) continue;
+        var dd = Math.abs(o.x - sp.x) + Math.abs(o.y - sp.y) * 0.4;
+        if (dd < d) d = dd;
+      }
+      if (d > bestD) { bestD = d; best = sp; }
+    }
+    goTo(a, best.x, best.y);
   }
 
   function startJump(a, force) {
@@ -1195,8 +1208,8 @@ var Stage = (function () {
         var du2 = a.x - o.x, dw2 = a.y - o.y;
         var sx = BW * (du2 - dw2);
         var sy = BD * (du2 + dw2);
-        if (Math.abs(sy) > 118 || Math.abs(sx) > 132) continue;
-        var push = ((132 - Math.abs(sx)) / BW) * (a.walking ? 0.30 : 0.85) * dt;
+        if (Math.abs(sy) > 124 || Math.abs(sx) > 146) continue;
+        var push = ((146 - Math.abs(sx)) / BW) * (a.walking ? 0.35 : 1.05) * dt;
         a.x += (sx >= 0 ? 1 : -1) * push;
       }
       var pc = clampFloor(a.x, a.y);
