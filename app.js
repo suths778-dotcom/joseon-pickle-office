@@ -493,7 +493,7 @@ function kingSvg() {
     '<g class="body-grp">' +
       '<ellipse class="foot foot-l" cx="40" cy="123" rx="9" ry="4.6" fill="#2b1a0c"/>' +
       '<ellipse class="foot foot-r" cx="61" cy="123" rx="9" ry="4.6" fill="#2b1a0c"/>' +
-      '<path d="M50 54 C 66 54 76 65 79 82 L 85 109 Q 87 117 79 117 L 21 117 Q 13 117 15 109 L 21 82 C 24 65 34 54 50 54 Z" fill="url(#' + id + 'robe)"/>' +
+      '<path d="M50 54 C 66 54 76 65 79 82 L 85 109 Q 87 117 79 117 L 21 117 Q 13 117 15 109 L 21 82 C 24 65 34 54 50 54 Z" fill="url(#' + id + 'robe)" stroke="rgba(105,25,15,.45)" stroke-width="1.4"/>' +
       '<path d="M79 82 L 85 109 Q 87 117 79 117 L 68 117 C 74 104 78 92 79 82 Z" fill="rgba(0,0,0,.13)"/>' +
       '<path d="M15 107 H85 L86 113.5 H14 Z" fill="#c9a227" opacity=".92"/>' +
       '<path d="M15 107 H85" stroke="#f4dc90" stroke-width="1" opacity=".75"/>' +
@@ -557,6 +557,7 @@ function sosinSvg(p) {
       '<ellipse class="foot foot-r" cx="87" cy="118" rx="8.4" ry="4.4" fill="#2a1a10"/>' +
       '<path d="M75 66 q13 5 11 19" fill="none" stroke="' + shade(c, -0.16) + '" stroke-width="9" stroke-linecap="round"/>' +
       '<circle cx="85.5" cy="87" r="5" fill="' + shade(c, 0.1) + '"/>' +
+      '<path d="M30 31 H 62 Q 78 31 78 47 V 95" fill="none" stroke="' + shade(c, -0.55) + '" stroke-width="37.4" stroke-linecap="round" stroke-linejoin="round"/>' +
       '<path d="M30 31 H 62 Q 78 31 78 47 V 95" fill="none" stroke="url(#' + id + ')" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>' +
       '<path d="M23 19.5 H 58" fill="none" stroke="rgba(255,255,255,.26)" stroke-width="4.4" stroke-linecap="round"/>' +
       '<path d="M92 52 V 84" fill="none" stroke="rgba(0,0,0,.13)" stroke-width="5" stroke-linecap="round"/>' +
@@ -634,7 +635,7 @@ function pickleSvg(p) {
     '<g class="body-grp">' +
       '<ellipse class="foot foot-l" cx="38" cy="121" rx="8" ry="4.4" fill="#2a1a10"/>' +
       '<ellipse class="foot foot-r" cx="62" cy="121" rx="8" ry="4.4" fill="#2a1a10"/>' +
-      '<path d="M50 22 C 70 22 80 36 80 52 C 80 58 84 62 84 70 C 84 96 70 118 50 118 C 30 118 16 96 16 70 C 16 62 20 58 20 52 C 20 36 30 22 50 22 Z" fill="url(#' + id + ')"/>' +
+      '<path d="M50 22 C 70 22 80 36 80 52 C 80 58 84 62 84 70 C 84 96 70 118 50 118 C 30 118 16 96 16 70 C 16 62 20 58 20 52 C 20 36 30 22 50 22 Z" fill="url(#' + id + ')" stroke="' + shade(c, -0.5) + '" stroke-width="1.7" stroke-linejoin="round"/>' +
       '<path d="M34 30 C 24 38 22 50 24 62" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="5" stroke-linecap="round"/>' +
       '<path d="M78 60 C 82 74 80 92 72 104" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="6" stroke-linecap="round"/>' +
       '<path d="M50 22 C 48 12 54 5.5 62 7.5 C 60 17 56 21 50 22 Z" fill="#4f8f4a"/>' +
@@ -692,7 +693,7 @@ var Stage = (function () {
   var ZONES = {
     throne:      { x: [0.40, 0.60], y: [0.00, 0.45] },
     secretariat: { x: [0.08, 0.29], y: [0.10, 0.85] },
-    hall:        { x: [0.33, 0.67], y: [0.20, 0.95] },
+    hall:        { x: [0.30, 0.70], y: [0.20, 0.95] },
     library:     { x: [0.71, 0.92], y: [0.10, 0.85] }
   };
   var LINES = {
@@ -908,6 +909,20 @@ var Stage = (function () {
       }
     }
 
+    /* 서로 겹치지 않게 살짝 밀어내기 */
+    if (!a.walking) {
+      for (var oid in actors) {
+        if (oid === a.id) continue;
+        var o = actors[oid];
+        var ddx = a.x - o.x;
+        if (Math.abs(ddx) > 0.085 || Math.abs(a.y - o.y) > 0.62) continue;
+        if (Math.abs(ddx) < 0.003) ddx = (a.id < oid ? -1 : 1) * 0.003;
+        var push = (0.085 - Math.abs(ddx)) / 0.085 * 0.30 * dt;
+        a.x += (ddx > 0 ? 1 : -1) * push;
+      }
+      a.x = clamp(a.x, 0.03, 0.97);
+    }
+
     /* 점프 */
     if (a.jumpT > 0) {
       a.jumpT += dt;
@@ -953,7 +968,7 @@ var Stage = (function () {
 
   function draw(a) {
     var s = 0.80 + 0.30 * a.y;
-    var base = Math.min(H * 0.235, 132);
+    var base = Math.min(H * 0.27, 156);
     var h = Math.max(26, base * s);
     var w = h * 0.76;
     var px = W * (SIDE + a.x * (1 - SIDE * 2));
