@@ -659,7 +659,7 @@ function sosinSvg(p) {
   var id = artId('so');
   var c = (p && p.color) || '#a3261d';
   var rb = robePalette({ id: 'sosin' });
-  var robePath = 'M60 60 L 96 60 L 104 108 Q 78 118 52 108 Z';
+  var robePath = 'M60 62 Q 78 55 96 62 L 104 108 Q 78 118 52 108 Z';
   return svgOpen(100, 132) +
     '<defs>' +
       '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1">' +
@@ -708,8 +708,7 @@ function sosinSvg(p) {
         /* 단령깃 */
         '<g clip-path="url(#' + id + 'rbclip)">' +
           '<path d="M58 58 Q 78 71 98 58" fill="none" stroke="' + shade(rb.c, 0.05) + '" stroke-width="8.4" stroke-linecap="round"/>' +
-          '<path d="M58 58 Q 78 71 98 58" fill="none" stroke="#fbf4e2" stroke-width="4.2" stroke-linecap="round"/>' +
-        '</g>' +
+          '<path d="M58 58 Q 78 71 98 58" fill="none" stroke="#fbf4e2" stroke-width="4.2" stroke-linecap="round"/>' +        '</g>' +
       '</g>' +
       '<g class="eyes">' +
         '<ellipse cx="30" cy="31" rx="8.6" ry="9.8" fill="#fffdf8"/>' +
