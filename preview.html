@@ -9,7 +9,7 @@
   h2{font-size:14px;margin:14px 12px 6px}
   .row{display:flex;flex-wrap:wrap;gap:14px;padding:0 12px 10px}
   .cell{background:#fffdf7;border:1px solid #e2d3b6;border-radius:10px;padding:8px 6px 4px;text-align:center}
-  .figbox{width:190px;height:250px;display:block;margin:0 auto}
+  .figbox{width:240px;height:317px;display:block;margin:0 auto}
   .figbox svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px rgba(50,28,8,.25))}
   .cap{font-size:12px;color:#6b5a44;margin-top:2px}
   .actor .body-grp{transform-box:fill-box;transform-origin:50% 100%}
@@ -28,7 +28,7 @@
 </style>
 </head>
 <body>
-<h2>1) 기본 모습 (190px)</h2>
+<h2>1) 기본 모습 (240px)</h2>
 <div class="row" id="big"></div>
 <h2>2) 걸음 · 지시 · 집무 상태</h2>
 <div class="row small" id="states"></div>
@@ -47,10 +47,10 @@
   ];
   function cell(p, cls) {
     var svg = p.id === 'master' ? kingSvg() : figureSvg(p);
-    return '<div class="cell"><span class="figbox ' + (cls || '') + '">' + svg + '</span>' +
+    return '<div class="cell"><span class="figbox actor ' + (cls || 'idle') + '">' + svg + '</span>' +
       '<div class="cap">' + p.name + (cls ? ' · ' + cls : '') + '</div></div>';
   }
-  document.getElementById('big').innerHTML = people.map(function (p) { return cell(p, ''); }).join('');
+  document.getElementById('big').innerHTML = people.map(function (p) { return cell(p, 'idle'); }).join('');
   var states = '';
   people.slice(0, 4).forEach(function (p) {
     ['actor walking', 'actor pointing', 'actor working', 'actor idle'].forEach(function (c) {
