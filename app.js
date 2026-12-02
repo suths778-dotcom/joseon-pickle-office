@@ -976,7 +976,7 @@ var Stage = (function () {
 
   function draw(a) {
     var s = 0.80 + 0.30 * a.y;
-    var base = Math.min(H * 0.26, W * 0.21, 152);
+    var base = Math.min(H * 0.26, W * 0.235, 152);
     var h = Math.max(26, base * s);
     var w = h * 0.76;
     var px = W * (SIDE + a.x * (1 - SIDE * 2));
@@ -1189,7 +1189,7 @@ const App = (function () {
     }).join('');
     const mark = $('#stageRoom');
     const r0 = ROOM_MAP[active];
-    if (mark && r0) mark.textContent = r0.hanja + ' ' + r0.name + ' · ' + r0.sub;
+    if (mark && r0) mark.textContent = r0.sub;
   }
 
   function renderPanelHead() {
