@@ -569,6 +569,29 @@ const App = (function () {
         ? extra
         : people.map(function (p) { return avatarHtml(p); }).join('');
 
+      let foot = '';
+      if (r.id === 'throne') {
+        const openItems = boardList().filter(function (b) { return b.status === 'open'; });
+        foot = openItems.length ? ('최근 어명 · ' + openItems[0].title) : '아직 내려진 어명이 없습니다';
+      } else if (r.id === 'secretariat') {
+        const w = people.filter(function (p) { return p.status === 'working'; }).length;
+        foot = '출근 ' + w + '명 · 대기 ' + (people.length - w) + '명';
+      } else if (r.id === 'hall') {
+        const msgs = chatList();
+        if (msgs.length) {
+          const last = msgs[msgs.length - 1];
+          const nm = last.who === 'master' ? '전하' : (state.pickles[last.who] ? state.pickles[last.who].name : '비서');
+          foot = '최근 · ' + nm + ': ' + last.text;
+        } else {
+          foot = '아직 오간 말씀이 없습니다';
+        }
+      } else {
+        const bs = boardList();
+        const doing = bs.filter(function (b) { return b.status === 'doing'; }).length;
+        const done = bs.filter(function (b) { return b.status === 'done'; }).length;
+        foot = '진행 ' + doing + ' · 완료 ' + done + (bs.length ? (' · 최근 ' + bs[0].title) : ' · 보드가 비어 있습니다');
+      }
+
       return '' +
         '<button class="room' + (active === r.id ? ' active' : '') + '" data-room="' + r.id + '" aria-pressed="' + (active === r.id) + '">' +
         '<span class="roof" aria-hidden="true"></span>' +
@@ -580,6 +603,7 @@ const App = (function () {
         '</span>' +
         '<span class="room-sub">' + r.sub + '</span>' +
         '<span class="room-people">' + (peopleHtml || '<span class="room-empty">비어 있음</span>') + '</span>' +
+        '<span class="room-foot">' + esc(foot) + '</span>' +
         '</span></button>';
     }).join('');
     grid.innerHTML = html;
