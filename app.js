@@ -837,11 +837,21 @@ var Stage = (function () {
     H = root.clientHeight || 0;
   }
 
-  /* 무대 그림 좌표 → 화면 좌표 (preserveAspectRatio xMidYMid meet) */
+  /* 무대 그림 좌표 → 화면 좌표 (preserveAspectRatio xMidYMid slice) */
   function fit() {
-    var sc = (W && H) ? Math.min(W / ART_W, H / ART_H) : 1;
+    var sc = (W && H) ? Math.max(W / ART_W, H / ART_H) : 1;
     if (!sc) sc = 1;
     return { sc: sc, ox: (W - ART_W * sc) / 2, oy: (H - ART_H * sc) / 2 };
+  }
+  /* slice 로 잘려도 실제로 보이는 그림 영역(그림 좌표) */
+  function visibleArt() {
+    var f = fit();
+    return {
+      x0: clamp(-f.ox / f.sc, 0, ART_W),
+      x1: clamp((W - f.ox) / f.sc, 0, ART_W),
+      y0: clamp(-f.oy / f.sc, 0, ART_H),
+      y1: clamp((H - f.oy) / f.sc, 0, ART_H)
+    };
   }
   function artPoint(ax, ay) {
     var f = fit();
@@ -855,7 +865,7 @@ var Stage = (function () {
   function baseHeight() {
     var f = fit();
     /* 좁은 화면에서는 인물이 너무 작아지지 않게 살짝 키운다 */
-    var boost = (W && W < 520) ? 1.2 : 1;
+    var boost = (W && W < 640) ? 1.12 : 1.06;
     return Math.max(18, CHAR_H * f.sc * boost);
   }
 
@@ -865,24 +875,55 @@ var Stage = (function () {
     return clamp(half / (BW * fit().sc), 0.045, 0.15);
   }
 
-  /* 마름모 마루 안쪽 + 단상·소품 회피 */
+  /* 마름모 마루 안쪽 + 단상·소품 회피 + 화면에 보이는 영역 안으로 */
+  function floorLimits(m) {
+    var f = fit();
+    var v = visibleArt();
+    var base = baseHeight();
+    var halfArt = (base * 0.76 * 1.12 / 2 + 8) / f.sc;      /* 화면 px → 그림 단위(가장 큰 몸 너비 기준) */
+    var headArt = (base * 1.05) / f.sc;
+    var dMin = (v.x0 + halfArt - AX) / BW;
+    var dMax = (v.x1 - halfArt - AX) / BW;
+    var sMin = Math.max((v.y0 + headArt - AY) / BD, 2 * m);
+    var sMax = Math.min((v.y1 - 8 - AY) / BD, 2 - 2 * m);
+    if (dMin > dMax) { var c = (dMin + dMax) / 2; dMin = dMax = c; }
+    if (sMin > sMax) { var c2 = (sMin + sMax) / 2; sMin = sMax = c2; }
+    return { dMin: dMin, dMax: dMax, sMin: sMin, sMax: sMax };
+  }
+
   function clampFloor(u, w) {
     var m = floorMargin();
-    var uu = clamp(u, m, 1 - m), ww = clamp(w, m, 1 - m);
+    var lim = floorLimits(m);
+    var s = clamp(u + w, lim.sMin, lim.sMax);
+    /* 주어진 s 에서 u,w 를 마루 안쪽으로 두는 (u-w) 의 실제 범위 */
+    var dLo = Math.max(lim.dMin, 2 * m - s, s - 2 * (1 - m));
+    var dHi = Math.min(lim.dMax, 2 * (1 - m) - s, s - 2 * m);
+    if (dLo > dHi) { var dc = (dLo + dHi) / 2; dLo = dHi = dc; }
+    var d = clamp(u - w, dLo, dHi);
+    var uu = (s + d) / 2, ww = (s - d) / 2;
     if (uu < DAIS_LIMIT && ww < DAIS_LIMIT) {
       if (DAIS_LIMIT - uu < DAIS_LIMIT - ww) uu = DAIS_LIMIT; else ww = DAIS_LIMIT;
     }
-    for (var i = 0; i < PROPS.length; i++) {
-      var p = PROPS[i];
-      var du = uu - p.u, dw = ww - p.w;
-      var d = Math.sqrt(du * du + dw * dw);
-      if (d < p.r) {
-        if (d < 0.0001) { du = 0; dw = 1; d = 1; }
-        uu = p.u + du / d * p.r;
-        ww = p.w + dw / d * p.r;
+    for (var pass = 0; pass < 2; pass++) {
+      for (var i = 0; i < PROPS.length; i++) {
+        var p = PROPS[i];
+        var du = uu - p.u, dw = ww - p.w;
+        var dd = Math.sqrt(du * du + dw * dw);
+        if (dd < p.r) {
+          if (dd < 0.0001) { du = 0; dw = 1; dd = 1; }
+          uu = p.u + du / dd * p.r;
+          ww = p.w + dw / dd * p.r;
+        }
       }
+      /* 소품을 피해 밀린 뒤에도 보이는 마루 안으로 */
+      s = clamp(uu + ww, lim.sMin, lim.sMax);
+      dLo = Math.max(lim.dMin, 2 * m - s, s - 2 * (1 - m));
+      dHi = Math.min(lim.dMax, 2 * (1 - m) - s, s - 2 * m);
+      if (dLo > dHi) { var dc2 = (dLo + dHi) / 2; dLo = dHi = dc2; }
+      d = clamp(uu - ww, dLo, dHi);
+      uu = (s + d) / 2; ww = (s - d) / 2;
     }
-    return { u: clamp(uu, m, 1 - m), w: clamp(ww, m, 1 - m) };
+    return { u: uu, w: ww };
   }
 
   function boot() {

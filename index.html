@@ -60,13 +60,15 @@
   .btn-settings{font-family:inherit;font-size:.8rem;padding:7px 11px;border-radius:10px;border:1px solid rgba(201,162,39,.55);background:linear-gradient(180deg,rgba(201,162,39,.22),rgba(201,162,39,.08));color:#f8e8bf;cursor:pointer;white-space:nowrap}
   .btn-settings:hover{background:linear-gradient(180deg,rgba(201,162,39,.38),rgba(201,162,39,.16))}
   @media (max-width:600px){
-    .header-inner{padding:9px 12px;gap:8px}
-    .brand{gap:8px}
-    .seal{width:33px;height:33px;font-size:1.05rem;border-radius:7px}
-    .brand h1{font-size:1rem;letter-spacing:.06em}
+    .tiles{height:10px;background-size:13px 10px}
+    .header-inner{padding:6px 10px;gap:8px}
+    .brand{gap:7px}
+    .seal{width:29px;height:29px;font-size:.95rem;border-radius:6px}
+    .brand h1{font-size:.96rem;letter-spacing:.05em}
     .tagline,.clock{display:none}
-    .mode-badge{font-size:.62rem;padding:3px 7px}
-    .btn-settings{font-size:.72rem;padding:6px 9px}
+    .mode-badge{font-size:.6rem;padding:2px 6px}
+    .btn-settings{font-size:.72rem;padding:5px 8px}
+    main{padding:6px 12px 30px;gap:10px}
   }
   @media (max-width:380px){
     .mode-badge{display:none}
@@ -80,9 +82,9 @@
   .stage-top h2{font-size:.96rem;letter-spacing:.18em;margin:0;color:var(--wood);white-space:nowrap}
   .stage-top h2 i{font-style:normal;font-size:.72rem;letter-spacing:.06em;color:rgba(106,88,67,.75);margin-left:6px}
   .stage-top p{margin:0;font-size:.7rem;color:var(--ink-2);text-align:right}
-  @media (max-width:600px){ .stage-top p{flex:1 1 100%;text-align:left;font-size:.64rem} }
+  @media (max-width:600px){ .stage-top{margin:0 2px 6px} .stage-top h2{font-size:.88rem} .stage-top p{display:none} }
 
-  .palace{position:relative;width:100%;aspect-ratio:1200/700;max-height:none;
+  .palace{position:relative;width:100%;height:clamp(520px,62vh,620px);
     border-radius:20px;overflow:hidden;border:1px solid rgba(60,34,12,.6);background:#1a0e05;
     box-shadow:0 18px 38px rgba(74,47,22,.24),inset 0 0 0 3px rgba(201,162,39,.42);
     cursor:crosshair;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
@@ -171,12 +173,16 @@
   .jump-btn:hover{background:linear-gradient(180deg,rgba(96,60,24,.95),rgba(40,24,9,.95))}
   .jump-btn:active{transform:translateY(1px) scale(.98)}
   @media (max-width:640px){
-    .palace{width:100%;aspect-ratio:1200/700;height:auto;min-height:0}
+    .palace{width:100vw;height:clamp(420px,55vh,480px);
+      margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);
+      border-radius:0;border-left:0;border-right:0;
+      box-shadow:0 12px 26px rgba(74,47,22,.24),inset 0 0 0 3px rgba(201,162,39,.42)}
     .stage-hud{right:8px;top:8px}
-    .jump-btn{font-size:.72rem;padding:8px 12px}
-    .hud-btn,.jump-btn{font-size:.68rem;padding:7px 9px}
-    .actor .name-tag{font-size:7.5px;padding:1px 4px 1.5px;gap:2px;letter-spacing:0}
-    .actor .name-tag .dot{width:3px;height:3px}
+    .jump-btn{font-size:.76rem;padding:9px 12px}
+    .hud-btn,.jump-btn{font-size:.72rem;padding:8px 10px}
+    .actor .name-tag{font-size:10.5px;padding:2px 6px 3px;gap:3px;letter-spacing:0}
+    .actor .name-tag .dot{width:5px;height:5px}
+    .actor .bubble{max-width:min(200px,52vw);font-size:11px}
   }
 
   .ripple{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;z-index:120;
@@ -390,7 +396,7 @@
       <p id="stageHint">마루를 누르면 전하가 그리로 거동하오 · 인물을 누르면 반응하오</p>
     </div>
     <div class="palace" id="palace" role="application" aria-label="어전 무대">
-      <svg class="hall-art" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+      <svg class="hall-art" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
 <defs>
   <radialGradient id="voidG" cx=".5" cy=".55" r=".78">
     <stop offset="0" stop-color="#2c1c0e"/><stop offset=".5" stop-color="#1a0f05"/><stop offset="1" stop-color="#0b0602"/>
@@ -811,6 +817,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=20261202d"></script>
+<script src="app.js?v=20261203a"></script>
 </body>
 </html>
