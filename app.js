@@ -702,8 +702,8 @@ function sosinSvg(p) {
         '</g>' +
         /* 흉배 */
         '<rect x="66" y="72" width="24" height="17" rx="2.4" fill="#17293c" stroke="#c9a227" stroke-width="1.5"/>' +
-        '<path d="M73 86 q5 -10 10 0 q-5 -3.4 -10 0 Z" fill="#f4e6c2" opacity=".95"/>' +
-        '<circle cx="88" cy="76" r="1.4" fill="#f2c94c" opacity=".9"/>' +
+        '<path d="M73 86 q-1.6 -6 4 -6.4 q1.2 -4.4 6 -2.6 q3.6 -3 6 1 q4.4 .4 3.2 6.6 Z" fill="#f4e6c2" opacity=".92"/>' +
+        '<circle cx="88" cy="76.6" r="1.4" fill="#f2c94c" opacity=".9"/>' +
         /* 단령깃 */
         '<path d="M58 58 Q 78 71 98 58" fill="none" stroke="' + shade(rb.c, 0.05) + '" stroke-width="8.4" stroke-linecap="round"/>' +
         '<path d="M58 58 Q 78 71 98 58" fill="none" stroke="#fbf4e2" stroke-width="4.2" stroke-linecap="round"/>' +
@@ -816,7 +816,7 @@ function pickleSvg(p) {
         '<path d="' + robePath + '" fill="url(#' + id + 'robe)" stroke="' + shade(rb.c, -0.32) + '" stroke-width="1.3"/>' +
         '<g clip-path="url(#' + id + 'rbclip)">' +
           '<path d="M83 74 L 89 108 Q 78 114 71 116 C 78 98 82 84 83 74 Z" fill="rgba(0,0,0,.13)"/>' +
-          '<path d="M12 103 Q 50 114 88 103 L 88.4 108.6 Q 50 119.6 11.6 108.6 Z" fill="#15263a"/>' +
+          '<path d="M12 103 Q 50 114 88 103 L 88.4 108.6 Q 50 119.6 11.6 108.6 Z" fill="#6d211c"/>' +
           '<path d="M12.2 103.6 Q 50 114.4 87.8 103.6" fill="none" stroke="#c9a227" stroke-width="1" opacity=".72"/>' +
           '<path d="M11.8 108 Q 50 118.8 88.2 108" fill="none" stroke="#c9a227" stroke-width="1" opacity=".72"/>' +
           '<rect x="43.5" y="103.6" width="13" height="8" rx="2.2" fill="#c9a227" opacity=".92"/>' +
@@ -824,9 +824,9 @@ function pickleSvg(p) {
         '</g>' +
         '<path d="M35 72 Q 50 82 65 72 L 68.4 76.4 Q 50 89 31.6 76.4 Z" fill="#fbf4e2" stroke="#dfcba6" stroke-width=".9"/>' +
         '<path d="M35 72 Q 50 82 65 72" fill="none" stroke="' + rb.c + '" stroke-width="2.2" opacity=".5"/>' +
-        '<path d="M37.6 79 q-3.4 6 -4.4 12.4" fill="none" stroke="' + rb.c + '" stroke-width="2.4" stroke-linecap="round"/>' +
-        '<path d="M41 79 q1.4 7 -0.6 13" fill="none" stroke="' + rb.a + '" stroke-width="2.4" stroke-linecap="round"/>' +
-        '<circle cx="39.4" cy="78.4" r="2.4" fill="' + rb.c + '"/>' +
+        '<path d="M37.6 79 q-3.4 6 -4.4 12.4" fill="none" stroke="#f8efd8" stroke-width="2.6" stroke-linecap="round"/>' +
+        '<path d="M41 79 q1.4 7 -0.6 13" fill="none" stroke="#f8efd8" stroke-width="2.6" stroke-linecap="round"/>' +
+        '<circle cx="39.4" cy="78.4" r="2.6" fill="#f8efd8" stroke="' + rb.c + '" stroke-width=".7"/>' +
       '</g>' +
       '<circle cx="50" cy="96.5" r="7.6" fill="rgba(255,253,247,.94)" stroke="rgba(0,0,0,.16)" stroke-width=".8"/>' +
       '<text x="50" y="99.9" text-anchor="middle" font-size="9.5" font-weight="700" fill="#2a2018">' + esc(mark) + '</text>' +
