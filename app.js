@@ -643,17 +643,6 @@ function kingSeatedSvg() {
     '</svg>';
 }
 
-/* --- 조선 관복 색감 (피클별) --- */
-function robePalette(p) {
-  var map = {
-    sosin:  { a: '#5bb4c6', b: '#2d829a', c: '#17566b' },   /* 청록 단령 */
-    jaei:   { a: '#78c6aa', b: '#379c85', c: '#1d6b59' },   /* 옥색 도포 */
-    guest1: { a: '#c96d84', b: '#9c3d5b', c: '#6d2440' },   /* 자주 도포 */
-    guest2: { a: '#6480b8', b: '#3b5588', c: '#243a60' }    /* 남색 도포 */
-  };
-  return map[p && p.id] || { a: '#5b8e95', b: '#2f6b74', c: '#1c4852' };
-}
-
 /* --- 2등신(SD) 조선 신하 캐릭터 · 공통 부품 --- */
 var SD_LOOK = {
   sosin:  { robe: ['#63c0d0', '#2d829a', '#17566b'], hat: 'samo',    prop: 'brush',  patch: true  },
