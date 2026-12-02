@@ -803,7 +803,7 @@ var Stage = (function () {
      AX·AY = 마루 뒤 모서리, BW = 가로 반지름, BD = 세로 반지름(부감 압축). */
   var ART_W = 1200, ART_H = 740;
   var AX = 600, AY = 330, BW = 520, BD = 170;
-  var CHAR_H = 176;                                  // 캐릭터 키(그림 단위)
+  var CHAR_H = 166;                                  // 캐릭터 키(그림 단위)
   var SEAT = { x: 600, y: 356 };                     // 어좌 착석 기준점(그림 좌표)
   var SEAT_FRAC = 0.833;
   var STAND_SPOT = { x: 0.40, y: 0.40 };             // 어좌 앞(계단 아래) 섬 자리
@@ -1012,6 +1012,11 @@ var Stage = (function () {
     var z = ZONES[room] || ZONES.hall;
     var tx = z.x[0] + Math.random() * (z.x[1] - z.x[0]);
     var ty = z.y[0] + Math.random() * (z.y[1] - z.y[0]);
+    /* 어좌 앞 전포 한가운데는 비워 두어 전하가 가리지 않게 */
+    var band = 0.15;
+    if (Math.abs(tx - ty) < band && (tx + ty) < 1.06) {
+      if (Math.random() < 0.5) tx = ty + band; else ty = tx + band;
+    }
     var p = clampFloor(tx, ty);
     return { x: p.u, y: p.w };
   }
