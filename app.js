@@ -960,7 +960,7 @@ var Stage = (function () {
   }
 
   /* 세 정승은 저마다의 자리(레인)를 오가며 걷는다 — 어좌 앞에 나란히 서되 서로 겹치지 않게 */
-  var LANE = { sosin: 0.15, claude: 0.5, gemini: 0.85 };
+  var LANE = { sosin: 0.12, claude: 0.5, gemini: 0.88 };
   function roomShift(room) {
     if (room === 'library') return 0.10;
     if (room === 'jiphyeonjeon') return -0.10;
@@ -1211,8 +1211,8 @@ var Stage = (function () {
         var sx = (a.x - o.x) * ff.sc;
         var sy = (a.y - o.y) * ff.sc;
         /* 인물 크기에 맞춘 간격 — 화면이 좁아도 앞뒤로 갈라서게 */
-        var sepX = Math.max(78, (a.w || 90) * 1.02);
-        var sepY = Math.max(34, (a.h || 120) * 0.30);
+        var sepX = Math.max(58, (a.h || 120) * 0.46);
+        var sepY = Math.max(30, (a.h || 120) * 0.26);
         if (Math.abs(sy) > sepY * 1.7 || Math.abs(sx) > sepX * 1.7) continue;
         var kk = a.walking ? 0.35 : 1.0;
         if (Math.abs(sx) < sepX) {
