@@ -13,7 +13,11 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="phone"><iframe id="m" src="./index.html" title="390px 미리보기"></iframe></div>
+  <div class="phone"><iframe id="m" title="390px 미리보기"></iframe></div>
 </div>
+<script>
+  /* 캐시된 index.html/app.js 를 피하려고 매번 새 쿼리로 연다 */
+  document.getElementById('m').src = './index.html?cb=' + Date.now();
+</script>
 </body>
 </html>
