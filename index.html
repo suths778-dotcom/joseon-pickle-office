@@ -385,6 +385,16 @@
   .status.ok{background:rgba(31,111,102,.12);color:#14574f}
   .status.err{background:rgba(163,38,29,.1);color:var(--red-dk)}
   .status.info{background:rgba(38,69,107,.08);color:#1d3a5c}
+  .ai-seat{margin:10px 0 12px;padding:12px 13px 4px;border:1px solid rgba(91,63,41,.22);border-left:4px solid var(--seat,#5b3f29);border-radius:11px;background:rgba(255,252,242,.7)}
+  .ai-seat-head{display:flex;align-items:center;gap:7px;margin-bottom:10px;font-size:.8rem;flex-wrap:wrap}
+  .ai-seat-head b{color:var(--wood-dk);letter-spacing:.02em}
+  .ai-seat-head span{font-size:.68rem;color:var(--ink-2)}
+  .ai-seat-mark{width:23px;height:23px;border-radius:6px;display:grid;place-items:center;font-style:normal;font-size:.8rem;font-weight:700;color:#fff8ea;background:var(--seat,#5b3f29);box-shadow:inset 0 0 0 1px rgba(255,240,200,.45)}
+  .seat-badge{margin-left:auto;font-style:normal;font-size:.66rem;padding:2px 8px;border-radius:999px;background:rgba(91,63,41,.09);color:var(--ink-2)}
+  .seat-badge.on{background:rgba(31,111,102,.14);color:#14574f}
+  .ai-seat .status{margin:6px 0 9px}
+  .ai-seat .row{margin-top:2px}
+  .ai-seat a{color:#1f6f66}
   .tok-row{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:.8rem;border-bottom:1px dotted rgba(91,63,41,.18)}
   .tok-row:last-child{border-bottom:none}
   .tok-name{flex:0 0 72px;font-weight:600}
@@ -821,27 +831,43 @@
       </section>
 
       <section class="block">
-        <h3>2. AI 비서 (선택)</h3>
-        <p class="block-hint">대청마루에서 ‘@’로 시작하거나 ⚑ AI 비서를 켜면 답합니다. 열쇠는 이 브라우저에만 머뭅니다.</p>
-        <label class="field"><span>제공자</span>
-          <select id="aiProvider">
-            <option value="gemini">Google Gemini</option>
-            <option value="openai">OpenAI (GPT)</option>
-            <option value="openrouter">OpenRouter</option>
-            <option value="anthropic">Anthropic (Claude)</option>
-          </select>
-        </label>
-        <label class="field"><span>API Key</span>
-          <input id="aiKey" type="password" placeholder="sk-… / AIza…" autocomplete="off" spellcheck="false">
-        </label>
-        <label class="field"><span>모델 (비우면 기본값)</span>
-          <input id="aiModel" type="text" placeholder="gemini-3.5-flash-lite" autocomplete="off" spellcheck="false">
-        </label>
-        <div class="row">
-          <button class="btn btn-primary" id="aiSave" type="button">저장</button>
-          <button class="btn" id="aiTest" type="button">연결 시험</button>
+        <h3>2. AI 비서 · 삼정승 (선택)</h3>
+        <p class="block-hint">우의정 제미나이와 좌의정 클로드의 열쇠를 <b>각각 따로</b> 넣어 둘 수 있습니다. 대청마루에서 <b>@제미나이</b> · <b>@클로드</b> · <b>@삼정승</b>(회의) 으로 부르거나 ⚑ AI 비서를 켜면 답합니다. 열쇠는 이 브라우저에만 머뭅니다.</p>
+
+        <div class="ai-seat" id="seat_gemini" style="--seat:#2563eb">
+          <div class="ai-seat-head">
+            <i class="ai-seat-mark">우</i><b>우의정 제미나이</b><span>Google Gemini</span><em class="seat-badge" id="seatBadge_gemini">열쇠 없음</em>
+          </div>
+          <label class="field"><span>API Key</span>
+            <input id="seatKey_gemini" type="password" placeholder="AIza…" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="field"><span>모델 (비우면 기본값)</span>
+            <input id="seatModel_gemini" type="text" placeholder="gemini-3.5-flash-lite" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="row">
+            <button class="btn btn-primary" id="seatSave_gemini" type="button">저장</button>
+            <button class="btn" id="seatTest_gemini" type="button">연결 시험</button>
+          </div>
+          <p class="status info" id="seatStatus_gemini">선택 사항 — 열쇠를 넣으면 이 정승이 답합니다</p>
         </div>
-        <p class="status info" id="aiStatus">선택 사항입니다.</p>
+
+        <div class="ai-seat" id="seat_claude" style="--seat:#6d28d9">
+          <div class="ai-seat-head">
+            <i class="ai-seat-mark">좌</i><b>좌의정 클로드</b><span>Anthropic Claude</span><em class="seat-badge" id="seatBadge_claude">열쇠 없음</em>
+          </div>
+          <label class="field"><span>API Key</span>
+            <input id="seatKey_claude" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="field"><span>모델 (비우면 기본값)</span>
+            <input id="seatModel_claude" type="text" placeholder="claude-sonnet-5-5" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="row">
+            <button class="btn btn-primary" id="seatSave_claude" type="button">저장</button>
+            <button class="btn" id="seatTest_claude" type="button">연결 시험</button>
+          </div>
+          <p class="status info" id="seatStatus_claude">선택 사항 — 열쇠를 넣으면 이 정승이 답합니다</p>
+        </div>
+        <p class="block-hint">키 발급 — Gemini: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> · Claude: <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com/settings/keys</a></p>
       </section>
 
       <section class="block">
@@ -863,6 +889,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=20261203x"></script>
+<script src="app.js?v=20261203y"></script>
 </body>
 </html>

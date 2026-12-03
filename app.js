@@ -17,12 +17,26 @@ const ROOMS = [
 const ROOM_MAP = {};
 ROOMS.forEach(function (r) { ROOM_MAP[r.id] = r; });
 
+/* 삼정승 체제 — 영의정 소신 · 좌의정 클로드 · 우의정 제미나이.
+   post 는 어좌 앞 마루에 나란히 서는 자리(마루 plan 좌표). */
 const PICKLE_DEFAULTS = [
-  { id: 'sosin',  name: '소신',     mark: 'ㄱ', color: '#a3261d', role: '영의정 · 전담 비서', home: 'secretariat', status: 'working' },
-  { id: 'jaei',   name: '재이 비서', mark: 'ㅈ', color: '#26456b', role: '게스트 · 협업',   home: 'secretariat', status: 'idle' },
-  { id: 'guest1', name: '시운 비서', mark: 'ㅅ', color: '#1f6f66', role: '게스트 · 협업',   home: 'hall',        status: 'idle' },
-  { id: 'guest2', name: '게스트 2',  mark: '2',  color: '#7a5a12', role: '게스트 슬롯',    home: 'hall',        status: 'idle' }
+  { id: 'sosin',  name: '영의정 소신',   mark: 'ㄱ', color: '#a3261d', role: '영의정 · 전담 비서',   home: 'secretariat', status: 'idle', post: { u: 0.700, w: 0.700 } },
+  { id: 'claude', name: '좌의정 클로드', mark: '좌', color: '#6d28d9', role: '좌의정 · 즉답·전략',   home: 'secretariat', status: 'idle', post: { u: 0.535, w: 0.865 } },
+  { id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '우의정 · 즉답·요약', home: 'secretariat', status: 'idle', post: { u: 0.865, w: 0.535 } }
 ];
+/* 내쫓은 옛 게스트 — 명부에서 지우고, 옛 회의록·보드에는 이름만 남겨 읽는다 */
+const RETIRED_PICKLES = ['jaei', 'guest1', 'guest2'];
+const RETIRED_INFO = {
+  jaei:   { name: '재이 비서', mark: 'ㅈ', color: '#26456b' },
+  guest1: { name: '시운 비서', mark: 'ㅅ', color: '#1f6f66' },
+  guest2: { name: '게스트 2',  mark: '2',  color: '#7a5a12' }
+};
+/* 예전 기본 이름 — 이 이름으로 남아 있을 때만 새 호칭으로 바꾼다 */
+const OLD_PICKLE_NAMES = {
+  sosin:  ['소신'],
+  claude: ['클로드'],
+  gemini: ['제미나이', '제미니']
+};
 
 const STATUS_LABEL = { working: '집무 중', idle: '대기', away: '외출' };
 const BOARD_LABEL = { open: '어명', doing: '진행', done: '완료' };
@@ -35,17 +49,28 @@ const AI_KEY = 'josen.ai.v1';
 const AI_TOGGLE_KEY = 'josen.ai.v1.toggle';
 const MAX_CHAT = 120;
 
-const AI_DEFAULTS = {
-  gemini: 'gemini-3.5-flash-lite',
-  openai: 'gpt-4o-mini',
-  openrouter: 'openai/gpt-4o-mini',
-  anthropic: 'claude-sonnet-4-5'
+/* AI 정승 두 자리 — 제미나이(우의정) · 클로드(좌의정)를 함께 저장한다 */
+const AI_ORDER = ['gemini', 'claude'];
+const AI_SEATS = {
+  gemini: {
+    id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb',
+    label: 'Google Gemini', model: 'gemini-3.5-flash-lite',
+    keyPlaceholder: 'AIza…',
+    sys: '당신은 조선 궁궐 비서실의 우의정 "제미나이"입니다. 전하를 모시며 영의정 "소신"과 함께 일하고, 1초 즉시 대답과 초안 정리를 맡습니다. 사용자를 "전하"라 부르고, 간결하고 정중한 사극 말투로 세 문장 이내로 답합니다. 사실과 실무 정보는 정확히 전합니다.'
+  },
+  claude: {
+    id: 'claude', name: '좌의정 클로드', mark: '좌', color: '#6d28d9',
+    label: 'Anthropic Claude', model: 'claude-sonnet-5-5',
+    keyPlaceholder: 'sk-ant-…',
+    sys: '당신은 조선 궁궐 비서실의 좌의정 \'클로드\'입니다. 전하를 모시며 영의정 \'소신\', 우의정 \'제미나이\'와 함께 일합니다. 간결하고 명쾌한 사극 말투 세 문장 이내로 답합니다.'
+  }
 };
-const AI_LABEL = {
-  gemini: 'Google Gemini',
-  openai: 'OpenAI (GPT)',
-  openrouter: 'OpenRouter',
-  anthropic: 'Anthropic (Claude)'
+/* 대청마루 호칭 → 부를 정승 */
+const AI_MENTIONS = {
+  '클로드': ['claude'], 'claude': ['claude'], '좌의정': ['claude'], '좌의정클로드': ['claude'],
+  '제미나이': ['gemini'], '제미니': ['gemini'], 'gemini': ['gemini'], '우의정': ['gemini'], '우의정제미나이': ['gemini'],
+  '삼정승': ['gemini', 'claude'], '회의': ['gemini', 'claude'], '정승': ['gemini', 'claude'], '모두': ['gemini', 'claude'],
+  '소신': ['sosin'], '영의정': ['sosin']
 };
 
 /* ------------------------------ 작은 도구 ------------------------------ */
@@ -280,14 +305,38 @@ const Store = (function () {
         fbPut('tokens/' + d.id, t);
       }
     });
-    /* 이미 저장된 소신의 호칭을 ‘영의정 · 전담 비서’로 올린다 (처음 한 번만 바뀐다) */
-    const sn = state.pickles.sosin;
-    if (sn && sn.role !== '영의정 · 전담 비서') {
-      const fixed = Object.assign({}, sn, { role: '영의정 · 전담 비서' });
-      state.pickles.sosin = fixed;
-      writeLocal('pickles');
-      fbPut('pickles/sosin', fixed);
-    }
+    /* 전하의 어명: 재이·시운·게스트는 내쫓는다. 기존 실시간/한지 명부에서도 지운다. */
+    RETIRED_PICKLES.forEach(function (id) {
+      if (state.pickles[id]) {
+        delete state.pickles[id];
+        writeLocal('pickles');
+        fbPut('pickles/' + id, null);
+      }
+      if (state.tokens[id]) {
+        delete state.tokens[id];
+        writeLocal('tokens');
+        fbPut('tokens/' + id, null);
+      }
+    });
+    /* 이미 저장된 명부도 영의정 소신 · 좌의정 클로드 · 우의정 제미나이 호칭으로 맞춘다
+       (전하가 직접 고쳐 둔 이름은 건드리지 않는다) */
+    PICKLE_DEFAULTS.forEach(function (d) {
+      const cur = state.pickles[d.id];
+      if (!cur) return;
+      const olds = OLD_PICKLE_NAMES[d.id] || [];
+      const patch = {};
+      if (!cur.name || olds.indexOf(cur.name) >= 0) patch.name = d.name;
+      if (!cur.mark) patch.mark = d.mark;
+      if (!cur.color) patch.color = d.color;
+      if (!cur.role) patch.role = d.role;
+      if (!cur.home) patch.home = d.home;
+      if (Object.keys(patch).length) {
+        const fixed = Object.assign({}, cur, patch, { ts: nowMs() });
+        state.pickles[d.id] = fixed;
+        writeLocal('pickles');
+        fbPut('pickles/' + d.id, fixed);
+      }
+    });
   }
 
   /* --- 쓰기 --- */
@@ -374,24 +423,62 @@ const Store = (function () {
 
 /* ------------------------------ AI 연결 ------------------------------ */
 
+/* 새 구조: { v:2, gemini:{key,model}, claude:{key,model} }
+   옛 구조 { provider, key, model } 는 읽을 때 자동으로 새 칸으로 옮긴다. */
+function emptyAI() {
+  return { gemini: { key: '', model: '' }, claude: { key: '', model: '' } };
+}
 function readAI() {
-  try {
-    const raw = localStorage.getItem(AI_KEY);
-    if (!raw) return { provider: 'gemini', key: '', model: '' };
-    const o = JSON.parse(raw) || {};
-    return { provider: o.provider || 'gemini', key: o.key || '', model: o.model || '' };
-  } catch (e) {
-    return { provider: 'gemini', key: '', model: '' };
+  const out = emptyAI();
+  let o = null;
+  try { o = JSON.parse(localStorage.getItem(AI_KEY) || 'null'); } catch (e) { o = null; }
+  if (!o || typeof o !== 'object') return out;
+  if (o.gemini || o.claude) {
+    AI_ORDER.forEach(function (s) {
+      const v = o[s] || {};
+      out[s] = { key: String(v.key || ''), model: String(v.model || '') };
+    });
+    if (o.legacy) out.legacy = o.legacy;
+    return out;
   }
+  /* 옛 구조 이관: 제미나이 키가 사라지지 않게 그대로 옮긴다 */
+  const p = String(o.provider || 'gemini');
+  const key = String(o.key || ''), model = String(o.model || '');
+  if (key) {
+    if (p === 'anthropic' || p === 'claude') out.claude = { key: key, model: model };
+    else if (p === 'gemini') out.gemini = { key: key, model: model };
+    else out.legacy = { provider: p, key: key, model: model };   /* 다른 제공자 열쇠도 지우지 않는다 */
+  }
+  return out;
 }
 function writeAI(o) {
-  localStorage.setItem(AI_KEY, JSON.stringify({
-    provider: o.provider || 'gemini',
-    key: o.key || '',
-    model: o.model || ''
-  }));
+  let prev = {};
+  try { prev = JSON.parse(localStorage.getItem(AI_KEY) || '{}') || {}; } catch (e) { prev = {}; }
+  const next = { v: 2, gemini: { key: '', model: '' }, claude: { key: '', model: '' } };
+  AI_ORDER.forEach(function (s) {
+    const v = (o && o[s]) || {};
+    next[s] = { key: String(v.key || ''), model: String(v.model || '') };
+  });
+  if (prev.legacy) next.legacy = prev.legacy;
+  else if (o && o.legacy) next.legacy = o.legacy;
+  localStorage.setItem(AI_KEY, JSON.stringify(next));
 }
-/* AI 비서 토글: 사용자가 직접 끈 적이 없으면 AI 열쇠가 있을 때 켜 둔다 */
+function saveAISeat(seat, key, model) {
+  const cur = readAI();
+  cur[seat] = { key: String(key || '').trim(), model: String(model || '').trim() };
+  writeAI(cur);
+}
+/* 옛 한 칸짜리 저장값을 새 두 칸 구조로 한 번 옮겨 적는다 */
+function migrateAI() {
+  let o = null;
+  try { o = JSON.parse(localStorage.getItem(AI_KEY) || 'null'); } catch (e) { return; }
+  if (!o || typeof o !== 'object') return;
+  if (o.v === 2 || o.gemini || o.claude) return;
+  writeAI(readAI());
+}
+function hasKey(seat) { return !!(readAI()[seat] && readAI()[seat].key); }
+function anyKey() { return AI_ORDER.filter(hasKey); }
+/* AI 비서 토글 기본값: 직접 끈 적이 없으면 열쇠가 하나라도 있을 때 켜 둔다 */
 function aiTogglePref() {
   try {
     const v = localStorage.getItem(AI_TOGGLE_KEY);
@@ -402,7 +489,7 @@ function aiTogglePref() {
 }
 function aiToggleDefault() {
   const p = aiTogglePref();
-  return p == null ? !!readAI().key : p;
+  return p == null ? anyKey().length > 0 : p;
 }
 function errText(d) {
   if (!d) return '';
@@ -410,13 +497,22 @@ function errText(d) {
   return '';
 }
 
-async function callAI(history) {
-  const ai = readAI();
-  if (!ai.key) throw new Error('AI 열쇠가 설정되지 않았습니다. ⚙️ 설정에서 입력하시오.');
-  const model = ai.model || AI_DEFAULTS[ai.provider] || AI_DEFAULTS.gemini;
-  const sys = '당신은 조선 궁궐 비서실의 우의정 "제미나이"입니다. 전하를 모시며 영의정 "소신"과 함께 일하고, 1초 즉시 대답과 초안 정리를 맡습니다. 사용자를 "전하"라 부르고, 간결하고 정중한 사극 말투로 세 문장 이내로 답합니다. 사실과 실무 정보는 정확히 전합니다.';
+/* 어느 정승에게 물을까 — 여럿이면 제미나이 먼저 */
+function pickResponder(prefer) {
+  if (prefer && hasKey(prefer)) return prefer;
+  if (hasKey('gemini')) return 'gemini';
+  if (hasKey('claude')) return 'claude';
+  return '';
+}
 
-  if (ai.provider === 'gemini') {
+async function callAI(history, seatId) {
+  const seat = AI_SEATS[seatId] || AI_SEATS.gemini;
+  const ai = readAI()[seat.id] || { key: '', model: '' };
+  if (!ai.key) throw new Error(seat.name + '의 열쇠가 없습니다. ⚙️ 설정 → AI 비서에 키를 넣으시오.');
+  const model = ai.model || seat.model;
+  const sys = seat.sys;
+
+  if (seat.id === 'gemini') {
     const body = {
       contents: history.map(function (m) {
         return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] };
@@ -437,44 +533,21 @@ async function callAI(history) {
     return out || '(빈 응답)';
   }
 
-  if (ai.provider === 'anthropic') {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': ai.key,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true'
-      },
-      body: JSON.stringify({ model: model, max_tokens: 600, system: sys, messages: history })
-    });
-    const d = await r.json().catch(function () { return {}; });
-    if (!r.ok) throw new Error(errText(d) || ('Anthropic HTTP ' + r.status));
-    const out = (d.content || []).map(function (c) { return c.text || ''; }).join('').trim();
-    return out || '(빈 응답)';
-  }
-
-  const isRouter = ai.provider === 'openrouter';
-  const url = isRouter ? 'https://openrouter.ai/api/v1/chat/completions' : 'https://api.openai.com/v1/chat/completions';
-  const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ai.key };
-  if (isRouter) {
-    headers['HTTP-Referer'] = location.origin;
-    headers['X-Title'] = 'Joseon Pickle Office';
-  }
-  const r = await fetch(url, {
+  /* 좌의정 클로드 — Anthropic Messages API */
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
-    headers: headers,
-    body: JSON.stringify({
-      model: model,
-      messages: [{ role: 'system', content: sys }].concat(history),
-      max_tokens: 600
-    })
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': ai.key,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({ model: model, max_tokens: 600, system: sys, messages: history })
   });
   const d = await r.json().catch(function () { return {}; });
-  if (!r.ok) throw new Error(errText(d) || ('HTTP ' + r.status));
-  const ch = d.choices && d.choices[0];
-  const out = (ch && ch.message && ch.message.content) ? ch.message.content : '(빈 응답)';
-  return String(out).trim();
+  if (!r.ok) throw new Error(errText(d) || ('Anthropic HTTP ' + r.status));
+  const out = (d.content || []).map(function (c) { return c.text || ''; }).join('').trim();
+  return out || '(빈 응답)';
 }
 
 /* =====================================================================
@@ -690,10 +763,9 @@ function kingSeatedSvg() {
 
 /* --- 2등신(SD) 조선 신하 캐릭터 · 공통 부품 --- */
 var SD_LOOK = {
-  sosin:  { robe: ['#63c0d0', '#2d829a', '#17566b'], hat: 'samo',    prop: 'brush',  patch: true  },
-  jaei:   { robe: ['#7fd0b2', '#379c85', '#1d6b59'], hat: 'yugeon',  prop: 'fan',    patch: false },
-  guest1: { robe: ['#d0788e', '#9c3d5b', '#6d2440'], hat: 'samo2',   prop: 'scroll', patch: false },
-  guest2: { robe: ['#6f8cc4', '#3b5588', '#243a60'], hat: 'yugeon2', prop: '',       patch: false }
+  sosin:  { robe: ['#63c0d0', '#2d829a', '#17566b'], hat: 'samo', prop: 'brush',  patch: 'ㄱ' },   /* 영의정 · 청록 단령 */
+  claude: { robe: ['#c4b5fd', '#7c3aed', '#4c1d95'], hat: 'samo2', prop: 'fan',    patch: '좌' },   /* 좌의정 · 보라 단령 */
+  gemini: { robe: ['#8fb6f2', '#3f6fc8', '#183a78'], hat: 'samo2', prop: 'scroll', patch: '우' }    /* 우의정 · 파란 단령 */
 };
 
 /* 손에 드는 물건 */
@@ -776,7 +848,7 @@ function sdFaceArt(id, o) {
 /* 신하 한 사람 전체 (2등신 SD) */
 function sdFigure(p) {
   var id = artId('sd');
-  var look = SD_LOOK[(p && p.id) || 'guest2'] || SD_LOOK.guest2;
+  var look = SD_LOOK[(p && p.id) || 'gemini'] || SD_LOOK.gemini;
   var rb = look.robe;
   var dark = shade(rb[2], -0.35);
   var robePath = 'M50 63 C 39 63 32 70 30 81 L 21 103 Q 18 109 26 109 L 74 109 Q 82 109 79 103 L 70 81 C 68 70 61 63 50 63 Z';
@@ -799,9 +871,13 @@ function sdFigure(p) {
   var goreum = '<path d="M41.4 86.6 q-3.2 6 -4.4 12.2" fill="none" stroke="' + goreumCol + '" stroke-width="2.5" stroke-linecap="round"/>' +
     '<path d="M44.6 86.6 q1.4 6.2 -0.8 12.2" fill="none" stroke="' + goreumCol + '" stroke-width="2.5" stroke-linecap="round"/>' +
     '<circle cx="43" cy="86" r="2.5" fill="' + goreumCol + '" stroke="' + (look.patch ? '#8d1f17' : '#dcc7a2') + '" stroke-width=".7"/>';
+  /* 흉배 — 관복 가슴에 정승의 표식(ㄱ·좌·우)을 금테로 새긴다 */
   var patch = look.patch
-    ? '<rect x="51.6" y="68.4" width="18.4" height="15" rx="2" fill="#17293c" stroke="#c9a227" stroke-width="1.5"/>' +
-      '<path d="M56.8 73.2 H 65.4 V 79.6" fill="none" stroke="#f2c94c" stroke-width="2.1" stroke-linecap="square"/>'
+    ? '<g class="badge">' +
+        '<rect x="50.6" y="67.2" width="20.4" height="17.4" rx="2.6" fill="#17293c" stroke="#c9a227" stroke-width="1.4"/>' +
+        '<rect x="52.3" y="68.9" width="17" height="14" rx="1.6" fill="none" stroke="rgba(242,201,76,.42)" stroke-width=".7"/>' +
+        '<text x="60.8" y="76.4" text-anchor="middle" dominant-baseline="middle" font-family="\'Noto Serif KR\',serif" font-size="10.2" font-weight="700" fill="#f4d577">' + esc(look.patch) + '</text>' +
+      '</g>'
     : '';
   var hem = '<path d="M21.6 100.4 Q 50 105.4 78.4 100.4 L 79 105.2 Q 50 110.4 21 105.2 Z" fill="' + dark + '"/>' +
     '<path d="M21.9 101 Q 50 106 78.1 101" fill="none" stroke="rgba(255,255,255,.18)" stroke-width=".9"/>';
@@ -891,7 +967,7 @@ function sosinSvg(p) {
 
 /* --- 동료 피클 · 재이 · 시운 · 게스트 (2등신 SD 사람) --- */
 function pickleSvg(p) {
-  return sdFigure(p || { id: 'guest2' });
+  return sdFigure(p || { id: 'gemini' });
 }
 
 function figureSvg(p) {
@@ -1111,6 +1187,7 @@ var Stage = (function () {
     var a = {
       id: d.id, name: d.name, status: d.status, room: d.room,
       seated: d.id === 'master', wantSeat: false, pointing: false,
+      post: d.post || null,
       x: bestX,
       y: bestY,
       tx: 0, ty: 0, face: 1,
@@ -1130,6 +1207,8 @@ var Stage = (function () {
       pointTimer: null
     };
     if (a.seated) { a.x = STAND_SPOT.x; a.y = STAND_SPOT.y; }
+    /* 정승은 어좌 앞 제자리(post)에 서서 시작한다 */
+    if (a.post) { a.x = a.post.u; a.y = a.post.w; }
     a.tx = a.x; a.ty = a.y;
     setEyes(a);
     if (!a.seated) { var p0 = clampFloor(a.x, a.y); a.x = p0.u; a.y = p0.w; a.tx = a.x; a.ty = a.y; }
@@ -1165,6 +1244,7 @@ var Stage = (function () {
         if (a.nameEl) a.nameEl.textContent = d.name;
       }
       a.status = d.status;
+      if (d.post && (!a.post || a.post.u !== d.post.u || a.post.w !== d.post.w)) a.post = d.post;
       /* 집무 중인 신하 머리 위에 지금 하는 일을 늘 띄워 둔다 */
       setTask(a, d.task);
       if (a.room !== d.room) {
@@ -1408,6 +1488,8 @@ var Stage = (function () {
         if (oid === a.id) continue;
         var o = actors[oid];
         if (o.seated) continue;
+        /* 제자리에 시립한 정승끼리는 미리 잡아 둔 간격을 지킨다 */
+        if (a.post && o.post) continue;
         var du2 = a.x - o.x, dw2 = a.y - o.y;
         var sx = BW * (du2 - dw2);
         var sy = BD * (du2 + dw2);
@@ -1429,6 +1511,20 @@ var Stage = (function () {
       }
       var pc = clampFloor(a.x, a.y);
       a.x = pc.u; a.y = pc.w;
+    }
+
+    /* 전하가 지나가 밀려도 제 호위 자리로 돌아온다 (전하가 바로 옆에 있으면 조용히 기다린다) */
+    if (a.post && !a.walking && !a.jumpT) {
+      var pdu = a.x - a.post.u, pdw = a.y - a.post.w;
+      if (Math.sqrt(pdu * pdu + pdw * pdw) > 0.30) {
+        var crowd = false;
+        for (var cid in actors) {
+          var co = actors[cid];
+          if (co === a || co.seated || co.post) continue;
+          if (Math.abs(co.x - a.post.u) + Math.abs(co.y - a.post.w) < 0.40) { crowd = true; break; }
+        }
+        if (!crowd) goTo(a, a.post.u, a.post.w);
+      }
     }
 
     /* 점프 */
@@ -1474,7 +1570,23 @@ var Stage = (function () {
         }
       } else {
         var r = Math.random();
-        if (r < 0.5) {
+        if (a.post) {
+          /* 어좌 앞 시립 — 제자리에서 발만 조금 옮기고 좌우를 살핀다 */
+          if (r < 0.20) {
+            goTo(a, a.post.u + (Math.random() - 0.5) * 0.035, a.post.w + (Math.random() - 0.5) * 0.035);
+            a.next = t + 2600 + Math.random() * 1200;
+          } else if (r < 0.34) {
+            startJump(a);
+            a.next = t + 1900 + Math.random() * 2200;
+          } else if (r < 0.54) {
+            if (a.status === 'working') say(a, pick(LINES.working), 2400);
+            else say(a, pick(LINES.idle), 2400);
+            a.next = t + 9000 + Math.random() * 7000;
+          } else {
+            a.face = Math.random() < 0.5 ? -1 : 1;
+            a.next = t + 2600 + Math.random() * 3200;
+          }
+        } else if (r < 0.5) {
           wanderOn(a);
           a.next = t + 2000;
         } else if (r < 0.64) {
@@ -1594,10 +1706,11 @@ const App = (function () {
   let state = { chat: {}, board: {}, memos: {}, pickles: {}, tokens: {} };
   let mode = 'local';
   let active = loadActive();
-  let aiBusy = false;
+  let aiBusy = {};
   let chatPinned = true;
 
   function boot() {
+    migrateAI();
     Stage.boot();
     bindGlobal();
     bindPanel();
@@ -1666,6 +1779,10 @@ const App = (function () {
     return PICKLE_DEFAULTS.map(function (d) {
       return state.pickles[d.id] || d;
     });
+  }
+  /* 명부·보드에 남은 옛 게스트(재이·시운)의 이름도 읽힌다 */
+  function pickleInfo(id) {
+    return state.pickles[id] || RETIRED_INFO[id] || { name: id || '미정', mark: '·', color: '#6b5a45' };
   }
   function peopleIn(roomId) {
     return pickles().filter(function (p) { return (p.home || 'hall') === roomId; });
@@ -1844,9 +1961,11 @@ const App = (function () {
 
   /* --- 서식(템플릿) --- */
   function hallHint() {
-    return readAI().key
-      ? '⚑ AI 비서가 켜져 있으면 말씀마다 우의정 제미나이가 답합니다. ‘@’로 시작해도 됩니다.'
-      : 'AI 열쇠가 없습니다 — ⚙️ 설정 → AI 비서에 키를 넣으면 우의정 제미나이가 답합니다. ‘@’로 시작해도 됩니다.';
+    const g = hasKey('gemini'), c = hasKey('claude');
+    if (g && c) return '⚑ AI 비서가 켜져 있으면 우의정 제미나이가 답합니다. @클로드 · @제미나이 · @삼정승 으로 부를 수 있습니다.';
+    if (g) return '⚑ AI 비서가 켜져 있으면 우의정 제미나이가 답합니다. @제미나이로 부를 수 있습니다 — 좌의정 클로드는 ⚙️ 설정에서 열쇠를 넣으면 합류합니다.';
+    if (c) return '⚑ AI 비서가 켜져 있으면 좌의정 클로드가 답합니다. @클로드로 부를 수 있습니다 — 우의정 제미나이는 ⚙️ 설정에서 열쇠를 넣으면 합류합니다.';
+    return 'AI 열쇠가 없습니다 — ⚙️ 설정 → AI 비서에 제미나이 또는 클로드 키를 넣으면 정승이 답합니다. ‘@’로 시작해도 됩니다.';
   }
 
   function template(id) {
@@ -1856,7 +1975,7 @@ const App = (function () {
         '<div class="chat-wrap">' +
         '<div class="chat-list" id="chatList"></div>' +
         '<form class="composer" id="chatForm" autocomplete="off">' +
-        '<input id="chatInput" type="text" maxlength="1000" placeholder="대청마루에 말씀을 올리시오…">' +
+        '<input id="chatInput" type="text" maxlength="1000" placeholder="대청마루에 말씀을 올리시오… (@클로드 · @제미나이 · @삼정승)">' +
         '<button type="button" class="chip' + (aiOn ? ' on' : '') + '" id="aiToggle" aria-pressed="' + (aiOn ? 'true' : 'false') + '">⚑ AI 비서</button>' +
         '<button type="submit" class="btn btn-primary">올리기</button>' +
         '</form>' +
@@ -1902,20 +2021,35 @@ const App = (function () {
   }
 
   /* --- 대청마루 --- */
-  /* 발신자 표시: 전하 · 영의정 소신 · 우의정 제미나이를 회의록에서 분명히 가른다 */
+  /* 발신자 표시: 전하 · 영의정 소신 · 좌의정 클로드 · 우의정 제미나이를 회의록에서 분명히 가른다 */
   function whoOf(m) {
     if (m.who === 'master') return { name: '전하', mark: '殿', color: '#b78a1e' };
-    if (m.who === 'gemini') return { name: '우의정 제미나이', mark: '우', color: '#2563eb' };
+    if (m.who === 'claude') {
+      const c = state.pickles.claude || {};
+      return { name: AI_SEATS.claude.name, mark: '좌', color: c.color || '#6d28d9' };
+    }
+    if (m.who === 'gemini') {
+      const g = state.pickles.gemini || {};
+      return { name: AI_SEATS.gemini.name, mark: '우', color: g.color || '#2563eb' };
+    }
     /* who 없이 저장된 옛 기록(다른 기기·AI 페이지가 쓴 글)도 표식 ㄱ·이름 소신이면 영의정으로 본다 */
     if (m.who === 'sosin' || (!m.who && (m.mark === 'ㄱ' || m.name === '소신'))) {
       const nm = (state.pickles.sosin && state.pickles.sosin.name) || '소신';
       return { name: /^영의정/.test(nm) ? nm : '영의정 ' + nm, mark: 'ㄱ', color: '#a3261d' };
     }
-    const base = state.pickles[m.who] || {};
+    const base = state.pickles[m.who] || RETIRED_INFO[m.who] || {};
     if (m.name || m.mark || m.color) {
       return { name: m.name || base.name || m.who, mark: m.mark || base.mark || '?', color: m.color || base.color || '#6b5a45' };
     }
     return { name: base.name || m.who, mark: base.mark || '?', color: base.color || '#6b5a45' };
+  }
+
+  function typingRow(seatId) {
+    const s = AI_SEATS[seatId];
+    if (!s) return '';
+    return '<div class="msg"><span class="avatar" style="--c:' + esc(s.color) + '"><span class="mark">' + esc(s.mark) + '</span></span>' +
+      '<div class="msg-body"><div class="msg-meta">' + esc(s.name) + ' · 생각 중</div>' +
+      '<div class="bubble-msg typing"><i></i><i></i><i></i></div></div></div>';
   }
 
   function renderChat() {
@@ -1938,11 +2072,7 @@ const App = (function () {
           '</div></div>';
       }).join('');
     }
-    if (aiBusy) {
-      html += '<div class="msg"><span class="avatar" style="--c:#2563eb"><span class="mark">우</span></span>' +
-        '<div class="msg-body"><div class="msg-meta">우의정 제미나이 · 생각 중</div>' +
-        '<div class="bubble-msg typing"><i></i><i></i><i></i></div></div></div>';
-    }
+    Object.keys(aiBusy).forEach(function (seat) { if (aiBusy[seat]) html += typingRow(seat); });
     list.innerHTML = html;
     if (chatPinned) list.scrollTop = list.scrollHeight;
   }
@@ -1954,22 +2084,66 @@ const App = (function () {
     });
   }
 
-  async function sendChat(text, useAI) {
-    const clean = String(text || '').trim();
-    if (!clean) return;
-    Store.addChat({ who: 'master', text: clean });
-    if (!useAI) return;
-    aiBusy = true;
+  /* ‘@호칭 본문’ 을 호칭과 본문으로 가른다 */
+  function parseChatInput(raw) {
+    const s = String(raw || '').trim();
+    if (s.charAt(0) !== '@') return { text: s, targets: null };
+    const body = s.slice(1).trim();
+    const m = body.match(/^([^\s,]+)\s*([\s\S]*)$/);
+    if (!m) return { text: body, targets: null };
+    const hit = AI_MENTIONS[m[1].toLowerCase()];
+    if (!hit) return { text: body, targets: null };
+    return { text: m[2].trim(), targets: hit.slice() };
+  }
+
+  function seatLabel(seat) { return AI_SEATS[seat] ? AI_SEATS[seat].name : seat; }
+
+  async function sendChat(raw, aiOn) {
+    const display = String(raw || '').trim();
+    if (!display) return;
+    const parsed = parseChatInput(display);
+    Store.addChat({ who: 'master', text: display });
+
+    let targets = parsed.targets;
+    if (targets && targets.length === 1 && targets[0] === 'sosin') {
+      toast('영의정 소신은 전하 곁에서 직접 아뢰옵니다 — AI 회신은 @제미나이 · @클로드 · @삼정승으로 부르시오');
+      renderChat();
+      return;
+    }
+    if (!targets) {
+      if (!aiOn) { renderChat(); return; }
+      const one = pickResponder();
+      targets = one ? [one] : [];
+    }
+    if (!targets.length) {
+      toast('AI 열쇠가 없습니다 — ⚙️ 설정 → AI 비서에 제미나이 또는 클로드 키를 넣으시오');
+      renderChat();
+      return;
+    }
+
+    const ready = targets.filter(hasKey);
+    const missing = targets.filter(function (t) { return !hasKey(t); });
+    if (missing.length) {
+      toast(missing.map(function (t) { return seatLabel(t); }).join(' · ') + '의 열쇠가 없습니다 — ⚙️ 설정 → AI 비서');
+    }
+    if (!ready.length) { renderChat(); return; }
+
+    ready.forEach(function (t) { aiBusy[t] = true; });
     renderChat();
-    try {
-      const reply = await callAI(collectHistory());
-      Store.addChat({ who: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', text: reply, ai: true });
-    } catch (err) {
-      toast(err && err.message ? err.message : 'AI 응답을 받지 못했습니다');
-    } finally {
-      aiBusy = false;
+    for (let i = 0; i < ready.length; i++) {
+      const seat = ready[i];
+      try {
+        const reply = await callAI(collectHistory(), seat);
+        const s = AI_SEATS[seat];
+        Store.addChat({ who: seat, name: s.name, mark: s.mark, color: s.color, text: reply, ai: true });
+      } catch (err) {
+        toast(err && err.message ? err.message : (seatLabel(seat) + '의 응답을 받지 못했습니다'));
+      }
+      delete aiBusy[seat];
       renderChat();
     }
+    aiBusy = {};
+    renderChat();
   }
 
   /* --- 어전 어명에 대한 신하의 즉시 회신 --- */
@@ -1982,42 +2156,44 @@ const App = (function () {
   }
 
   async function answerOrder(title) {
-    const ai = readAI();
-    if (!ai.key) {
+    /* 저장된 키가 있는 정승이 답한다 — 둘 다 있으면 제미나이 먼저 */
+    const who = pickResponder();
+    if (!who) {
       /* 어명 등록은 그대로 두고, 열쇠 설정만 안내한다 */
-      toast('어명은 내려졌습니다 — ⚙️ 설정 → AI 비서에 키를 넣으면 신하가 바로 대답합니다');
+      toast('어명은 내려졌습니다 — ⚙️ 설정 → AI 비서에 제미나이 또는 클로드 열쇠를 넣으면 정승이 바로 대답합니다');
       return;
     }
+    const seat = AI_SEATS[who];
     if (orderBusy) {
       toast('앞선 어명에 답하는 중이옵니다. 회신이 오면 다시 내리시오.');
       return;
     }
     orderBusy = true;
     const startedAt = nowMs();
-    lastReply = { title: title, text: '', state: 'waiting', ts: startedAt, error: '' };
+    lastReply = { title: title, text: '', state: 'waiting', ts: startedAt, error: '', by: who };
     renderDesk();
     /* 전하의 지시 연출(‘명을 받들겠사옵니다’) 뒤에 진행 말풍선을 띄운다 */
     const progress = setTimeout(function () {
-      if (lastReply && lastReply.state === 'waiting') Stage.sayTo('sosin', '우의정 살피는 중이옵니다…', 120000);
+      if (lastReply && lastReply.state === 'waiting') Stage.sayTo(who, '살피는 중이옵니다…', 120000);
     }, 700);
     /* 답이 연출보다 빨리 와도 말풍선이 덮이지 않게 최소 간격을 둔다 */
     function showReply(text, ms) {
       const wait = Math.max(0, 900 - (nowMs() - startedAt));
-      setTimeout(function () { Stage.sayTo('sosin', text, ms, true); }, wait);
+      setTimeout(function () { Stage.sayTo(who, text, ms, true); }, wait);
     }
     try {
       Store.addChat({ who: 'master', text: '📜 어명 · ' + title });
-      const reply = await callAI(collectHistory().slice(-6));
+      const reply = await callAI(collectHistory().slice(-6), who);
       clearTimeout(progress);
-      Store.addChat({ who: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', text: reply, ai: true });
-      lastReply = { title: title, text: reply, state: 'done', ts: nowMs(), error: '' };
-      showReply('📜 우의정 제미나이 · ' + shorten(reply, 40), 9000);
-      if (active !== 'throne') toast('우의정 제미나이가 어명에 회신을 올렸습니다');
+      Store.addChat({ who: who, name: seat.name, mark: seat.mark, color: seat.color, text: reply, ai: true });
+      lastReply = { title: title, text: reply, state: 'done', ts: nowMs(), error: '', by: who };
+      showReply('📜 ' + seat.name + ' · ' + shorten(reply, 40), 9000);
+      if (active !== 'throne') toast(seat.name + '이(가) 어명에 회신을 올렸습니다');
     } catch (err) {
       clearTimeout(progress);
       const msg = (err && err.message) ? err.message : 'AI 응답을 받지 못했습니다';
-      lastReply = { title: title, text: '', state: 'error', ts: nowMs(), error: msg };
-      showReply('우의정의 답을 얻지 못했사옵니다', 6000);
+      lastReply = { title: title, text: '', state: 'error', ts: nowMs(), error: msg, by: who };
+      showReply(seat.name + '의 답을 얻지 못했사옵니다', 6000);
       toast(msg);
     } finally {
       orderBusy = false;
@@ -2029,15 +2205,17 @@ const App = (function () {
   function renderDesk() {
     const rb = $('#orderReply');
     if (rb) {
+      const bySeat = (lastReply && lastReply.by) ? AI_SEATS[lastReply.by] : null;
+      const byName = bySeat ? bySeat.name : '정승';
       if (!lastReply) rb.innerHTML = '';
       else if (lastReply.state === 'waiting') {
-        rb.innerHTML = '<div class="reply-card"><div class="reply-head">우의정 제미나이 · 회신 준비 중</div>' +
+        rb.innerHTML = '<div class="reply-card"><div class="reply-head">' + esc(byName) + ' · 회신 준비 중</div>' +
           '<div class="reply-body dim">아뢰오, 살피는 중이옵니다…</div></div>';
       } else if (lastReply.state === 'error') {
-        rb.innerHTML = '<div class="reply-card err"><div class="reply-head">우의정 제미나이 · 회신 실패</div>' +
+        rb.innerHTML = '<div class="reply-card err"><div class="reply-head">' + esc(byName) + ' · 회신 실패</div>' +
           '<div class="reply-body">' + esc(lastReply.error) + '</div></div>';
       } else {
-        rb.innerHTML = '<div class="reply-card"><div class="reply-head">우의정 제미나이의 회신 · ' + timeOf(lastReply.ts) + '</div>' +
+        rb.innerHTML = '<div class="reply-card"><div class="reply-head">' + esc(byName) + '의 회신 · ' + timeOf(lastReply.ts) + '</div>' +
           '<div class="reply-body">' + esc(lastReply.text) + '</div>' +
           '<div class="reply-foot">어명 · ' + esc(shorten(lastReply.title, 40)) + '</div></div>';
       }
@@ -2058,7 +2236,7 @@ const App = (function () {
     if (ul) {
       const items = boardList().slice(0, 4);
       ul.innerHTML = items.length ? items.map(function (b) {
-        const owner = state.pickles[b.owner] || { name: '미정', mark: '·', color: '#6b5a45' };
+        const owner = pickleInfo(b.owner);
         return '<li class="slip"><span class="slip-state ' + esc(b.status) + '">' + BOARD_LABEL[b.status] + '</span>' +
           '<span class="slip-title">' + esc(b.title) + '</span>' +
           '<span class="slip-meta">' + esc(owner.name) + ' · ' + dateOf(b.ts) + '</span></li>';
@@ -2108,7 +2286,7 @@ const App = (function () {
     if (ul) {
       const items = boardList();
       ul.innerHTML = items.length ? items.map(function (b) {
-        const owner = state.pickles[b.owner] || { name: '미정', mark: '·', color: '#6b5a45' };
+        const owner = pickleInfo(b.owner);
         const ownerOpts = pickles().map(function (p) {
           return '<option value="' + esc(p.id) + '"' + (p.id === b.owner ? ' selected' : '') + '>' + esc(p.name) + '</option>';
         }).join('');
@@ -2190,8 +2368,8 @@ const App = (function () {
         t.setAttribute('aria-pressed', on ? 'false' : 'true');
         t.classList.toggle('on', !on);
         try { localStorage.setItem(AI_TOGGLE_KEY, on ? '0' : '1'); } catch (err) { /* 무시 */ }
-        if (!on && !readAI().key) {
-          toast('⚙️ 설정 → AI 비서에 키를 넣으면 우의정 제미나이가 답합니다');
+        if (!on && !anyKey().length) {
+          toast('⚙️ 설정 → AI 비서에 제미나이 또는 클로드 키를 넣으면 정승이 답합니다');
         }
         return;
       }
@@ -2250,10 +2428,9 @@ const App = (function () {
         const raw = input.value.trim();
         if (!raw) return;
         const aiOn = $('#aiToggle') && $('#aiToggle').getAttribute('aria-pressed') === 'true';
-        const atAI = raw.charAt(0) === '@';
         input.value = '';
         chatPinned = true;
-        sendChat(atAI ? raw.slice(1).trim() : raw, aiOn || atAI);
+        sendChat(raw, aiOn);
         return;
       }
       if (f.id === 'orderForm') {
@@ -2332,22 +2509,38 @@ const App = (function () {
   }
 
   /* --- 설정 --- */
+  function renderSeatBadge(seat) {
+    const b = $('#seatBadge_' + seat);
+    if (!b) return;
+    const on = hasKey(seat);
+    b.textContent = on ? '열쇠 있음' : '열쇠 없음';
+    b.className = 'seat-badge' + (on ? ' on' : '');
+  }
+
+  function fillSeatBox(seat, info) {
+    const s = AI_SEATS[seat];
+    const box = $('#seat_' + seat);
+    if (!box) return;
+    $('#seatKey_' + seat).value = info.key || '';
+    $('#seatKey_' + seat).placeholder = s.keyPlaceholder;
+    $('#seatModel_' + seat).value = info.model || '';
+    $('#seatModel_' + seat).placeholder = s.model;
+    renderSeatBadge(seat);
+    setStatus('seatStatus_' + seat, info.key ? (s.label + ' 열쇠 저장됨 — 연결 시험으로 확인하시오') : '선택 사항 — 열쇠를 넣으면 이 정승이 답합니다', 'info');
+  }
+
   function openSettings() {
     const c = Store.cfg();
     $('#dbUrl').value = c.url || DEFAULT_DB_URL;
     $('#dbUrl').placeholder = DEFAULT_DB_URL;
     $('#dbAuth').value = c.auth || '';
     const ai = readAI();
-    $('#aiProvider').value = ai.provider;
-    $('#aiKey').value = ai.key;
-    $('#aiModel').value = ai.model;
-    $('#aiModel').placeholder = AI_DEFAULTS[ai.provider];
+    AI_ORDER.forEach(function (seat) { fillSeatBox(seat, ai[seat] || { key: '', model: '' }); });
     let dbMsg;
     if (mode === 'fb') dbMsg = '실시간 모드로 연결되어 있습니다';
     else if (!c.url) dbMsg = '한지 모드로 지정되어 있습니다 — ‘연결’을 누르면 위 기본 주소로 실시간 연결합니다';
     else dbMsg = '한지 모드로 동작 중입니다 — 실시간 연결을 다시 하려면 ‘연결’을 누르십시오';
     setStatus('dbStatus', dbMsg, mode === 'fb' ? 'ok' : 'info');
-    setStatus('aiStatus', ai.key ? (AI_LABEL[ai.provider] + ' 열쇠 저장됨') : '선택 사항입니다', 'info');
     renderTokens();
     $('#settingsModal').hidden = false;
     document.body.classList.add('modal-open');
@@ -2408,44 +2601,38 @@ const App = (function () {
       toast('한지 모드로 전환했습니다');
     });
 
-    $('#aiProvider').addEventListener('change', function () {
-      $('#aiModel').placeholder = AI_DEFAULTS[$('#aiProvider').value];
-    });
-
-    $('#aiSave').addEventListener('click', function () {
-      writeAI({
-        provider: $('#aiProvider').value,
-        key: $('#aiKey').value.trim(),
-        model: $('#aiModel').value.trim()
-      });
-      setStatus('aiStatus', '저장했습니다. 이 브라우저에만 보관됩니다.', 'ok');
-      toast(readAI().key ? 'AI 설정을 저장했습니다 — 이제 신하가 바로 답합니다' : 'AI 설정을 저장했습니다');
-      /* 토글을 직접 끈 적이 없으면, 대청마루 버튼도 새 설정을 따라가게 한다 */
-      if (aiTogglePref() == null) {
-        const tg = $('#aiToggle');
-        if (tg) {
-          const on = !!readAI().key;
-          tg.setAttribute('aria-pressed', on ? 'true' : 'false');
-          tg.classList.toggle('on', on);
+    AI_ORDER.forEach(function (seat) {
+      const s = AI_SEATS[seat];
+      $('#seatSave_' + seat).addEventListener('click', function () {
+        saveAISeat(seat, $('#seatKey_' + seat).value, $('#seatModel_' + seat).value);
+        fillSeatBox(seat, readAI()[seat]);
+        setStatus('seatStatus_' + seat, '저장했습니다. 이 브라우저에만 보관됩니다.', 'ok');
+        toast(s.name + '의 열쇠를 저장했습니다' + (hasKey(seat) ? ' — 이제 부르면 답합니다' : ''));
+        /* 토글을 직접 끈 적이 없으면, 대청마루 버튼도 새 설정을 따라가게 한다 */
+        if (aiTogglePref() == null) {
+          const tg = $('#aiToggle');
+          if (tg) {
+            const on = anyKey().length > 0;
+            tg.setAttribute('aria-pressed', on ? 'true' : 'false');
+            tg.classList.toggle('on', on);
+          }
         }
-      }
-      const hint = $('#hallHint');
-      if (hint) hint.textContent = hallHint();
-    });
-
-    $('#aiTest').addEventListener('click', async function () {
-      writeAI({
-        provider: $('#aiProvider').value,
-        key: $('#aiKey').value.trim(),
-        model: $('#aiModel').value.trim()
+        const hint = $('#hallHint');
+        if (hint) hint.textContent = hallHint();
       });
-      setStatus('aiStatus', '시험 중…', 'info');
-      try {
-        const reply = await callAI([{ role: 'user', content: '전하께 한 줄로 문안 인사를 올리시오.' }]);
-        setStatus('aiStatus', '응답: ' + reply, 'ok');
-      } catch (err) {
-        setStatus('aiStatus', '실패: ' + (err.message || err), 'err');
-      }
+      $('#seatTest_' + seat).addEventListener('click', async function () {
+        saveAISeat(seat, $('#seatKey_' + seat).value, $('#seatModel_' + seat).value);
+        fillSeatBox(seat, readAI()[seat]);
+        if (!hasKey(seat)) { setStatus('seatStatus_' + seat, '먼저 API Key를 넣으십시오', 'err'); return; }
+        setStatus('seatStatus_' + seat, '시험 중…', 'info');
+        try {
+          const reply = await callAI([{ role: 'user', content: '전하께 한 줄로 문안 인사를 올리시오.' }], seat);
+          setStatus('seatStatus_' + seat, '응답: ' + reply, 'ok');
+        } catch (err) {
+          setStatus('seatStatus_' + seat, '실패: ' + (err.message || err), 'err');
+        }
+      });
+      $('#seatKey_' + seat).addEventListener('change', function () { renderSeatBadge(seat); });
     });
 
     $('#tokenList').addEventListener('click', function (e) {
