@@ -1069,46 +1069,48 @@ var Stage = (function () {
     return clampFloor(x, y);
   }
 
-  /* 세 정승은 저마다의 자리(레인)를 오가며 걷는다 — 어좌 앞에 나란히 서되 서로 겹치지 않게 */
-  var LANE = { sosin: 0.12, claude: 0.5, gemini: 0.88 };
   /* 저마다 다른 박자 — 출발 시각·걸음 속도·프레임 간격·멈춤 길이를 서로 다르게 둔다.
      speed(그림 좌표 px/초)와 frameMs(걸음 한 장)의 비율을 보폭에 맞춰, 발이 바닥에서 미끄러지지 않게 한다. */
   var TEMPO = {
-    sosin:  { first: 300, speed: 88, frameMs: 220, stopMin: 1.4, stopVar: 0.5, lane: 0.12 },
-    claude: { first: 1100, speed: 78, frameMs: 216, stopMin: 1.6, stopVar: 0.5, lane: 0.50 },
-    gemini: { first: 2100, speed: 95, frameMs: 196, stopMin: 1.2, stopVar: 0.7, lane: 0.88 },
-    master: { first: 900, speed: 132, frameMs: 208, stopMin: 3.6, stopVar: 1.4, lane: 0.5 }
+    sosin:  { first: 300, speed: 88, frameMs: 220, stopMin: 1.4, stopVar: 0.5 },
+    claude: { first: 1100, speed: 78, frameMs: 216, stopMin: 1.6, stopVar: 0.5 },
+    gemini: { first: 2100, speed: 95, frameMs: 196, stopMin: 1.2, stopVar: 0.7 },
+    master: { first: 900, speed: 132, frameMs: 208, stopMin: 3.6, stopVar: 1.4 }
   };
-  function tempoOf(id) { return TEMPO[id] || { first: 900 + Math.random() * 2500, speed: 96, frameMs: 240, stopMin: 3.0, stopVar: 1.2, lane: 0.5 }; }
+  function tempoOf(id) { return TEMPO[id] || { first: 900 + Math.random() * 2500, speed: 96, frameMs: 240, stopMin: 3.0, stopVar: 1.2 }; }
   /* 걷기 프레임 위상 — 같은 순간에 같은 발이 나오지 않게 */
   var FRAME_PHASE = { sosin: 0, claude: 2, gemini: 1, master: 0 };
-  function roomShift(room) {
-    if (room === 'library') return 0.10;
-    if (room === 'jiphyeonjeon') return -0.10;
-    return 0;
-  }
-  /* 저마다 즐기는 앞뒤 자리 — 같은 깊이에 몰리지 않아야 이름표가 다른 줄에 앉는다 */
-  var PREF_Y = { sosin: [0.6, 0.95], claude: [0.06, 0.36], gemini: [0.34, 0.7], master: [0.5, 0.9] };
+  /* 세 정승 모두 어전 마루 전체를 자유롭게 오간다 — 왼쪽·가운데·오른쪽·앞·뒤·창가 어디든.
+     고정된 자리(레인·앞뒤 구역)는 두지 않고, 다른 이와 겹치지 않는 자리를 골라 걸어간다. */
   function pickSpot(room, id) {
     var poly = walkPoly();
     if (!poly || poly.length < 3) return { x: STAND_SPOT.x, y: STAND_SPOT.y };
     var b = polyBBox(poly);
-    var band = PREF_Y[id] || [0.15, 0.85];
-    var lane = (id && LANE[id] != null) ? LANE[id] : 0.5;
-    lane += roomShift(room) + (Math.random() - 0.5) * 0.06;
-    var half = 0.09;
-    var lo = clamp(lane - half, 0, 1), hi = clamp(lane + half, 0, 1);
-    if (hi - lo < 0.06) { lo = clamp(lane - 0.06, 0, 1); hi = clamp(lane + 0.06, 0, 1); }
-    var x0 = b.x0 + (b.x1 - b.x0) * lo;
-    var x1 = b.x0 + (b.x1 - b.x0) * hi;
-    for (var i = 0; i < 40; i++) {
-      var x = x0 + Math.random() * (x1 - x0);
-      var y = b.y0 + (band[0] + Math.random() * (band[1] - band[0])) * (b.y1 - b.y0);
-      if (pointInPoly(x, y, poly)) return { x: x, y: y };
+    var others = [];
+    for (var oid in actors) {
+      if (oid === id) continue;
+      var o = actors[oid];
+      if (!o || o.seated) continue;
+      others.push(o);
     }
+    var best = null, bestD = -1;
+    for (var i = 0; i < 48; i++) {
+      var x = b.x0 + Math.random() * (b.x1 - b.x0);
+      var y = b.y0 + Math.random() * (b.y1 - b.y0);
+      if (!pointInPoly(x, y, poly)) continue;
+      var d = 1e9;
+      for (var j = 0; j < others.length; j++) {
+        var dx = others[j].x - x, dy = (others[j].y - y) * 1.25;
+        var dd = Math.sqrt(dx * dx + dy * dy);
+        if (dd < d) d = dd;
+      }
+      if (d > bestD) { bestD = d; best = { x: x, y: y }; }
+      /* 다른 이와 충분히 떨어진 자리를 찾았으면 바로 그 자리로 */
+      if (d > 210) return { x: x, y: y };
+    }
+    if (best) return best;
     var c = centroid(poly);
-    var p = clampFloor(c.x, c.y);
-    return { x: p.x, y: p.y };
+    return clampFloor(c.x, c.y);
   }
 
   /* 오른쪽 창가의 햇살 드는 마루 — 가끔 여기까지 걸어가 바깥을 바라본다 */
@@ -1263,11 +1265,11 @@ var Stage = (function () {
         target.walking = false;
         target.jumpT = 0; target.jumpY = 0;
         target.face = target.x < SEAT_HEAD.x ? -1 : 1;
-        target.bowUntil = nowMs() + 2600;
-        target.next = nowMs() + 3400;
+        target.bowUntil = nowMs() + 2800;
+        target.next = nowMs() + 3600;
         target.el.classList.add('bowing');
         clearTimeout(target._bowT);
-        target._bowT = setTimeout(function () { if (target.el) target.el.classList.remove('bowing'); }, 2700);
+        target._bowT = setTimeout(function () { if (target.el) target.el.classList.remove('bowing'); }, 2800);
         say(target, pick(LINES.bow), 2500, true);
       } else {
         startJump(target, true);
@@ -1307,7 +1309,8 @@ var Stage = (function () {
   }
 
   function react(id) {
-    if (id === 'master') { command(null); return; }
+    /* 전하를 누를 때도 어좌 앞에서 신하가 어좌를 향해 깊이 절한다 */
+    if (id === 'master') { command(null, null, 2400, true); return; }
     var a = actors[id];
     if (!a) return;
     var nm = a.name || '그대';

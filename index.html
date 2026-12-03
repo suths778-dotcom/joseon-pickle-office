@@ -181,12 +181,12 @@
   /* 걷기 — 좌우로 기우뚱이지 않고, 보폭에 맞춘 아주 작은 상하 리듬만 */
   @keyframes fig-walk{0%,100%{transform:scaleX(var(--face,1)) translateY(0)}25%{transform:scaleX(var(--face,1)) translateY(-1.6px)}50%{transform:scaleX(var(--face,1)) translateY(0)}75%{transform:scaleX(var(--face,1)) translateY(-1.6px)}}
   /* 어명을 받은 그 한 사람만 — 어좌 쪽을 향해 허리를 깊이 숙이는 절 */
-  .actor.bowing .fig{animation:fig-bow 2.7s cubic-bezier(.35,0,.3,1) both !important;transform-origin:50% 100%}
-  /* 허리를 숙이는 절 — 옆으로 눕지 않고, 몸을 낮추고 살짝 앞으로만 */
+  .actor.bowing .fig{animation:fig-bow 2.8s cubic-bezier(.4,0,.35,1) both !important;transform-origin:50% 100%}
+  /* 허리를 깊이 숙이는 절 — 회전 없이 몸을 무릎 꿇은 높이까지 낮추고 살짝 넓힌다.
+     0.35초에 내려가 2초 머물다 0.45초에 일어난다 (폰 화면에서도 확실히 보이게) */
   @keyframes fig-bow{
     0%{transform:scaleX(var(--face,1)) translateY(0) rotate(0deg) scaleY(1)}
-    16%,74%{transform:scaleX(calc(var(--face,1) * 1.04)) translateY(8px) rotate(-1deg) scaleY(.88)}
-    42%{transform:scaleX(calc(var(--face,1) * 1.05)) translateY(11px) rotate(-1.5deg) scaleY(.84)}
+    12.5%,84%{transform:scaleX(calc(var(--face,1) * 1.08)) translateY(22px) rotate(0deg) scaleY(.66)}
     100%{transform:scaleX(var(--face,1)) translateY(0) rotate(0deg) scaleY(1)}
   }
   /* 절 전용 스프라이트(-bow.png)가 있으면 그림 자체가 숙이므로 CSS 변형은 끈다 */
@@ -766,6 +766,6 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="assets/floor-sun.js?v=20261204tone4"></script>
-<script src="app.js?v=20261204king3"></script>
+<script src="app.js?v=20261204tone4"></script>
 </body>
 </html>

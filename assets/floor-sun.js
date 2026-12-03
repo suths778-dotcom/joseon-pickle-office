@@ -52,14 +52,14 @@
         [1120, 148, 100, 58], [1260, 154, 104, 60], [1400, 162, 110, 64], [1600, 172, 118, 68]
       ],
       plankVar: 0.10,
-      seam: 'rgba(96,56,26,0.32)',
-      grainDark: 'rgba(104,62,30,0.12)',
-      grainLite: 'rgba(255,216,158,0.080)',
-      light: [255, 190, 118],
-      lightMax: 0.30,
-      lift: 0.13,
-      liftC: [255, 196, 130],
-      gloss: 0.075,
+      seam: 'rgba(96,56,26,0.38)',
+      grainDark: 'rgba(104,62,30,0.15)',
+      grainLite: 'rgba(255,216,158,0.095)',
+      light: [255, 186, 112],
+      lightMax: 0.27,
+      lift: 0.115,
+      liftC: [255, 172, 94],
+      gloss: 0.055,
       beamK: 1.0,
       bandH: 58,
       reflect: [
@@ -394,7 +394,7 @@
       ctx.lineTo(pb[2][0] + 60, 640);
       ctx.lineTo(pb[3][0] - 60, 640);
       ctx.closePath();
-      ctx.fillStyle = rgba(lc, (0.13 + 0.03 * rand(pi, 3)) * cfg.beamK);
+      ctx.fillStyle = rgba(lc, (0.10 + 0.03 * rand(pi, 3)) * cfg.beamK);
       ctx.fill();
     }
     /* 창호 반사 — 오른쪽 마루에 길게 비친 창살 */
@@ -416,10 +416,10 @@
     /* 7) 옻칠한 마루의 얇은 광택 */
     ctx.globalCompositeOperation = 'screen';
     var gl = ctx.createLinearGradient(0, 470, 0, ART_H);
-    gl.addColorStop(0, 'rgba(255,236,200,0)');
-    gl.addColorStop(0.34, 'rgba(255,232,192,' + (cfg.gloss * 0.55).toFixed(3) + ')');
-    gl.addColorStop(0.72, 'rgba(255,224,174,' + (cfg.gloss * 0.30).toFixed(3) + ')');
-    gl.addColorStop(1, 'rgba(255,212,150,' + cfg.gloss.toFixed(3) + ')');
+    gl.addColorStop(0, 'rgba(255,206,150,0)');
+    gl.addColorStop(0.34, 'rgba(255,202,144,' + (cfg.gloss * 0.55).toFixed(3) + ')');
+    gl.addColorStop(0.72, 'rgba(255,194,132,' + (cfg.gloss * 0.30).toFixed(3) + ')');
+    gl.addColorStop(1, 'rgba(255,182,116,' + cfg.gloss.toFixed(3) + ')');
     ctx.fillStyle = gl;
     ctx.fillRect(0, 300, ART_W, ART_H - 300);
     ctx.globalCompositeOperation = 'source-over';
