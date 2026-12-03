@@ -145,7 +145,15 @@
   @keyframes fig-breathe{0%,100%{transform:scaleX(var(--face,1)) translateY(0) scaleY(1)}50%{transform:scaleX(var(--face,1)) translateY(-2.5px) scaleY(1.022)}}
   @keyframes fig-work{0%,100%{transform:scaleX(var(--face,1)) translateY(0) rotate(0)}45%{transform:scaleX(var(--face,1)) translateY(-2px) rotate(-.6deg)}}
   @keyframes fig-talk{0%,100%{transform:scaleX(var(--face,1)) translateY(0) rotate(0)}28%{transform:scaleX(var(--face,1)) translateY(-1.6px) rotate(-.7deg)}62%{transform:scaleX(var(--face,1)) translateY(0) rotate(.5deg)}}
-  @keyframes fig-walk{0%,100%{transform:scaleX(var(--face,1)) translateY(0) rotate(-1.2deg)}50%{transform:scaleX(var(--face,1)) translateY(-2px) rotate(1.2deg)}}
+  @keyframes fig-walk{0%,100%{transform:scaleX(var(--face,1)) translateY(0) rotate(-1.4deg)}25%{transform:scaleX(var(--face,1)) translateY(-3px) rotate(.6deg)}50%{transform:scaleX(var(--face,1)) translateY(0) rotate(1.4deg)}75%{transform:scaleX(var(--face,1)) translateY(-3px) rotate(-.6deg)}}
+  /* 어명을 받은 그 한 사람만 — 어좌 쪽을 향해 허리를 깊이 숙이는 절 */
+  .actor.bowing .fig{animation:fig-bow 2.7s cubic-bezier(.35,0,.3,1) both !important;transform-origin:50% 100%}
+  @keyframes fig-bow{
+    0%{transform:scaleX(var(--face,1)) translateY(0) rotate(0deg) scaleY(1)}
+    16%,74%{transform:scaleX(var(--face,1)) translateY(2px) rotate(-12deg) scaleY(.9)}
+    42%{transform:scaleX(var(--face,1)) translateY(3px) rotate(-14deg) scaleY(.87)}
+    100%{transform:scaleX(var(--face,1)) translateY(0) rotate(0deg) scaleY(1)}
+  }
   @keyframes fig-land{0%{transform:scaleX(var(--face,1)) scale(1.06,.92)}60%{transform:scaleX(var(--face,1)) scale(.98,1.03)}100%{transform:scaleX(var(--face,1)) scale(1,1)}}
   @keyframes fig-point{0%,100%{transform:scaleX(var(--face,1)) rotate(0) scale(1)}35%{transform:scaleX(var(--face,1)) rotate(-2.4deg) scale(1.035)}}
   .actor.pointing .fig{filter:drop-shadow(0 3px 3px rgba(40,20,4,.42)) drop-shadow(0 0 7px rgba(255,214,120,.55))}
@@ -162,7 +170,7 @@
       radial-gradient(ellipse 50% 60% at 50% 50%, rgba(12,6,1,.78), rgba(16,9,2,.55) 40%, rgba(20,12,3,.22) 68%, rgba(24,14,4,0) 86%),
       radial-gradient(ellipse 50% 50% at 50% 50%, rgba(30,18,6,.34), rgba(30,18,6,0) 78%);
     filter:blur(2px);opacity:.72;transform:translate(-50%,50%);pointer-events:none}
-  .actor .name-tag{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:1px;
+  .actor .name-tag{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:9px;
     display:inline-flex;align-items:center;gap:4px;padding:2px 7px 3px;border-radius:999px;
     background:rgba(22,14,7,.74);border:1px solid rgba(255,238,200,.22);color:#fff;white-space:nowrap;
     font-size:10px;line-height:1.25;letter-spacing:.02em;text-shadow:0 1px 1px rgba(0,0,0,.55);
@@ -171,9 +179,7 @@
   .actor .name-tag .nm-s{display:none}
   /* 좁은 화면에서는 이름까지 보이게 — ‘소신(영)’ 꼴 */
   @media (max-width:520px){
-    .actor .name-tag{padding:2px 6px 3px;font-size:10px;gap:3px}
-    .actor .name-tag .nm{display:none}
-    .actor .name-tag .nm-s{display:inline}
+    .actor .name-tag{padding:2px 5px 2px;font-size:9.5px;gap:3px;letter-spacing:0}
   }
   .actor .name-tag .dot{width:5px;height:5px;border-radius:50%;background:#c9a227;flex:0 0 auto;box-shadow:0 0 4px rgba(201,162,39,.8)}
   .actor .name-tag .dot.working{background:#3fd07f;box-shadow:0 0 5px rgba(63,208,127,.9)}
@@ -182,9 +188,9 @@
   .actor.master .name-tag .dot{background:#ffd25e}
   /* 전하는 이름패를 머리 위에 단다(어좌 위에서도, 마루에 내려와도) — 앞마루 삼정승의 사모·머리와 겹치지 않고
      마루 앞끝까지 거동해도 이름표가 화면 밖으로 잘리지 않는다 */
-  .actor.master .name-tag{top:auto;bottom:calc(100% + 4px);margin-top:0}
-  .actor.master .bubble{bottom:calc(100% + 28px)}
-  .actor.master.seated .bubble{bottom:calc(100% + 30px)}
+  .actor.master .name-tag{top:auto;bottom:calc(100% + var(--seat-gap,6px));margin-top:0}
+  .actor.master .bubble{bottom:calc(100% + var(--seat-gap,6px) + 24px)}
+  .actor.master.seated .bubble{bottom:calc(100% + var(--seat-gap,6px) + 26px)}
   /* 전하가 앉아 있을 때의 이름표·말풍선 꼬리(그림 속 전하 머리 위) */
   .actor.master.seated .bubble::after{display:none}
 

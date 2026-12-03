@@ -587,7 +587,7 @@ async function callAI(history, seatId, opts) {
    - webtoon : 트렌디 웹툰풍 (검붉은 금장 · 광택)
    각 테마 폴더에 room.jpg 와 캐릭터 5종(투명 PNG·높이 440px)을 둔다. */
 var THEME_KEY = 'josen.theme.v1';
-var SPRITE_VER = '20261204w2';
+var SPRITE_VER = '20261204walk2';
 /* geom 은 그림 좌표(1200×675)로 적는다.
    floor    = 발이 디뎌도 되는 마루 영역(계단 턱·단상 아래 넓은 마루만)
    yFar/yNear = 마루의 먼 끝·가까운 끝(원근 크기 기준)
@@ -598,7 +598,7 @@ var THEMES = {
     geom: {
       floor: [[30, 302], [520, 296], [1170, 302], [1200, 648], [0, 648]],
       yFar: 296, yNear: 648,
-      seatHead: { x: 222, y: 160 },
+      seatHead: { x: 235, y: 172 },
       kingStand: { x: 620, y: 520 }
     }
   },
@@ -607,13 +607,18 @@ var THEMES = {
     geom: {
       floor: [[20, 292], [520, 286], [1180, 292], [1200, 646], [0, 646]],
       yFar: 286, yNear: 646,
-      seatHead: { x: 296, y: 190 },
+      seatHead: { x: 304, y: 158 },
       kingStand: { x: 640, y: 516 }
     }
   }
 };
 var THEME_ORDER = ['anime', 'webtoon'];
 function readTheme() {
+  try {
+    /* 주소에 화풍을 실어 보내면 그 화풍으로 — ?theme=anime|webtoon (미리보기·공유용) */
+    var q = (String(location.search).match(/[?&]theme=(anime|webtoon)/) || [])[1];
+    if (q && THEMES[q]) return q;
+  } catch (e) { /* 무시 */ }
   try {
     var v = localStorage.getItem(THEME_KEY);
     if (v && THEMES[v]) return v;
@@ -628,8 +633,22 @@ function spriteSrc(id) {
   var key = (id === 'master') ? 'king-stand' : id;
   return themeCfg().dir + key + '.png?v=' + SPRITE_VER;
 }
-/* 걷기·집무 프레임 — b: 기본 대기, w1/w2: 왼발·오른발 앞, read: 두루마리 읽기 */
-var ACTOR_FRAMES = ['b', 'w1', 'w2', 'read'];
+/* 걷기·집무 프레임 — b: 기본 대기, w1~w4: 3/4 측면 걷기 네 박자, read: 두루마리 읽기 */
+var ACTOR_FRAMES = ['b', 'w1', 'w2', 'w3', 'w4', 'read'];
+/* 네 박자 걷기 그림이 다 있는 캐릭터 — 아직 없는 쪽(웹툰 제미나이·전하)은 있는 두 장만 쓴다(404 없이) */
+var WALK4 = { anime: { sosin: 1, claude: 1, gemini: 1, king: 1 }, webtoon: { sosin: 1, claude: 1 } };
+function walkSeq(id) {
+  var m = WALK4[CUR_THEME] || {};
+  var key = (id === 'master') ? 'king' : id;
+  return m[key] ? ['w1', 'w2', 'w3', 'w4'] : ['w1', 'w2'];
+}
+/* 이 화풍·이 인물에 실제로 있는 프레임만 <img> 로 만든다 */
+function frameList(id) {
+  var out = ['b'], seq = walkSeq(id);
+  for (var i = 0; i < seq.length; i++) if (out.indexOf(seq[i]) < 0) out.push(seq[i]);
+  out.push('read');
+  return out;
+}
 function frameSrc(id, frame) {
   var key = (id === 'master') ? 'king' : id;
   if (frame === 'b') return (id === 'master') ? (themeCfg().dir + 'king-stand.png?v=' + SPRITE_VER) : (themeCfg().dir + key + '.png?v=' + SPRITE_VER);
@@ -637,7 +656,7 @@ function frameSrc(id, frame) {
   return themeCfg().dir + key + '-' + frame + '.png?v=' + SPRITE_VER;
 }
 function frameImgs(id) {
-  return ACTOR_FRAMES.map(function (fr) {
+  return frameList(id).map(function (fr) {
     return '<img class="fr' + (fr === 'b' ? ' on' : '') + '" data-fr="' + fr + '" src="' + esc(frameSrc(id, fr)) +
       '" alt="" draggable="false" decoding="async">';
   }).join('');
@@ -659,8 +678,8 @@ var Stage = (function () {
      배경(room.jpg 1600×900)과 같은 16:9 를 그림 좌표 1200×675 로 쓴다.
      발은 마루 폴리곤(테마별 floor) 위에만 디디고, y 가 클수록 앞(가깝다). */
   var ART_W = 1200, ART_H = 675;   // 배경 이미지와 같은 16:9 (object-fit:cover 와 좌표 일치)
-  var CHAR_H = 130;                                  // 캐릭터 키(그림 단위) — 넓힌 어전에 맞춰 아담하게
-  var DEPTH_MIN = 0.62, DEPTH_MAX = 1.05;            // 뒤(어좌 쪽) ~ 앞(마루 끝) 원근 크기
+  var CHAR_H = 202;                                  // 캐릭터 키(그림 단위) — 어좌에 앉은 전하(앉은키 110)의 인간 체격에 맞춤
+  var DEPTH_MIN = 0.70, DEPTH_MAX = 1.12;            // 뒤(어좌 쪽 y≈300) 141 ~ 앞(마루 끝 y≈630) 226
   var FLOOR = { poly: [], yFar: 0, yNear: 1 };       // 테마별 마루(그림 좌표)
   var SEAT_HEAD = { x: 283, y: 152 };                // 어좌에 앉은 전하의 관(그림 좌표)
   var STAND_SPOT = { x: 630, y: 604 };               // 어좌에서 내려와 마루에 서는 자리
@@ -688,7 +707,8 @@ var Stage = (function () {
     obey: ['네, 전하!', '명을 받들겠사옵니다', '즉시 하겠사옵니다', '분부대로 하겠사옵니다'],
     chat: ['자네 생각은 어떤가?', '이 안건 말이지…', '마루 바닥이 참 좋구먼', '차 한 잔 어떠신가', '어명이 하문을 내리셨네'],
     chatReply: ['좋은 생각이오', '그리 하시게나', '제 생각도 같사옵니다', '허허, 그렇지요', '잠시만 더 지켜보시지요'],
-    chatWork: ['이 상소문 좀 돕게', '이 버전 어때 보이나?', '서류 정리가 끝나갑니더', '거의 다 되었사옵니다']
+    chatWork: ['이 상소문 좀 돕게', '이 버전 어때 보이나?', '서류 정리가 끝나갑니더', '거의 다 되었사옵니다'],
+    bow: ['명 받들겠사옵니다!', '분부 거행하겠사옵니다!', '아뢰오, 즉시 하겠사옵니다!', '어명대로 하겠사옵니다!']
   };
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -731,7 +751,7 @@ var Stage = (function () {
   function baseHeight() {
     var f = fit();
     /* 화면 폭과 무관하게 같은 비율 — 좁은 화면에서도 세로 여유(이름표·단상)를 지키려 1.06 */
-    var boost = 1.06;
+    var boost = 1.0;
     return Math.max(18, CHAR_H * f.sc * boost);
   }
 
@@ -812,7 +832,7 @@ var Stage = (function () {
     var head = (base * 1.16) / f.sc;
     var rect = {
       x0: v.x0 + mx, x1: v.x1 - mx,
-      y0: v.y0 + head, y1: v.y1 - 28 / f.sc
+      y0: v.y0 + head, y1: v.y1 - 40 / f.sc
     };
     if (rect.x0 >= rect.x1 || rect.y0 >= rect.y1) { FLOOR_CLIP = []; return; }
     FLOOR_CLIP = clipPoly(FLOOR.poly, rect);
@@ -856,7 +876,7 @@ var Stage = (function () {
       startJump(a, true);
     });
     var ob = document.getElementById('orderBtn');
-    if (ob) ob.addEventListener('click', function (e) { e.stopPropagation(); command(null); });
+    if (ob) ob.addEventListener('click', function (e) { e.stopPropagation(); command(null, null, 2400, true); });
     var tb = document.getElementById('throneBtn');
     if (tb) tb.addEventListener('click', function (e) { e.stopPropagation(); toThrone(); });
     lastT = nowMs();
@@ -875,8 +895,7 @@ var Stage = (function () {
         '<span class="bubble"></span>' +
         '<span class="bubble task"></span>' +
       '</span>' +
-      '<span class="name-tag"><i class="dot"></i><b class="nm">' + esc(d.name) + '</b>' +
-      '<b class="nm-s">' + esc(shortName(d.name)) + '</b></span>';
+      '<span class="name-tag"><i class="dot"></i><b class="nm">' + esc(d.name) + '</b></span>';
     layer.appendChild(el);
     var bestX = 0, bestY = 0, bestD = -1;
     for (var gi = 0; gi < 10; gi++) {
@@ -932,11 +951,16 @@ var Stage = (function () {
 
   function setFrameSprites(a) {
     if (!a || !a.el) return;
-    var fEls = a.el.querySelectorAll('.fig img');
+    var box = a.el.querySelector('.fig');
+    if (!box) return;
+    /* 화풍이 바뀌면 그 화풍에 있는 프레임만 다시 만든다(없는 파일 404 방지) */
+    box.innerHTML = frameImgs(a.id);
+    var cur = a.frame || 'b';
+    var fEls = box.querySelectorAll('img');
     for (var i = 0; i < fEls.length; i++) {
-      var fr = fEls[i].getAttribute('data-fr') || 'b';
-      fEls[i].src = frameSrc(a.id, fr);
+      fEls[i].classList.toggle('on', fEls[i].getAttribute('data-fr') === cur);
     }
+    a._fr = cur;
   }
   function sync(list) {
     if (!root) return;
@@ -979,6 +1003,7 @@ var Stage = (function () {
     a.tx = p.x;
     a.ty = p.y;
     a.walking = true;
+    a.toWindow = false;
   }
 
   /* 세 정승은 저마다의 자리(레인)를 오가며 걷는다 — 어좌 앞에 나란히 서되 서로 겹치지 않게 */
@@ -1019,6 +1044,13 @@ var Stage = (function () {
     return { x: p.x, y: p.y };
   }
 
+  /* 오른쪽 창가의 햇살 드는 마루 — 가끔 여기까지 걸어가 바깥을 바라본다 */
+  var WINDOW_SPOT = { anime: { x: 1024, y: 404 }, webtoon: { x: 1040, y: 400 } };
+  function windowSpot() {
+    var w = WINDOW_SPOT[CUR_THEME] || WINDOW_SPOT.anime;
+    return clampFloor(w.x, w.y);
+  }
+
   function wanderOn(a) {
     /* 여러 후보 중 다른 이들과 멀고, 다른 정승이 걸어가는 방향과 겹치지 않는 자리로 */
     var others = [];
@@ -1027,6 +1059,16 @@ var Stage = (function () {
       var o = actors[oid];
       if (o.seated) continue;
       others.push(o);
+    }
+    /* 가끔은 오른쪽 창가까지 걸어가 잠시 바깥을 바라본다 */
+    if (Math.random() < 0.34) {
+      var wsp = windowSpot();
+      var farW = Math.abs(wsp.x - a.x) + Math.abs(wsp.y - a.y) * 0.8;
+      if (farW > 140) {
+        goTo(a, wsp.x, wsp.y);
+        a.toWindow = true;
+        return;
+      }
     }
     var best = null, bestScore = -1e9;
     for (var i = 0; i < 9; i++) {
@@ -1112,8 +1154,8 @@ var Stage = (function () {
     a.bubUntil = nowMs() + (ms || 2600);
   }
 
-  /* 손가락 지시 */
-  function command(targetId, line, ms) {
+  /* 손가락 지시 — doBow 가 참이면 지목받은 그 한 사람만 어좌를 향해 깊이 절한다 */
+  function command(targetId, line, ms, doBow) {
     var a = actors.master;
     if (!a) return;
     a.pointing = true;
@@ -1130,9 +1172,22 @@ var Stage = (function () {
     else a.face = target.x < a.x ? -1 : 1;
     setTimeout(function () {
       if (!actors[target.id]) return;
-      startJump(target, true);
       target.face = (a.seated ? SEAT_HEAD.x : a.x) < target.x ? -1 : 1;
-      say(target, pick(LINES.obey), 1900, true);
+      if (doBow && !target.seated) {
+        /* 걸음을 멈추고 어좌 쪽을 바라보며 2.6초 절 — 다른 정승들은 그대로 걷는다 */
+        target.walking = false;
+        target.jumpT = 0; target.jumpY = 0;
+        target.face = target.x < SEAT_HEAD.x ? -1 : 1;
+        target.bowUntil = nowMs() + 2600;
+        target.next = nowMs() + 3400;
+        target.el.classList.add('bowing');
+        clearTimeout(target._bowT);
+        target._bowT = setTimeout(function () { if (target.el) target.el.classList.remove('bowing'); }, 2700);
+        say(target, pick(LINES.bow), 2500, true);
+      } else {
+        startJump(target, true);
+        say(target, pick(LINES.obey), 1900, true);
+      }
     }, 300);
   }
 
@@ -1142,7 +1197,7 @@ var Stage = (function () {
     if (!a) return;
     var t = String(text || '').replace(/\s+/g, ' ').trim();
     if (t.length > 26) t = t.slice(0, 26) + '…';
-    command(targetId || 'sosin', '\uD83D\uDCDC ' + t, 6200);
+    command(targetId || 'sosin', '\uD83D\uDCDC ' + t, 6200, true);
   }
 
   /* 완료 연출: 담당 신하가 점프하며 '아뢰오!! … 완료했사옵니다!' */
@@ -1171,7 +1226,7 @@ var Stage = (function () {
     var a = actors[id];
     if (!a) return;
     var nm = a.name || '그대';
-    command(id, pick([nm + ', 이리 오너라!', nm + ', 네가 맡거라!', '여봐라, ' + nm + '!']));
+    command(id, pick([nm + ', 이리 오너라!', nm + ', 네가 맡거라!', '여봐라, ' + nm + '!']), 2400, true);
   }
 
   function seatNow(a) {
@@ -1253,6 +1308,12 @@ var Stage = (function () {
         if (a.wantSeat) { seatNow(a); }
         /* 걸음을 마치면 제자리에서 숨을 고른다 — 정승마다 쉬는 길이가 다르다 */
         a.next = t + (tp.stopMin + Math.random() * tp.stopVar) * 1000;
+        /* 창가에 다다르면 바깥(오른쪽)을 바라보며 조금 더 머문다 */
+        if (a.toWindow) {
+          a.toWindow = false;
+          a.face = 1;
+          a.next = t + 4200 + Math.random() * 3800;
+        }
       } else {
         a.x += dx / dist * sp;
         a.y += dy / dist * sp;
@@ -1316,14 +1377,14 @@ var Stage = (function () {
     }
 
     /* 자율 행동 */
-    if (!a.walking && a.jumpT === 0 && !reduce && t > a.next) {
+    if (!a.walking && a.jumpT === 0 && !a.bowUntil && !reduce && t > a.next) {
       if (a.id === 'master') {
         var rm = Math.random();
         if (rm < 0.5) {
           say(a, pick(LINES.master), 2300);
           a.next = t + 8000 + Math.random() * 7000;
         } else if (rm < 0.72) {
-          command(null);
+          command(null, null, 2400, true);
           a.next = t + 14000 + Math.random() * 9000;
         } else {
           a.next = t + 6000 + Math.random() * 6000;
@@ -1357,14 +1418,20 @@ var Stage = (function () {
       }
     }
 
-    /* ---- 걷기·집무 프레임: 팔과 다리가 실제로 번갈아 움직이게 ---- */
-    var mode = a.seated ? 'seat' : (a.walking ? 'walk' : ((a.status === 'working' && a.jumpT === 0) ? 'work' : 'idle'));
+    /* ---- 걷기·집무·부복 프레임: 팔과 다리가 실제로 번갈아 움직이게 ---- */
+    if (a.bowUntil && t >= a.bowUntil) { a.bowUntil = 0; a.next = t + 800 + Math.random() * 900; }
+    var bowing = !!a.bowUntil;
+    var mode = a.seated ? 'seat' : (bowing ? 'bow' : (a.walking ? 'walk' : ((a.status === 'working' && a.jumpT === 0) ? 'work' : 'idle')));
     if (mode !== a.mode) { a.mode = mode; a.frameT = 0; }
     a.frameT += dt * 1000;
     var want = 'b';
     if (mode === 'walk') {
-      var seq = ['b', 'w1', 'b', 'w2'];
-      want = seq[(Math.floor(a.frameT / tempoOf(a.id).frameMs) + (FRAME_PHASE[a.id] || 0)) % 4];
+      var seq = walkSeq(a.id);
+      var fms = tempoOf(a.id).frameMs;
+      want = seq[(Math.floor(a.frameT / fms) + (FRAME_PHASE[a.id] || 0)) % seq.length];
+    } else if (mode === 'bow') {
+      /* 절하는 동안은 서 있는 차림(b) 그대로 — 몸을 숙이는 건 CSS 연출이 한다 */
+      want = 'b';
     } else if (mode === 'work') {
       /* 두루마리를 펼쳐 읽다가 잠깐 고개를 든다 */
       var cyc = ['read', 'read', 'read', 'b'];
@@ -1378,9 +1445,12 @@ var Stage = (function () {
     if (a.seated) {
       /* 어좌에 앉은 전하는 배경 그림(room-seated) 속에 있으니 이름표·말풍선만 머리 위에 얹는다 */
       var hp = artPoint(SEAT_HEAD.x, SEAT_HEAD.y);
-      var hh = 34, ww = 20;
+      var hh = 2, ww = 26;
       a.h = hh; a.w = ww;
       a._cx = hp.x;
+      /* 이름표는 익선관 바로 위에 붙인다 — 화면 크기와 무관하게 그림 기준 13 눈금 위 */
+      var fseat = fit();
+      el.style.setProperty('--seat-gap', Math.max(8, Math.round(13 * fseat.sc)) + 'px');
       if (a._h !== 'seat') {
         el.style.width = ww + 'px';
         el.style.height = hh + 'px';
