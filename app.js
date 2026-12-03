@@ -20,9 +20,9 @@ ROOMS.forEach(function (r) { ROOM_MAP[r.id] = r; });
 /* 삼정승 체제 — 영의정 소신 · 좌의정 클로드 · 우의정 제미나이.
    post 는 어좌 앞 마루에 나란히 서는 자리(마루 plan 좌표). */
 const PICKLE_DEFAULTS = [
-  { id: 'sosin',  name: '영의정 소신',   mark: 'ㄱ', color: '#a3261d', role: '영의정 · 전담 비서',   home: 'secretariat', status: 'idle', post: { u: 0.613, w: 0.587 } },
-  { id: 'claude', name: '좌의정 클로드', mark: '좌', color: '#6d28d9', role: '좌의정 · 즉답·전략',   home: 'secretariat', status: 'idle', post: { u: 0.465, w: 0.735 } },
-  { id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '우의정 · 즉답·요약', home: 'secretariat', status: 'idle', post: { u: 0.762, w: 0.438 } }
+  { id: 'sosin',  name: '영의정 소신',   mark: 'ㄱ', color: '#a3261d', role: '영의정 · 전담 비서',   home: 'secretariat', status: 'idle', post: { u: 0.624, w: 0.598 } },
+  { id: 'claude', name: '좌의정 클로드', mark: '좌', color: '#6d28d9', role: '좌의정 · 즉답·전략',   home: 'secretariat', status: 'idle', post: { u: 0.476, w: 0.746 } },
+  { id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '우의정 · 즉답·요약', home: 'secretariat', status: 'idle', post: { u: 0.773, w: 0.449 } }
 ];
 const PICKLE_DEFAULT_MAP = {};
 PICKLE_DEFAULTS.forEach(function (d) { PICKLE_DEFAULT_MAP[d.id] = d; });
@@ -645,8 +645,8 @@ var Stage = (function () {
 
   function baseHeight() {
     var f = fit();
-    /* 좁은 화면에서는 인물이 너무 작아지지 않게 살짝 키운다 */
-    var boost = (W && W < 640) ? 1.12 : 1.06;
+    /* 화면 폭과 무관하게 같은 비율 — 좁은 화면에서도 세로 여유(이름표·단상)를 지키려 1.06 */
+    var boost = 1.06;
     return Math.max(18, CHAR_H * f.sc * boost);
   }
 
