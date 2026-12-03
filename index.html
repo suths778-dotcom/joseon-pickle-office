@@ -147,9 +147,10 @@
   .actor .name-tag .dot.away{background:#8a7a63}
   .actor.master .name-tag{background:rgba(58,36,10,.82);border-color:rgba(232,200,96,.55);color:#ffeec2}
   .actor.master .name-tag .dot{background:#ffd25e}
-  /* 전하가 어좌에 앉아 있을 때는 이름패를 어좌 위에 걸어, 앞마루 삼정승의 사모·머리와 절대 겹치지 않게 한다 */
-  .actor.master.seated .name-tag{top:auto;bottom:calc(100% + 4px);margin-top:0}
-  .actor.master.seated .bubble{bottom:calc(100% + 28px)}
+  /* 전하는 이름패를 머리 위에 단다(어좌 위에서도, 마루에 내려와도) — 앞마루 삼정승의 사모·머리와 겹치지 않고
+     마루 앞끝까지 거동해도 이름표가 화면 밖으로 잘리지 않는다 */
+  .actor.master .name-tag{top:auto;bottom:calc(100% + 4px);margin-top:0}
+  .actor.master .bubble{bottom:calc(100% + 28px)}
 
   .actor .bubble{position:absolute;left:calc(50% + var(--bx,0px));bottom:calc(100% + 2px);transform:translateX(-50%) scale(.7);
     transform-origin:50% 100%;max-width:min(160px,42vw);padding:3px 8px 4px;border-radius:9px;
@@ -580,6 +581,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=20261203aj"></script>
+<script src="app.js?v=20261203ak"></script>
 </body>
 </html>
