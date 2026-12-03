@@ -1831,10 +1831,15 @@ const App = (function () {
   }
 
   /* --- 서식(템플릿) --- */
+  function hallHint() {
+    return readAI().key
+      ? '⚑ AI 비서가 켜져 있으면 말씀마다 소신이 답합니다. ‘@’로 시작해도 됩니다.'
+      : 'AI 열쇠가 없습니다 — ⚙️ 설정 → AI 비서에 키를 넣으면 소신이 답합니다. ‘@’로 시작해도 됩니다.';
+  }
+
   function template(id) {
     if (id === 'hall') {
       const aiOn = aiToggleDefault();
-      const hasKey = !!readAI().key;
       return '' +
         '<div class="chat-wrap">' +
         '<div class="chat-list" id="chatList"></div>' +
@@ -1843,11 +1848,7 @@ const App = (function () {
         '<button type="button" class="chip' + (aiOn ? ' on' : '') + '" id="aiToggle" aria-pressed="' + (aiOn ? 'true' : 'false') + '">⚑ AI 비서</button>' +
         '<button type="submit" class="btn btn-primary">올리기</button>' +
         '</form>' +
-        '<p class="hint">' +
-        (hasKey
-          ? '⚑ AI 비서가 켜져 있으면 말씀마다 소신이 답합니다. ‘@’로 시작해도 됩니다.'
-          : 'AI 열쇠가 없습니다 — ⚙️ 설정 → AI 비서에 키를 넣으면 소신이 답합니다. ‘@’로 시작해도 됩니다.') +
-        '</p>' +
+        '<p class="hint" id="hallHint">' + hallHint() + '</p>' +
         '</div>';
     }
     if (id === 'throne') {
@@ -2400,6 +2401,8 @@ const App = (function () {
           tg.classList.toggle('on', on);
         }
       }
+      const hint = $('#hallHint');
+      if (hint) hint.textContent = hallHint();
     });
 
     $('#aiTest').addEventListener('click', async function () {
