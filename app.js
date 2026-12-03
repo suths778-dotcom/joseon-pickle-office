@@ -1047,11 +1047,16 @@ var Stage = (function () {
           /* 같은 방향으로 나란히 몰리지 않게, 같은 목적지도 피한다 */
           if (Math.abs(dirO) > 10 && dirO * dirMe > 0) score -= 220;
           if (Math.abs(m.tx - sp.x) < 100) score -= 140;
+          /* 지금 걸어가는 이와 같은 쪽으로 또 나서지 않는다 */
+          if (dirO > 10 && dirMe > 40) score -= 420;
+          if (dirO < -10 && dirMe < -40) score -= 420;
         }
       }
-      /* 한참 서 있었으면 최소한 몇 걸음은 나가게 */
+      /* 한 번에 너무 멀리 가지는 않는다 — 걷다가 멈춰 서고 다시 걷는 리듬 */
       var travel = Math.abs(sp.x - a.x) + Math.abs(sp.y - a.y) * 0.8;
-      score += Math.min(130, travel * 0.55);
+      if (travel > 430) score -= (travel - 430) * 1.4;
+      if (travel < 110) score -= 70;
+      score += Math.min(90, travel * 0.35);
       if (score > bestScore) { bestScore = score; best = sp; }
     }
     if (!best) return;
