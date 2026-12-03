@@ -770,8 +770,8 @@ function sdPropArt(kind) {
 /* ============ 현수 전하 ============ */
 var KING_ROBE = ['#f4623f', '#c22f1c', '#6d0f07'];
 var BODY_V = 'M50 47.2 C41.6 47.2 32.8 48 27.6 51.8 C24.4 54.2 24.8 58.6 26.2 63.4 C27.8 69 30.2 74.4 33.4 79 C32.2 84.6 31.2 90 30.4 95 Q29.6 100.8 35.4 100.8 L64.6 100.8 Q70.4 100.8 69.6 95 C68.8 90 67.8 84.6 66.6 79 C69.8 74.4 72.2 69 73.8 63.4 C75.2 58.6 75.6 54.2 72.4 51.8 C67.2 48 58.4 47.2 50 47.2 Z';
-var SLEEVE_L = 'M27.4 51.4 C21.6 53.6 19.4 60 19.6 67.4 C19.8 75.6 20.6 83.6 21.8 88.8 Q22.6 92.8 26.2 91.4 Q29.6 90 29.8 85.4 L30.4 54 Z';
-var SLEEVE_R = 'M72.6 51.4 C78.4 53.6 80.6 60 80.4 67.4 C80.2 75.6 79.4 83.6 78.2 88.8 Q77.4 92.8 73.8 91.4 Q70.4 90 70.2 85.4 L69.6 54 Z';
+var SLEEVE_L = 'M27.4 51.4 C21 53.4 17.8 60 18 67.4 C18.2 75.6 19.2 83.6 20.6 88.8 Q21.6 92.8 25.6 91.4 Q29.2 90 29.6 85.4 L30.4 54 Z';
+var SLEEVE_R = 'M72.6 51.4 C79 53.4 82.2 60 82 67.4 C81.8 75.6 80.8 83.6 79.4 88.8 Q78.4 92.8 74.4 91.4 Q70.8 90 70.4 85.4 L69.6 54 Z';
 
 function neckArt() {
   return '<path d="M44 41.4 h12 v9.4 a6 6 0 0 1 -12 0 Z" fill="#eebc95" stroke="#b8845c" stroke-width="1.1"/>' +
@@ -842,9 +842,9 @@ function kingStanding() {
       '</g>' +
       neckArt() +
       '<ellipse cx="50" cy="52.6" rx="10.6" ry="2.8" fill="rgba(80,30,6,.3)"/>' +
-      hairArt(id) +
-      ikseonArt(id) +
-      faceArt(id, { mouth: 'smirk', beard: true, brow: 'firm' }) +
+      '<g transform="translate(50 0) scale(.9 1.03) translate(-50 0)">' +
+        hairArt(id) + ikseonArt(id) + faceArt(id, { mouth: 'smirk', beard: true, brow: 'firm' }) +
+      '</g>' +
       '<g class="work-tool">' + sparkArt(78, 16, 4.6) + sparkArt(21, 11, 3.4) + sparkArt(86, 36, 2.8) + '</g>' +
     '</g>' +
     '</svg>';
@@ -969,9 +969,9 @@ function sdFigure(p) {
       '</g>' +
       neckArt() +
       '<ellipse cx="50" cy="52.6" rx="10.6" ry="2.8" fill="rgba(80,30,6,.24)"/>' +
-      hairArt(id) +
-      samoArt(id, look.gold) +
-      faceArt(id, { mouth: look.mouth, brow: 'firm' }) +
+      '<g transform="translate(50 0) scale(.9 1.03) translate(-50 0)">' +
+        hairArt(id) + samoArt(id, look.gold) + faceArt(id, { mouth: look.mouth, brow: 'firm' }) +
+      '</g>' +
       '<g class="arm-point">' +
         '<path d="M66.2 61 Q79 57 86 47.4" fill="none" stroke="' + FIG_LINE + '" stroke-width="15" stroke-linecap="round" opacity=".8"/>' +
         '<path d="M66.2 61 Q79 57 86 47.4" fill="none" stroke="url(#' + id + 'sleeve)" stroke-width="12.6" stroke-linecap="round"/>' +
