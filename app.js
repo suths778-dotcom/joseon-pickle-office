@@ -1053,6 +1053,7 @@ var Stage = (function () {
         '<span class="fig fig-stand">' + d.svg + '</span>' +
         (d.svgSeat ? '<span class="fig fig-seat">' + d.svgSeat + '</span>' : '') +
         '<span class="bubble"></span>' +
+        '<span class="bubble task"></span>' +
       '</span>' +
       '<span class="name-tag"><i class="dot"></i><b>' + esc(d.name) + '</b></span>';
     layer.appendChild(el);
@@ -1082,6 +1083,8 @@ var Stage = (function () {
       h: 0, w: 0, sig: d.sig, sigSeat: d.svgSeat ? 'seat' : '', el: el,
       body: el.querySelector('.body'),
       bubble: el.querySelector('.bubble'),
+      taskBubble: el.querySelector('.bubble.task'),
+      taskText: '',
       shadow: el.querySelector('.shadow'),
       dot: el.querySelector('.name-tag .dot'),
       nameEl: el.querySelector('.name-tag b'),
@@ -1092,6 +1095,7 @@ var Stage = (function () {
     a.tx = a.x; a.ty = a.y;
     setEyes(a);
     if (!a.seated) { var p0 = clampFloor(a.x, a.y); a.x = p0.u; a.y = p0.w; a.tx = a.x; a.ty = a.y; }
+    setTask(a, d.task);
     return a;
   }
 
@@ -1099,6 +1103,16 @@ var Stage = (function () {
     a.eyesList = Array.prototype.slice.call(a.el.querySelectorAll('.eyes'));
     a.blinkOn = false;
     a.eyesList.forEach(function (e) { e.style.transform = ''; });
+  }
+
+  function setTask(a, task) {
+    if (!a || !a.taskBubble) return;
+    task = task || '';
+    if (a.taskText === task) return;
+    a.taskText = task;
+    a.taskBubble.textContent = task;
+    a.taskBubble.classList.toggle('show', !!task);
+    a.el.classList.toggle('has-task', !!task);
   }
 
   function sync(list) {
@@ -1113,6 +1127,8 @@ var Stage = (function () {
         if (a.nameEl) a.nameEl.textContent = d.name;
       }
       a.status = d.status;
+      /* 집무 중인 신하 머리 위에 지금 하는 일을 늘 띄워 둔다 */
+      setTask(a, d.task);
       if (a.room !== d.room) {
         a.room = d.room;
         if (!a.walking && !a.seated && d.id !== 'master') wanderOn(a);
@@ -1195,7 +1211,7 @@ var Stage = (function () {
   }
 
   /* 손가락 지시 */
-  function command(targetId, line) {
+  function command(targetId, line, ms) {
     var a = actors.master;
     if (!a) return;
     a.pointing = true;
@@ -1205,7 +1221,7 @@ var Stage = (function () {
       a.pointing = false;
       a.el.classList.remove('pointing');
     }, 3000);
-    say(a, line || pick(LINES.order), 2400, true);
+    say(a, line || pick(LINES.order), ms || 2400, true);
     var target = (targetId && targetId !== 'master' && actors[targetId]) ? actors[targetId] : (actors.sosin || nearest(a));
     if (!target) return;
     if (a.seated) a.face = target.x < 0.5 ? -1 : 1;
@@ -1216,6 +1232,25 @@ var Stage = (function () {
       target.face = (a.seated ? 0.5 : a.x) < target.x ? -1 : 1;
       say(target, pick(LINES.obey), 1900, true);
     }, 300);
+  }
+
+  /* 전하 지시: 어명 내용을 전하 머리 위 말풍선에 띄운다 */
+  function order(text, targetId) {
+    var a = actors.master;
+    if (!a) return;
+    var t = String(text || '').replace(/\s+/g, ' ').trim();
+    if (t.length > 26) t = t.slice(0, 26) + '…';
+    command(targetId || 'sosin', '\uD83D\uDCDC ' + t, 6200);
+  }
+
+  /* 완료 연출: 담당 신하가 점프하며 '아뢰오!! … 완료했사옵니다!' */
+  function done(id, title) {
+    var a = actors[id];
+    if (!a) return;
+    var t = String(title || '').replace(/\s+/g, ' ').trim();
+    if (t.length > 18) t = t.slice(0, 18) + '…';
+    startJump(a, true);
+    say(a, '\uC544\uBBA0\uC624!! ' + t + ' \uC644\uB8CC\uD588\uC0AC\uC625\uB2C8\uB2E4!', 5200, true);
   }
 
   function nearest(a) {
@@ -1507,6 +1542,8 @@ var Stage = (function () {
     react: react,
     say: say,
     command: command,
+    order: order,
+    done: done,
     toThrone: toThrone
   };
 })();
@@ -1629,6 +1666,21 @@ const App = (function () {
   }
 
   /* --- 어전 무대 · 탭 --- */
+  function clipText(s, n) {
+    s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    return s.length > n ? s.slice(0, n) + '…' : s;
+  }
+  function doingOf(ownerId) {
+    return boardList().filter(function (b) {
+      return b.owner === ownerId && b.status === 'doing';
+    }).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+  }
+  function taskText(ownerId) {
+    const list = doingOf(ownerId);
+    if (!list.length) return '⚙️ 집무 중…';
+    return '⚙️ ' + clipText(list[0].title, 12) + ' 진행 중' + (list.length > 1 ? ' +' + (list.length - 1) : '');
+  }
+
   function renderStage() {
     const king = figureCached({ id: 'master' });
     const seat = figureSeatCached();
@@ -1649,10 +1701,67 @@ const App = (function () {
         status: p.status || 'idle',
         room: ROOM_MAP[p.home] ? p.home : 'hall',
         sig: fig.sig,
-        svg: fig.svg
+        svg: fig.svg,
+        task: p.status === 'working' ? taskText(p.id) : ''
       });
     });
     Stage.sync(list);
+    renderSummary();
+    watchBoardDone();
+    linkWorking();
+  }
+
+  /* --- 어전 하단 1줄 현황 --- */
+  function renderSummary() {
+    const box = $('#summaryText');
+    if (!box) return;
+    const doing = boardList().filter(function (b) { return b.status === 'doing'; }).length;
+    const done = boardList().filter(function (b) { return b.status === 'done'; }).length;
+    box.textContent = '진행 중 ' + doing + '건 · 완료 ' + done + '건';
+  }
+
+  /* 진행(doing)인 작업이 있으면 담당 신하는 집무 중으로 */
+  let linking = false;
+  function linkWorking() {
+    if (linking) return;
+    linking = true;
+    try {
+      pickles().forEach(function (p) {
+        const cur = state.pickles[p.id];
+        if (!cur || cur.status === 'working') return;
+        if (doingOf(p.id).length) Store.setPickle(p.id, { status: 'working' });
+      });
+    } finally { linking = false; }
+  }
+
+  /* 작업이 done으로 바뀌는 순간을 잡아 완료 연출 */
+  let boardSeen = null;
+  function watchBoardDone() {
+    const now = {};
+    boardList().forEach(function (b) { now[b.id] = b.status; });
+    if (boardSeen) {
+      boardList().forEach(function (b) {
+        if (b.status === 'done' && boardSeen[b.id] && boardSeen[b.id] !== 'done') celebrate(b);
+      });
+    }
+    boardSeen = now;
+  }
+  function celebrate(b) {
+    Stage.done(b.owner, b.title);
+    toast('아뢰오!! ' + clipText(b.title, 22) + ' 완료했사옵니다!');
+  }
+
+  /* 작업 상태 바꿈: 담당 신하의 집무 상태까지 함께 맞춘다 */
+  function changeBoardStatus(id, next) {
+    const b = state.board[id];
+    if (!b) return;
+    Store.setBoard(id, { status: next });
+    if (next === 'done' && b.owner) {
+      const rest = doingOf(b.owner).filter(function (o) { return o.id !== id; });
+      if (!rest.length && state.pickles[b.owner] && state.pickles[b.owner].status === 'working') {
+        Store.setPickle(b.owner, { status: 'idle' });
+      }
+    }
   }
 
   function roomCount(id) {
@@ -1868,9 +1977,13 @@ const App = (function () {
       const items = boardList();
       ul.innerHTML = items.length ? items.map(function (b) {
         const owner = state.pickles[b.owner] || { name: '미정', mark: '·', color: '#6b5a45' };
+        const ownerOpts = pickles().map(function (p) {
+          return '<option value="' + esc(p.id) + '"' + (p.id === b.owner ? ' selected' : '') + '>' + esc(p.name) + '</option>';
+        }).join('');
         return '<li class="slip' + (b.status === 'done' ? ' done' : '') + '">' +
           '<button class="slip-state ' + esc(b.status) + '" data-action="cycle" data-item="' + esc(b.id) + '">' + BOARD_LABEL[b.status] + '</button>' +
           '<span class="slip-title">' + esc(b.title) + '</span>' +
+          '<select class="slip-owner" data-owner="' + esc(b.id) + '" aria-label="담당 신하">' + ownerOpts + '</select>' +
           '<span class="slip-meta">' + esc(owner.name) + ' · ' + dateOf(b.ts) + '</span>' +
           '<button class="icon-btn" data-action="del-board" data-item="' + esc(b.id) + '" aria-label="지우기">✕</button>' +
           '</li>';
@@ -1912,6 +2025,8 @@ const App = (function () {
     }
 
     $('#openSettings').addEventListener('click', openSettings);
+    const sum = $('#stageSummary');
+    if (sum) sum.addEventListener('click', function () { openRoom('library'); });
     $('#closeSettings').addEventListener('click', closeSettings);
     $('#settingsModal').addEventListener('click', function (e) {
       if (e.target === $('#settingsModal')) closeSettings();
@@ -1958,7 +2073,7 @@ const App = (function () {
           const b = state.board[id];
           if (b) {
             const next = b.status === 'open' ? 'doing' : (b.status === 'doing' ? 'done' : 'open');
-            Store.setBoard(id, { status: next });
+            changeBoardStatus(id, next);
           }
           return;
         }
@@ -1972,6 +2087,19 @@ const App = (function () {
       const t = e.target;
       if (t.hasAttribute && t.hasAttribute('data-move')) {
         Store.setPickle(t.getAttribute('data-move'), { home: t.value });
+        return;
+      }
+      if (t.hasAttribute && t.hasAttribute('data-owner')) {
+        const id = t.getAttribute('data-owner');
+        const b = state.board[id];
+        if (b) {
+          const prev = b.owner;
+          Store.setBoard(id, { owner: t.value });
+          if (prev && prev !== t.value && !doingOf(prev).length &&
+              state.pickles[prev] && state.pickles[prev].status === 'working') {
+            Store.setPickle(prev, { status: 'idle' });
+          }
+        }
         return;
       }
       if (t.hasAttribute && t.hasAttribute('data-name')) {
@@ -2007,7 +2135,7 @@ const App = (function () {
         Store.addBoard({ title: v, owner: 'sosin', status: 'open', source: 'throne' });
         input.value = '';
         toast('어명이 내려졌습니다. 비서실로 전달되었습니다.');
-        Stage.command('sosin', '이 일을 처리하거라!');
+        Stage.order(v, 'sosin');
         return;
       }
       if (f.id === 'taskForm') {

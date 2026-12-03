@@ -155,6 +155,24 @@
     border:4px solid transparent;border-top-color:#fffdf7;filter:drop-shadow(0 1px 0 rgba(60,36,12,.5))}
   .actor .bubble.show{opacity:1;transform:translateX(-50%) scale(1)}
   .actor.master .bubble{background:linear-gradient(180deg,#fffdf5,#fdf0cf);border-color:rgba(201,162,39,.75)}
+  /* 집무 중인 신하 머리 위 진행 말풍선 */
+  .actor .bubble.task{bottom:calc(100% + 2px);max-width:min(148px,42vw);padding:2px 7px 3px;
+    background:rgba(26,16,7,.84);border-color:rgba(232,200,96,.45);color:#ffe9b0;
+    font-size:clamp(8.5px,1.35vw,10.5px);font-weight:600;letter-spacing:0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+  .actor .bubble.task::after{display:none}
+  .actor.has-task .bubble:not(.task){bottom:calc(100% + 25px)}
+  .actor.master .bubble.task{display:none}
+
+  /* 어전 하단 1줄 현황 */
+  .stage-summary{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:7px 0 0;
+    padding:7px 12px;border-radius:10px;border:1px solid rgba(91,63,41,.26);font-family:inherit;
+    background:linear-gradient(180deg,#fbf3e2,#f2e4c8);color:#4e3820;font-size:.82rem;font-weight:700;
+    letter-spacing:.02em;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 2px 6px rgba(74,47,22,.08);
+    transition:background .15s ease,transform .1s ease}
+  .stage-summary:hover{background:linear-gradient(180deg,#fffaf0,#f6ead2)}
+  .stage-summary:active{transform:translateY(1px)}
+  .stage-summary .summary-go{font-size:.74rem;font-weight:600;color:#8a6a34}
 
   /* 무대 조작 */
   .stage-hud{position:absolute;right:10px;top:10px;z-index:900;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 20px)}
@@ -183,6 +201,7 @@
     .actor .name-tag{font-size:10.5px;padding:2px 6px 3px;gap:3px;letter-spacing:0}
     .actor .name-tag .dot{width:5px;height:5px}
     .actor .bubble{max-width:min(200px,52vw);font-size:11px}
+    .actor .bubble.task{max-width:min(132px,38vw);font-size:10px}
   }
 
   .ripple{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;z-index:120;
@@ -287,6 +306,14 @@
   .slip-state.done{background:rgba(38,69,107,.1);color:#1d3a5c;border-color:rgba(38,69,107,.26)}
   .slip-title{flex:1;min-width:0;word-break:break-word;line-height:1.5}
   .slip-meta{flex:0 0 auto;font-size:.7rem;color:var(--ink-2);white-space:nowrap}
+  .slip-owner{flex:0 0 auto;max-width:96px;font-family:inherit;font-size:.72rem;color:#4e3820;
+    background:#fbf3e2;border:1px solid rgba(91,63,41,.28);border-radius:6px;padding:3px 4px;cursor:pointer}
+  @media (max-width:520px){
+    .library .slip{flex-wrap:wrap}
+    .library .slip-title{flex:1 1 60%}
+    .library .slip-meta{order:5}
+    .slip-owner{max-width:88px;font-size:.7rem}
+  }
   .memo{display:flex;align-items:center;gap:9px;background:linear-gradient(180deg,#fffdf7,#faf1df);border:1px dashed rgba(91,63,41,.3);
     border-radius:8px;padding:8px 11px;font-size:.82rem}
   .memo span:first-child{flex:1;min-width:0;word-break:break-word}
@@ -725,6 +752,10 @@
         <button class="hud-btn" id="throneBtn" type="button" aria-label="어좌로 돌아가기">복위</button>
       </div>
     </div>
+    <button class="stage-summary" id="stageSummary" type="button" aria-label="홍문관 작업 보드 열기">
+      <span id="summaryText">진행 중 0건 · 완료 0건</span>
+      <span class="summary-go">홍문관 ›</span>
+    </button>
   </section>
 
   <nav class="tabs" id="tabs" role="tablist" aria-label="궁궐 기능"></nav>
@@ -817,6 +848,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=20261203k"></script>
+<script src="app.js?v=20261203l"></script>
 </body>
 </html>
