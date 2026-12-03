@@ -126,8 +126,9 @@
   [data-theme="webtoon"] .actor .fig{
     filter:brightness(.88) contrast(1.12) saturate(1.04)
       drop-shadow(0 4px 10px rgba(0,0,0,.65)) drop-shadow(0 0 5px rgba(255,170,70,.14))}
-  .actor .fig img{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%;
+  .actor .fig img{display:none;width:100%;height:100%;object-fit:contain;object-position:50% 100%;
     pointer-events:none;user-select:none;-webkit-user-drag:none}
+  .actor .fig img.on{display:block}
   /* 앉아 있을 때는 어좌·전하가 배경 그림(room-seated)에 들어 있으니 스프라이트를 얹지 않는다 */
   .actor.seated .fig{display:none}
   .actor.seated .shadow{opacity:0 !important}
@@ -137,12 +138,14 @@
   /* 스프라이트(PNG) 애니메이션 — 좌우 반전(--face)을 항상 함께 건다 */
   .actor.idle .fig{animation:fig-breathe 3.8s ease-in-out infinite}
   .actor.working .fig{animation:fig-work 1.25s ease-in-out infinite}
-  .actor.walking .fig{animation:fig-walk .34s ease-in-out infinite}
+  .actor.talking .fig{animation:fig-talk 1.15s ease-in-out infinite}
+  .actor.walking .fig{animation:fig-walk var(--walk-t,1s) ease-in-out infinite}
   .actor.landing .fig{animation:fig-land .22s ease-out 1}
   .actor.pointing .fig{animation:fig-point .46s ease-in-out 3}
   @keyframes fig-breathe{0%,100%{transform:scaleX(var(--face,1)) translateY(0) scaleY(1)}50%{transform:scaleX(var(--face,1)) translateY(-2.5px) scaleY(1.022)}}
-  @keyframes fig-work{0%,100%{transform:scaleX(var(--face,1)) translateY(0) rotate(0)}45%{transform:scaleX(var(--face,1)) translateY(-3px) rotate(-1.2deg)}}
-  @keyframes fig-walk{0%{transform:scaleX(var(--face,1)) translateY(0) rotate(-4deg)}50%{transform:scaleX(var(--face,1)) translateY(-6px) rotate(4deg)}100%{transform:scaleX(var(--face,1)) translateY(0) rotate(-4deg)}}
+  @keyframes fig-work{0%,100%{transform:scaleX(var(--face,1)) translateY(0) rotate(0)}45%{transform:scaleX(var(--face,1)) translateY(-2px) rotate(-.6deg)}}
+  @keyframes fig-talk{0%,100%{transform:scaleX(var(--face,1)) translateY(0) rotate(0)}28%{transform:scaleX(var(--face,1)) translateY(-1.6px) rotate(-.7deg)}62%{transform:scaleX(var(--face,1)) translateY(0) rotate(.5deg)}}
+  @keyframes fig-walk{0%,100%{transform:scaleX(var(--face,1)) translateY(0) rotate(-1.2deg)}50%{transform:scaleX(var(--face,1)) translateY(-2px) rotate(1.2deg)}}
   @keyframes fig-land{0%{transform:scaleX(var(--face,1)) scale(1.06,.92)}60%{transform:scaleX(var(--face,1)) scale(.98,1.03)}100%{transform:scaleX(var(--face,1)) scale(1,1)}}
   @keyframes fig-point{0%,100%{transform:scaleX(var(--face,1)) rotate(0) scale(1)}35%{transform:scaleX(var(--face,1)) rotate(-2.4deg) scale(1.035)}}
   .actor.pointing .fig{filter:drop-shadow(0 3px 3px rgba(40,20,4,.42)) drop-shadow(0 0 7px rgba(255,214,120,.55))}
