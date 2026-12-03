@@ -1124,9 +1124,9 @@ var Stage = (function () {
     if (dLo > dHi) { var dc = (dLo + dHi) / 2; dLo = dHi = dc; }
     var d = clamp(u - w, dLo, dHi);
     var uu = (s + d) / 2, ww = (s - d) / 2;
-    if (uu < DAIS_LIMIT && ww < DAIS_LIMIT) {
-      if (DAIS_LIMIT - uu < DAIS_LIMIT - ww) uu = DAIS_LIMIT; else ww = DAIS_LIMIT;
-    }
+    /* 단상(u<L, w<L 모서리)에는 올라서지 못한다 */
+    if (uu < DAIS_LIMIT) uu = DAIS_LIMIT;
+    if (ww < DAIS_LIMIT) ww = DAIS_LIMIT;
     for (var pass = 0; pass < 2; pass++) {
       for (var i = 0; i < PROPS.length; i++) {
         var p = PROPS[i];
@@ -1509,8 +1509,8 @@ var Stage = (function () {
         if (oid === a.id) continue;
         var o = actors[oid];
         if (o.seated) continue;
-        /* 제자리에 시립한 정승끼리는 미리 잡아 둔 간격을 지킨다 */
-        if (a.post && o.post) continue;
+        /* 시립한 정승은 밀지도 밀리지도 않는다 */
+        if (o.post) continue;
         var du2 = a.x - o.x, dw2 = a.y - o.y;
         var sx = BW * (du2 - dw2);
         var sy = BD * (du2 + dw2);
