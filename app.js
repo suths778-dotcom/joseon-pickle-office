@@ -1020,9 +1020,9 @@ var Stage = (function () {
   var LANE = { sosin: 0.12, claude: 0.5, gemini: 0.88 };
   /* 저마다 다른 박자 — 출발 시각·걸음 속도·프레임 간격·멈춤 길이를 서로 다르게 둔다 */
   var TEMPO = {
-    sosin:  { first: 1800, speed: 96, frameMs: 252, stopMin: 3.2, stopVar: 1.2, lane: 0.12 },
-    claude: { first: 4300, speed: 82, frameMs: 234, stopMin: 4.6, stopVar: 1.6, lane: 0.50 },
-    gemini: { first: 6700, speed: 110, frameMs: 224, stopMin: 2.6, stopVar: 1.0, lane: 0.88 },
+    sosin:  { first: 300, speed: 96, frameMs: 252, stopMin: 1.4, stopVar: 0.5, lane: 0.12 },
+    claude: { first: 1100, speed: 82, frameMs: 234, stopMin: 1.6, stopVar: 0.5, lane: 0.50 },
+    gemini: { first: 2100, speed: 110, frameMs: 224, stopMin: 1.2, stopVar: 0.7, lane: 0.88 },
     master: { first: 900, speed: 158, frameMs: 244, stopMin: 3.6, stopVar: 1.4, lane: 0.5 }
   };
   function tempoOf(id) { return TEMPO[id] || { first: 900 + Math.random() * 2500, speed: 96, frameMs: 240, stopMin: 3.0, stopVar: 1.2, lane: 0.5 }; }
@@ -1080,7 +1080,7 @@ var Stage = (function () {
       if (farW > 140) {
         goTo(a, wsp.x, wsp.y);
         a.toWindow = true;
-        return;
+        return startedWalk(a);
       }
     }
     var best = null, bestScore = -1e9;
@@ -1114,8 +1114,15 @@ var Stage = (function () {
       score += Math.min(90, travel * 0.35);
       if (score > bestScore) { bestScore = score; best = sp; }
     }
-    if (!best) return;
+    if (!best) return false;
     goTo(a, best.x, best.y);
+    return startedWalk(a);
+  }
+
+  /* 걸음이 실제로 시작됐는지 — 제자리 목적지라 바로 멈추는 경우를 걸러 낸다 */
+  function startedWalk(a) {
+    if (!a || !a.walking) return false;
+    return (Math.abs(a.tx - a.x) + Math.abs(a.ty - a.y)) > 6;
   }
 
   /* 가까이 있는 동료 — 마주 보고 한마디 주고받을 상대 */
@@ -1325,7 +1332,7 @@ var Stage = (function () {
         if (a.toWindow) {
           a.toWindow = false;
           a.face = 1;
-          a.next = t + 4200 + Math.random() * 3800;
+          a.next = t + 2400 + Math.random() * 1600;
         }
       } else {
         a.x += dx / dist * sp;
@@ -1389,8 +1396,8 @@ var Stage = (function () {
       goTo(a, STAND_SPOT.x, STAND_SPOT.y);
     }
 
-    /* 자율 행동 */
-    if (!a.walking && a.jumpT === 0 && !a.bowUntil && !reduce && t > a.next) {
+    /* 자율 행동 — 움직임 줄이기(prefers-reduced-motion) 설정이어도 걷기·배회는 계속한다 */
+    if (!a.walking && a.jumpT === 0 && !a.bowUntil && t > a.next) {
       if (a.id === 'master') {
         var rm = Math.random();
         if (rm < 0.5) {
@@ -1409,17 +1416,18 @@ var Stage = (function () {
           if (r < 0.5) say(a, pick(LINES.working), 2400);
           else if (r < 0.7) a.face = SEAT_HEAD.x < a.x ? -1 : 1;
           a.next = t + 5600 + Math.random() * 5200;
-        } else if (r < 0.54) {
-          wanderOn(a);
-          a.next = t + 60000;
-        } else if (r < 0.63) {
+        } else if (r < 0.82) {
+          /* 배회가 늘 먼저 — 걸음이 실제로 시작되지 않았으면 0.8초 뒤 다시 시도한다 */
+          var moved = wanderOn(a);
+          a.next = moved ? t + 60000 : t + 800;
+        } else if (r < 0.88) {
           startJump(a);
           a.next = t + 1500 + Math.random() * 1600;
-        } else if (r < 0.71) {
+        } else if (r < 0.93) {
           var mate = nearMate(a);
           if (mate) { chatPair(a, mate); a.next = t + 3600 + Math.random() * 2600; }
           else { a.face = Math.random() < 0.5 ? -1 : 1; a.next = t + 1800 + Math.random() * 1800; }
-        } else if (r < 0.9) {
+        } else if (r < 0.97) {
           /* 멈춰 서서 어좌 쪽을 바라보거나 두리번거린다 */
           a.face = (Math.random() < 0.62) ? (SEAT_HEAD.x < a.x ? -1 : 1) : (Math.random() < 0.5 ? -1 : 1);
           a.next = t + 2400 + Math.random() * 2800;

@@ -164,6 +164,7 @@ ai.html?db=<DB주소>&pickle=sosin&token=<토큰>&status=working
 | `app.js` | 화면·무대·테마·회의·저장소·AI 연결 로직 |
 | `ai.html` | AI 전용 초경량 페이지 (단독 동작) |
 | `assets/themes/anime/` · `assets/themes/webtoon/` | 화풍별 배경(`room.jpg`)과 캐릭터 5종 |
+| `assets/floor-sun.js` | 어전 마루 원목 바닥·창가 햇빛줄기 (Canvas, 그림 밖 이미지 없음) |
 | `tools/sprite_cutout.py` | 흰 배경 캐릭터 시트 → 투명 PNG |
 | `.nojekyll` | GitHub Pages 에서 파일을 그대로 서빙 |
 
