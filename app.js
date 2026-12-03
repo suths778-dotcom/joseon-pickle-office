@@ -587,7 +587,7 @@ async function callAI(history, seatId, opts) {
    - webtoon : 트렌디 웹툰풍 (검붉은 금장 · 광택)
    각 테마 폴더에 room.jpg 와 캐릭터 5종(투명 PNG·높이 440px)을 둔다. */
 var THEME_KEY = 'josen.theme.v1';
-var SPRITE_VER = '20261204king1';
+var SPRITE_VER = '20261204king2';
 /* geom 은 그림 좌표(1200×675)로 적는다.
    floor    = 발이 디뎌도 되는 마루 영역(계단 턱·단상 아래 넓은 마루만)
    yFar/yNear = 마루의 먼 끝·가까운 끝(원근 크기 기준)
@@ -1100,6 +1100,10 @@ var Stage = (function () {
   var WINDOW_SPOT = { anime: { x: 1024, y: 404 }, webtoon: { x: 1040, y: 400 } };
   function windowSpot() {
     var w = WINDOW_SPOT[CUR_THEME] || WINDOW_SPOT.anime;
+    var poly = walkPoly();
+    /* 폰처럼 창가가 화면 밖으로 잘린 화면에서는 가지 않는다 —
+       억지로 당겨 오면 두 정승이 같은 끝자리에 겹쳐 선다. */
+    if (!poly || poly.length < 3 || !pointInPoly(w.x, w.y, poly)) return null;
     return clampFloor(w.x, w.y);
   }
 
@@ -1115,8 +1119,8 @@ var Stage = (function () {
     /* 가끔은 오른쪽 창가까지 걸어가 잠시 바깥을 바라본다 */
     if (Math.random() < 0.34) {
       var wsp = windowSpot();
-      var farW = Math.abs(wsp.x - a.x) + Math.abs(wsp.y - a.y) * 0.8;
-      if (farW > 140) {
+      var farW = wsp ? Math.abs(wsp.x - a.x) + Math.abs(wsp.y - a.y) * 0.8 : 0;
+      if (wsp && farW > 140) {
         goTo(a, wsp.x, wsp.y);
         a.toWindow = true;
         return startedWalk(a);
