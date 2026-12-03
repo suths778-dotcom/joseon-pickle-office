@@ -44,7 +44,7 @@
       topShade: 'rgba(30,13,3,0.58)',
       daisShade: 'rgba(24,10,2,0.26)',
       light: [255, 198, 116],
-      lightMax: 0.30,
+      lightMax: 0.18,
       wash: 0.42
     },
     webtoon: {
@@ -56,7 +56,7 @@
       topShade: 'rgba(6,2,0,0.66)',
       daisShade: 'rgba(5,2,0,0.30)',
       light: [255, 176, 92],
-      lightMax: 0.34,
+      lightMax: 0.24,
       wash: 0.30
     }
   };
@@ -307,8 +307,8 @@
       /* 빛기둥 몸통 — 창호에서 마루로 내려앉는 대각선 */
       var g = ctx.createLinearGradient(q[0][0], q[0][1], q[2][0], q[2][1]);
       g.addColorStop(0, 'rgba(' + lc.join(',') + ',0.02)');
-      g.addColorStop(0.22, 'rgba(' + lc.join(',') + ',' + (0.13 + i * 0.008).toFixed(3) + ')');
-      g.addColorStop(0.62, 'rgba(' + lc.join(',') + ',' + (0.22 + i * 0.010).toFixed(3) + ')');
+      g.addColorStop(0.22, 'rgba(' + lc.join(',') + ',' + (0.17 + i * 0.010).toFixed(3) + ')');
+      g.addColorStop(0.62, 'rgba(' + lc.join(',') + ',' + (0.28 + i * 0.012).toFixed(3) + ')');
       g.addColorStop(0.88, 'rgba(' + lc.join(',') + ',0.08)');
       g.addColorStop(1, 'rgba(' + lc.join(',') + ',0.01)');
       ctx.filter = 'blur(14px)';
@@ -321,7 +321,7 @@
       var bx0 = q[3][0] * 0.66 + q[2][0] * 0.34, bx1 = q[3][0] * 0.34 + q[2][0] * 0.66;
       var g2 = ctx.createLinearGradient(0, q[0][1], 0, ART_H);
       g2.addColorStop(0, 'rgba(' + lc.join(',') + ',0.015)');
-      g2.addColorStop(0.5, 'rgba(' + lc.join(',') + ',0.17)');
+      g2.addColorStop(0.5, 'rgba(' + lc.join(',') + ',0.22)');
       g2.addColorStop(0.85, 'rgba(' + lc.join(',') + ',0.05)');
       g2.addColorStop(1, 'rgba(' + lc.join(',') + ',0)');
       ctx.filter = 'blur(7px)';
@@ -338,7 +338,7 @@
       var mx = (q[3][0] + q[2][0]) / 2;
       ctx.filter = 'blur(34px)';
       var mg = ctx.createRadialGradient(mx, ART_H - 60, 8, mx, ART_H - 60, 230);
-      mg.addColorStop(0, 'rgba(' + lc.join(',') + ',0.20)');
+      mg.addColorStop(0, 'rgba(' + lc.join(',') + ',0.26)');
       mg.addColorStop(1, 'rgba(' + lc.join(',') + ',0)');
       ctx.fillStyle = mg;
       ctx.fillRect(mx - 280, ART_H - 330, 560, 330);
