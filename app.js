@@ -30,6 +30,7 @@ const BOARD_LABEL = { open: '어명', doing: '진행', done: '완료' };
 const LS_PREFIX = 'josen.office.v1.';
 const COLLS = ['chat', 'board', 'memos', 'pickles', 'tokens'];
 const CFG_KEY = 'josen.db.v1';
+const DEFAULT_DB_URL = 'https://joseon-pickle-office-default-rtdb.firebaseio.com';
 const AI_KEY = 'josen.ai.v1';
 const MAX_CHAT = 120;
 
@@ -292,6 +293,12 @@ const Store = (function () {
     cfg: function () { return { url: cfg.url, auth: cfg.auth }; },
     connect: connect,
     useLocal: startLocal,
+    /* 전하가 설정에서 '한지 모드로'를 고른 경우: 이 선택을 저장해 다시 열어도 한지 모드 유지 */
+    localOnly: function () {
+      cfg = { url: '', auth: '' };
+      try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) { /* 무시 */ }
+      startLocal();
+    },
     dropLocal: dropLocal,
     addChat: function (msg) {
       const item = { id: uid(), ts: nowMs(), who: msg.who, text: String(msg.text || ''), ai: !!msg.ai };
@@ -1527,6 +1534,7 @@ const App = (function () {
         toast('실시간 DB에 닿지 못했습니다. 한지 모드로 시작합니다.');
       });
     } else {
+      /* 저장값 없음 → 기본 실시간 DB로 자동 연결, 전하가 '한지 모드로'를 저장했으면(url:'') 한지 모드 */
       Store.useLocal();
     }
     clock();
@@ -1541,8 +1549,11 @@ const App = (function () {
   function loadCfg() {
     try {
       const raw = localStorage.getItem(CFG_KEY);
-      if (!raw) return null;
-      return JSON.parse(raw);
+      /* 한 번도 설정한 적 없는 기기: 기본 Firebase 주소로 바로 실시간 모드 */
+      if (raw == null) return { url: DEFAULT_DB_URL, auth: '' };
+      const c = JSON.parse(raw);
+      if (!c || typeof c !== 'object') return null;
+      return c;
     } catch (e) { return null; }
   }
 
@@ -2066,14 +2077,19 @@ const App = (function () {
   /* --- 설정 --- */
   function openSettings() {
     const c = Store.cfg();
-    $('#dbUrl').value = c.url || '';
+    $('#dbUrl').value = c.url || DEFAULT_DB_URL;
+    $('#dbUrl').placeholder = DEFAULT_DB_URL;
     $('#dbAuth').value = c.auth || '';
     const ai = readAI();
     $('#aiProvider').value = ai.provider;
     $('#aiKey').value = ai.key;
     $('#aiModel').value = ai.model;
     $('#aiModel').placeholder = AI_DEFAULTS[ai.provider];
-    setStatus('dbStatus', c.url ? ('연결 설정됨 (' + (mode === 'fb' ? '실시간' : '한지') + ' 모드)') : '아직 설정하지 않았습니다 — 한지 모드로 동작 중', 'info');
+    let dbMsg;
+    if (mode === 'fb') dbMsg = '실시간 모드로 연결되어 있습니다';
+    else if (!c.url) dbMsg = '한지 모드로 지정되어 있습니다 — ‘연결’을 누르면 위 기본 주소로 실시간 연결합니다';
+    else dbMsg = '한지 모드로 동작 중입니다 — 실시간 연결을 다시 하려면 ‘연결’을 누르십시오';
+    setStatus('dbStatus', dbMsg, mode === 'fb' ? 'ok' : 'info');
     setStatus('aiStatus', ai.key ? (AI_LABEL[ai.provider] + ' 열쇠 저장됨') : '선택 사항입니다', 'info');
     renderTokens();
     $('#settingsModal').hidden = false;
@@ -2102,8 +2118,7 @@ const App = (function () {
 
   function bindSettings() {
     $('#dbSave').addEventListener('click', async function () {
-      const url = $('#dbUrl').value.trim();
-      if (!url) { setStatus('dbStatus', 'DB 주소를 넣어 주십시오', 'err'); return; }
+      const url = $('#dbUrl').value.trim() || DEFAULT_DB_URL;
       setStatus('dbStatus', '연결하는 중…', 'info');
       try {
         await Store.connect({ url: url, auth: $('#dbAuth').value.trim() });
@@ -2131,7 +2146,7 @@ const App = (function () {
     });
 
     $('#dbLocal').addEventListener('click', function () {
-      Store.useLocal();
+      Store.localOnly();
       setStatus('dbStatus', '한지 모드(이 브라우저 저장)로 돌아왔습니다.', 'info');
       toast('한지 모드로 전환했습니다');
     });

@@ -759,9 +759,9 @@
 
       <section class="block">
         <h3>1. 실시간 DB · Firebase Realtime Database</h3>
-        <p class="block-hint">비워 두면 이 브라우저 저장(한지 모드)으로 바로 동작합니다. Firebase Console → Realtime Database 를 만들고 <b>데이터베이스 URL</b>을 붙여 넣으시오. 테스트 규칙에서 read/write 를 허용해야 합니다.</p>
+        <p class="block-hint">기본은 전하의 실시간 DB(<b>joseon-pickle-office</b>)에 바로 연결됩니다. 다른 DB를 쓰려면 주소를 바꾸고 <b>연결</b>을 누르십시오. ‘한지 모드로’를 누르면 이 브라우저 저장으로만 동작하며, 그 선택은 다시 열어도 유지됩니다. Firebase Console → Realtime Database 의 테스트 규칙에서 read/write 를 허용해야 합니다.</p>
         <label class="field"><span>Database URL</span>
-          <input id="dbUrl" type="text" placeholder="https://my-office-default-rtdb.firebaseio.com" autocomplete="off" spellcheck="false">
+          <input id="dbUrl" type="text" placeholder="https://joseon-pickle-office-default-rtdb.firebaseio.com" autocomplete="off" spellcheck="false">
         </label>
         <label class="field"><span>DB Secret (선택)</span>
           <input id="dbAuth" type="text" placeholder="규칙이 열려 있으면 비워 두시오" autocomplete="off" spellcheck="false">
@@ -817,6 +817,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=20261203j"></script>
+<script src="app.js?v=20261203k"></script>
 </body>
 </html>

@@ -49,11 +49,13 @@
   var LABEL = { working: '집무 중', idle: '대기', away: '외출' };
   var BSTAT = { open: '어명', doing: '진행', done: '완료' };
 
+  var DEFAULT_DB = 'https://joseon-pickle-office-default-rtdb.firebaseio.com';
   if (!DB) {
     try {
       var raw = localStorage.getItem('josen.db.v1');
       if (raw) { var c = JSON.parse(raw); DB = c.url || ''; AUTH = AUTH || c.auth || ''; }
-    } catch (e) { /* 무시 */ }
+      else { DB = DEFAULT_DB; }
+    } catch (e) { DB = DEFAULT_DB; }
   }
   var LOCAL = !DB;
 
