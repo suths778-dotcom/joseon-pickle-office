@@ -134,6 +134,11 @@
       radial-gradient(54% 46% at 84% 82%, rgba(255,190,104,.28), rgba(255,190,104,0) 72%);
     animation:sunPulse 10s ease-in-out infinite}
   @keyframes sunPulse{0%,100%{opacity:.12}50%{opacity:.19}}
+  /* 좁은 화면(폰) — 창가가 화면 밖이라, 오른쪽에서 비껴드는 햇살을 화면 기준으로 한 줄 더 얹는다 */
+  @media (max-width:640px){
+    .sun-wash::before{content:"";position:absolute;inset:-12%;pointer-events:none;
+      background:linear-gradient(112deg, rgba(255,214,140,0) 30%, rgba(255,214,140,.15) 44%, rgba(255,214,140,.04) 55%, rgba(255,204,124,.13) 66%, rgba(255,204,124,0) 80%)}
+  }
   @media (prefers-reduced-motion: reduce){
     .sun-beams{animation:none}
     .sun-wash{animation:none}
@@ -757,7 +762,7 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="assets/floor-sun.js?v=20261204sun10"></script>
-<script src="app.js?v=20261204sun10"></script>
+<script src="assets/floor-sun.js?v=20261204sun11"></script>
+<script src="app.js?v=20261204sun11"></script>
 </body>
 </html>
