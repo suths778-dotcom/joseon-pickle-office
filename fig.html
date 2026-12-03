@@ -12,8 +12,8 @@
   .row.dark{background:linear-gradient(#2c1b0d,#140b04)}
   .cell{width:210px}
   .cell .fig{width:100%;height:290px;filter:drop-shadow(0 8px 7px rgba(0,0,0,.35))}
-  .cell .arm-point,.cell .work-tool{opacity:0}
   .cell svg{width:100%;height:100%;display:block}
+  .cell .arm-point,.cell .work-tool{opacity:0}
   .lbl{text-align:center;font-size:13px;color:#3a2410;font-weight:600;margin-top:4px}
   .row.dark .lbl{color:#f0d9a8}
   body.pt .cell .arm-point{opacity:1}
@@ -25,22 +25,26 @@
 <button id="pt">지시 자세 보기</button>
 <div id="g1" class="row"></div>
 <div id="g2" class="row dark" style="margin-top:18px"></div>
-<script>window.__NO_BOOT__ = true;</script>
-<script src="app.js?v=fig"></script>
 <script>
-  var list = [['전하 (섬)', 'master'], ['영의정 소신', 'sosin'], ['좌의정 클로드', 'claude'], ['우의정 제미나이', 'gemini']];
-  var g1 = document.getElementById('g1');
-  list.forEach(function (it) {
-    var d = document.createElement('div');
-    d.className = 'cell';
-    d.innerHTML = '<div class="fig">' + figureSvg({ id: it[1] }) + '</div><div class="lbl">' + it[0] + '</div>';
-    g1.appendChild(d);
-  });
-  var d2 = document.createElement('div');
-  d2.className = 'cell';
-  d2.innerHTML = '<div class="fig">' + kingSeatedSvg() + '</div><div class="lbl">전하 (어좌)</div>';
-  document.getElementById('g2').appendChild(d2);
-document.getElementById("pt").onclick=function(){document.body.classList.toggle("pt");};
+  window.__NO_BOOT__ = true;
+  var s = document.createElement('script');
+  s.src = 'app.js?t=' + Date.now();
+  s.onload = function () {
+    var list = [['전하 (섬)', 'master'], ['영의정 소신', 'sosin'], ['좌의정 클로드', 'claude'], ['우의정 제미나이', 'gemini']];
+    var g1 = document.getElementById('g1');
+    list.forEach(function (it) {
+      var d = document.createElement('div');
+      d.className = 'cell';
+      d.innerHTML = '<div class="fig">' + figureSvg({ id: it[1] }) + '</div><div class="lbl">' + it[0] + '</div>';
+      g1.appendChild(d);
+    });
+    var d2 = document.createElement('div');
+    d2.className = 'cell';
+    d2.innerHTML = '<div class="fig">' + kingSeatedSvg() + '</div><div class="lbl">전하 (어좌)</div>';
+    document.getElementById('g2').appendChild(d2);
+    document.getElementById('pt').onclick = function () { document.body.classList.toggle('pt'); };
+  };
+  document.head.appendChild(s);
 </script>
 </body>
 </html>
