@@ -20,9 +20,9 @@ ROOMS.forEach(function (r) { ROOM_MAP[r.id] = r; });
 /* 삼정승 체제 — 영의정 소신 · 좌의정 클로드 · 우의정 제미나이.
    post 는 어좌 앞 마루에 나란히 서는 자리(마루 plan 좌표). */
 const PICKLE_DEFAULTS = [
-  { id: 'sosin',  name: '영의정 소신',   mark: 'ㄱ', color: '#a3261d', role: '영의정 · 전담 비서',   home: 'secretariat', status: 'idle', post: { u: 0.610, w: 0.582 } },
-  { id: 'claude', name: '좌의정 클로드', mark: '좌', color: '#6d28d9', role: '좌의정 · 즉답·전략',   home: 'secretariat', status: 'idle', post: { u: 0.462, w: 0.730 } },
-  { id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '우의정 · 즉답·요약', home: 'secretariat', status: 'idle', post: { u: 0.757, w: 0.435 } }
+  { id: 'sosin',  name: '영의정 소신',   mark: 'ㄱ', color: '#a3261d', role: '영의정 · 전담 비서',   home: 'secretariat', status: 'idle', post: { u: 0.613, w: 0.587 } },
+  { id: 'claude', name: '좌의정 클로드', mark: '좌', color: '#6d28d9', role: '좌의정 · 즉답·전략',   home: 'secretariat', status: 'idle', post: { u: 0.465, w: 0.735 } },
+  { id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '우의정 · 즉답·요약', home: 'secretariat', status: 'idle', post: { u: 0.762, w: 0.438 } }
 ];
 const PICKLE_DEFAULT_MAP = {};
 PICKLE_DEFAULTS.forEach(function (d) { PICKLE_DEFAULT_MAP[d.id] = d; });
@@ -1027,14 +1027,14 @@ var Stage = (function () {
   /* ---- 45도 쿼터뷰 방 좌표계 ----
      마루는 plan(바닥 평면) u·w 두 축으로 깔리고, 화면에는 마름모로 투영된다.
      AX·AY = 마루 뒤 모서리, BW = 가로 반지름, BD = 세로 반지름(부감 압축). */
-  var ART_W = 1200, ART_H = 700;
+  var ART_W = 1200, ART_H = 675;   // 배경 이미지와 같은 16:9 (object-fit:cover 와 좌표 일치)
   /* 어전 배경(assets/ejeon-room.jpg)의 단상 앞마루에 맞춘 좌표계.
      AX·AY = 마루 뒤 모서리(단상 계단 바로 앞), BW = 가로 반지름, BD = 부감 압축 */
-  var AX = 600, AY = 470, BW = 520, BD = 130;
+  var AX = 600, AY = 453, BW = 500, BD = 125;
   var CHAR_H = 168;                                  // 캐릭터 키(그림 단위)
-  var SEAT = { x: 614, y: 396 };                     // 어좌 착석 기준점(그림 좌표)
+  var SEAT = { x: 613, y: 382 };                     // 어좌 착석 기준점(그림 좌표)
   var SEAT_FRAC = 0.833;
-  var STAND_SPOT = { x: 0.442, y: 0.442 };           // 어좌 앞(계단 아래) 섬 자리
+  var STAND_SPOT = { x: 0.428, y: 0.428 };           // 어좌 앞(계단 아래) 섬 자리
   var DAIS_LIMIT = 0.38;                             // 단상 앞 경계(plan)
   var PROPS = [];                                    // 밟고 지나가지 못할 소품(배경에 포함)
   var ZONES = {
