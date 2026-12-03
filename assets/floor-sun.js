@@ -311,7 +311,7 @@
       g.addColorStop(0.62, 'rgba(' + lc.join(',') + ',' + (0.28 + i * 0.012).toFixed(3) + ')');
       g.addColorStop(0.88, 'rgba(' + lc.join(',') + ',0.08)');
       g.addColorStop(1, 'rgba(' + lc.join(',') + ',0.01)');
-      ctx.filter = 'blur(14px)';
+      ctx.filter = 'blur(9px)';
       ctx.fillStyle = g;
       beamPath(ctx, q);
       ctx.fill();
@@ -324,7 +324,7 @@
       g2.addColorStop(0.5, 'rgba(' + lc.join(',') + ',0.22)');
       g2.addColorStop(0.85, 'rgba(' + lc.join(',') + ',0.05)');
       g2.addColorStop(1, 'rgba(' + lc.join(',') + ',0)');
-      ctx.filter = 'blur(7px)';
+      ctx.filter = 'blur(4.5px)';
       ctx.fillStyle = g2;
       ctx.beginPath();
       ctx.moveTo(cx0, q[0][1]);
