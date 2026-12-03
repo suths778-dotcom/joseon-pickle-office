@@ -635,24 +635,24 @@ function figDefs(id, rb) {
 /* 웹툰 눈 — 좁은 눈꺼풀 · 강한 홍채 */
 function eyeArt(id, cx, cy) {
   return '<g>' +
-    '<path d="M' + (cx - 4.9) + ' ' + (cy - .6) + ' Q' + (cx - 3.6) + ' ' + (cy - 5.4) + ' ' + (cx + 1.2) + ' ' + (cy - 5.2) +
-      ' Q' + (cx + 4.6) + ' ' + (cy - 4.8) + ' ' + (cx + 5.2) + ' ' + (cy + .6) + ' Q' + (cx + 2.2) + ' ' + (cy + 4.8) + ' ' + (cx - 2.4) + ' ' + (cy + 3.6) +
-      ' Q' + (cx - 4.8) + ' ' + (cy + 2.6) + ' ' + (cx - 4.9) + ' ' + (cy - .6) + ' Z" fill="#fffdf5"/>' +
-    '<ellipse cx="' + (cx + .2) + '" cy="' + (cy - .2) + '" rx="3" ry="3.9" fill="url(#' + id + 'iris)"/>' +
-    '<ellipse cx="' + (cx + .2) + '" cy="' + (cy - .9) + '" rx="1.5" ry="2" fill="#070a0f"/>' +
-    '<circle cx="' + (cx - 1) + '" cy="' + (cy - 2.2) + '" r="1.4" fill="#ffffff"/>' +
-    '<circle cx="' + (cx + 1.6) + '" cy="' + (cy + 1.8) + '" r=".7" fill="#d2ecff" opacity=".95"/>' +
-    '<path d="M' + (cx - 5.4) + ' ' + (cy - 1.4) + ' Q' + (cx - 4.2) + ' ' + (cy - 6.2) + ' ' + (cx + 1.2) + ' ' + (cy - 6) +
-      ' Q' + (cx + 4.8) + ' ' + (cy - 5.6) + ' ' + (cx + 5.8) + ' ' + (cy - 1) + '" fill="none" stroke="' + FIG_INK + '" stroke-width="2" stroke-linecap="round"/>' +
-    '<path d="M' + (cx - 5.6) + ' ' + (cy - 1.2) + ' L' + (cx - 6.8) + ' ' + (cy - 3) + '" fill="none" stroke="' + FIG_INK + '" stroke-width="1.4" stroke-linecap="round"/>' +
+    '<path d="M' + (cx - 4.2) + ' ' + (cy - .4) + ' Q' + (cx - 3.2) + ' ' + (cy - 4.6) + ' ' + (cx + .9) + ' ' + (cy - 4.4) +
+      ' Q' + (cx + 3.9) + ' ' + (cy - 4.1) + ' ' + (cx + 4.4) + ' ' + (cy + .6) + ' Q' + (cx + 1.8) + ' ' + (cy + 4.2) + ' ' + (cx - 2) + ' ' + (cy + 3.2) +
+      ' Q' + (cx - 4.1) + ' ' + (cy + 2.4) + ' ' + (cx - 4.2) + ' ' + (cy - .4) + ' Z" fill="#fffdf5"/>' +
+    '<ellipse cx="' + (cx + .2) + '" cy="' + (cy - .2) + '" rx="2.6" ry="3.4" fill="url(#' + id + 'iris)"/>' +
+    '<ellipse cx="' + (cx + .2) + '" cy="' + (cy - .8) + '" rx="1.3" ry="1.8" fill="#070a0f"/>' +
+    '<circle cx="' + (cx - .8) + '" cy="' + (cy - 1.9) + '" r="1.2" fill="#ffffff"/>' +
+    '<circle cx="' + (cx + 1.3) + '" cy="' + (cy + 1.5) + '" r=".6" fill="#d2ecff" opacity=".95"/>' +
+    '<path d="M' + (cx - 4.6) + ' ' + (cy - 1.2) + ' Q' + (cx - 3.6) + ' ' + (cy - 5.4) + ' ' + (cx + .9) + ' ' + (cy - 5.2) +
+      ' Q' + (cx + 4.1) + ' ' + (cy - 4.8) + ' ' + (cx + 4.9) + ' ' + (cy - 1) + '" fill="none" stroke="' + FIG_INK + '" stroke-width="1.9" stroke-linecap="round"/>' +
+    '<path d="M' + (cx - 4.8) + ' ' + (cy - 1) + ' L' + (cx - 6) + ' ' + (cy - 2.8) + '" fill="none" stroke="' + FIG_INK + '" stroke-width="1.3" stroke-linecap="round"/>' +
   '</g>';
 }
 
 function faceArt(id, o) {
   o = o || {};
   var browArt = o.brow === 'angry'
-    ? '<path d="M37.4 21.2 L45.4 23.4 M62.6 21.2 L54.6 23.4" fill="none" stroke="' + FIG_INK + '" stroke-width="2.7" stroke-linecap="round"/>'
-    : '<path d="M37.6 22.2 Q43 19.2 45.8 21.4 M62.4 22.2 Q57 19.2 54.2 21.4" fill="none" stroke="' + FIG_INK + '" stroke-width="2.5" stroke-linecap="round"/>';
+    ? '<path d="M38.4 20.4 L46.4 23 M61.6 20.4 L53.6 23" fill="none" stroke="' + FIG_INK + '" stroke-width="2.8" stroke-linecap="round"/>'
+    : '<path d="M38.6 21 Q43.4 18.6 46.6 21.4 M61.4 21 Q56.6 18.6 53.4 21.4" fill="none" stroke="' + FIG_INK + '" stroke-width="2.6" stroke-linecap="round"/>';
   var mouth;
   if (o.mouth === 'o') {
     mouth = '<path d="M47 41.4 q3 -1.4 6 0 q-1 4.2 -3 4.2 q-2 0 -3 -4.2 Z" fill="#8a3527" stroke="' + FIG_INK + '" stroke-width="1.2" stroke-linejoin="round"/>';
@@ -668,7 +668,7 @@ function faceArt(id, o) {
       '<path d="M44.4 37.4 q-1 2.4 .4 4" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="1.2"/>'
     : mouth;
   return '' +
-    '<g class="eyes">' + eyeArt(id, 43.4, 31.4) + eyeArt(id, 56.6, 31.4) + '</g>' +
+    '<g class="eyes">' + eyeArt(id, 44.3, 31) + eyeArt(id, 55.7, 31) + '</g>' +
     browArt +
     '<path d="M50 33.6 q-1.2 3.8 .2 5" fill="none" stroke="#bc7850" stroke-width="1.2" stroke-linecap="round"/>' +
     '<path d="M36 37.6 Q39.2 40.4 42.6 39" fill="none" stroke="rgba(150,80,40,.22)" stroke-width="1.4" stroke-linecap="round"/>' +
@@ -681,7 +681,7 @@ function hairArt(id) {
   return '<path d="M50 7 C59.4 7 67 12.4 67 22.6 C67 30.4 64.6 36.6 60 40.4 C57.6 42.2 54.4 43.2 50 43.2 C45.6 43.2 42.4 42.2 40 40.4 C35.4 36.6 33 30.4 33 22.6 C33 12.4 40.6 7 50 7 Z" fill="url(#' + id + 'hair)"/>' +
     '<ellipse cx="34.4" cy="29.4" rx="2.4" ry="3.6" fill="#f4cda8" stroke="#c2946c" stroke-width=".8"/>' +
     '<ellipse cx="65.6" cy="29.4" rx="2.4" ry="3.6" fill="#f4cda8" stroke="#c2946c" stroke-width=".8"/>' +
-    '<path d="M50 9 C58.6 9 65 14.6 65 23 C65 29 63.6 34 61 38 C58.4 42.2 55.4 46 51.4 48.2 C50.9 48.5 50.5 48.6 50 48.6 C49.5 48.6 49.1 48.5 48.6 48.2 C44.6 46 41.6 42.2 39 38 C36.4 34 35 29 35 23 C35 14.6 41.4 9 50 9 Z" fill="url(#' + id + 'skin)" stroke="#b98a62" stroke-width="1.6"/>' +
+    '<path d="M50 8.6 C58.6 8.6 64.6 13.8 64.6 22.2 C64.6 28.4 62.8 34 59.6 38.4 C56.8 42.6 53.8 45.8 50 47.6 C46.2 45.8 43.2 42.6 40.4 38.4 C37.2 34 35.4 28.4 35.4 22.2 C35.4 13.8 41.4 8.6 50 8.6 Z" fill="url(#' + id + 'skin)" stroke="#b98a62" stroke-width="1.6"/>' +
     '<path d="M34.8 22.6 C33.8 12.4 41 5.6 50 5.6 C59 5.6 66.2 12.4 65.2 22.6 C62.6 17.6 59.6 15.2 56 14 C52.8 17.2 50.6 17.4 48.2 15.8 C46 18 43.4 18.2 41.2 15.8 C37.8 17 35.6 19.4 34.8 22.6 Z" fill="url(#' + id + 'hair)" stroke="' + FIG_LINE + '" stroke-width="1.4"/>' +
     '<path d="M35.6 22 Q34.6 27.4 35.6 32.4 Q36.2 34.4 37.8 35.2 Q37.2 27.6 38.8 23.4 Z" fill="url(#' + id + 'hair)"/>' +
     '<path d="M64.4 22 Q65.4 27.4 64.4 32.4 Q63.8 34.4 62.2 35.2 Q62.8 27.6 61.2 23.4 Z" fill="url(#' + id + 'hair)"/>' +
@@ -706,8 +706,8 @@ function ikseonArt(id) {
 /* 사모 */
 function samoArt(id, gold) {
   return '<g class="hat">' +
-    '<path d="M34.4 19.6 L11 12.6 Q9.4 12.2 10.2 14 L33 23.6 Z" fill="#101015" stroke="#000" stroke-width="1"/>' +
-    '<path d="M65.6 19.6 L89 12.6 Q90.6 12.2 89.8 14 L67 23.6 Z" fill="#101015" stroke="#000" stroke-width="1"/>' +
+    '<path d="M33.6 18.4 L14 13.4 Q12.6 13.1 13.4 14.7 L32.4 22.4 Z" fill="#101015" stroke="#000" stroke-width=".9"/>' +
+    '<path d="M66.4 18.4 L86 13.4 Q87.4 13.1 86.6 14.7 L67.6 22.4 Z" fill="#101015" stroke="#000" stroke-width=".9"/>' +
     '<path d="M37 20.6 Q37 2.2 50 2.2 Q63 2.2 63 20.6 Z" fill="url(#' + id + 'hat)" stroke="#05050a" stroke-width="1.6"/>' +
     '<path d="M40.6 8.2 Q50 4 59.4 8.2" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.6"/>' +
     '<rect x="33" y="16.2" width="34" height="7" rx="3.4" fill="#09090d" stroke="#000" stroke-width=".9"/>' +
@@ -770,8 +770,8 @@ function sdPropArt(kind) {
 /* ============ 현수 전하 ============ */
 var KING_ROBE = ['#f4623f', '#c22f1c', '#6d0f07'];
 var BODY_V = 'M50 47.2 C41.6 47.2 32.8 48 27.6 51.8 C24.4 54.2 24.8 58.6 26.2 63.4 C27.8 69 30.2 74.4 33.4 79 C32.2 84.6 31.2 90 30.4 95 Q29.6 100.8 35.4 100.8 L64.6 100.8 Q70.4 100.8 69.6 95 C68.8 90 67.8 84.6 66.6 79 C69.8 74.4 72.2 69 73.8 63.4 C75.2 58.6 75.6 54.2 72.4 51.8 C67.2 48 58.4 47.2 50 47.2 Z';
-var SLEEVE_L = 'M28 51.6 C22.2 54 20.2 60.4 20.4 67.6 C20.6 75.6 21.4 83.4 22.6 88.4 Q23.4 92.4 27 91 Q30.4 89.6 30.6 85 L31.4 55 Z';
-var SLEEVE_R = 'M72 51.6 C77.8 54 79.8 60.4 79.6 67.6 C79.4 75.6 78.6 83.4 77.4 88.4 Q76.6 92.4 73 91 Q69.6 89.6 69.4 85 L68.6 55 Z';
+var SLEEVE_L = 'M27.4 51.4 C21.6 53.6 19.4 60 19.6 67.4 C19.8 75.6 20.6 83.6 21.8 88.8 Q22.6 92.8 26.2 91.4 Q29.6 90 29.8 85.4 L30.4 54 Z';
+var SLEEVE_R = 'M72.6 51.4 C78.4 53.6 80.6 60 80.4 67.4 C80.2 75.6 79.4 83.6 78.2 88.8 Q77.4 92.8 73.8 91.4 Q70.4 90 70.2 85.4 L69.6 54 Z';
 
 function neckArt() {
   return '<path d="M44 41.4 h12 v9.4 a6 6 0 0 1 -12 0 Z" fill="#eebc95" stroke="#b8845c" stroke-width="1.1"/>' +
@@ -823,12 +823,12 @@ function kingStanding() {
       '<g class="arm-rest">' +
         '<path d="' + SLEEVE_L + '" fill="url(#' + id + 'sleeve)" stroke="' + FIG_LINE + '" stroke-width="2.5"/>' +
         '<path d="' + SLEEVE_R + '" fill="url(#' + id + 'sleeve)" stroke="' + FIG_LINE + '" stroke-width="2.5"/>' +
-        '<path d="M25 59 Q23.4 74 24.6 88" fill="none" stroke="rgba(255,205,160,.3)" stroke-width="2" stroke-linecap="round"/>' +
-        '<path d="M75 59 Q76.6 74 75.4 88" fill="none" stroke="rgba(46,6,2,.45)" stroke-width="2" stroke-linecap="round"/>' +
-        '<path d="M22 85.6 Q25 90.6 30 88.6" fill="none" stroke="rgba(46,6,2,.35)" stroke-width="1.6"/>' +
-        '<path d="M78 85.6 Q75 90.6 70 88.6" fill="none" stroke="rgba(46,6,2,.45)" stroke-width="1.6"/>' +
-        '<ellipse cx="26.6" cy="89.6" rx="4.4" ry="4" fill="url(#' + id + 'skin)" stroke="#a8714a" stroke-width="1.2"/>' +
-        '<ellipse cx="73.4" cy="89.6" rx="4.4" ry="4" fill="url(#' + id + 'skin)" stroke="#a8714a" stroke-width="1.2"/>' +
+        '<path d="M24.4 59 Q22.6 74 23.8 88" fill="none" stroke="rgba(255,205,160,.3)" stroke-width="2" stroke-linecap="round"/>' +
+        '<path d="M75.6 59 Q77.4 74 76.2 88" fill="none" stroke="rgba(46,6,2,.45)" stroke-width="2" stroke-linecap="round"/>' +
+        '<path d="M21.4 86 Q24.4 91 29 89" fill="none" stroke="rgba(46,6,2,.35)" stroke-width="1.6"/>' +
+        '<path d="M78.6 86 Q75.6 91 71 89" fill="none" stroke="rgba(46,6,2,.45)" stroke-width="1.6"/>' +
+        '<ellipse cx="25.6" cy="90" rx="3.8" ry="3.5" fill="url(#' + id + 'skin)" stroke="#a8714a" stroke-width="1.1"/>' +
+        '<ellipse cx="74.4" cy="90" rx="3.8" ry="3.5" fill="url(#' + id + 'skin)" stroke="#a8714a" stroke-width="1.1"/>' +
       '</g>' +
       '<g class="arm-point">' +
         '<path d="M66.2 61 Q79 57 86 47.4" fill="none" stroke="' + FIG_LINE + '" stroke-width="15" stroke-linecap="round"/>' +
@@ -959,12 +959,12 @@ function sdFigure(p) {
       '<g class="arm-rest">' +
         '<path d="' + SLEEVE_L + '" fill="url(#' + id + 'sleeve)" stroke="' + FIG_LINE + '" stroke-width="2.5"/>' +
         '<path d="' + SLEEVE_R + '" fill="url(#' + id + 'sleeve)" stroke="' + FIG_LINE + '" stroke-width="2.5"/>' +
-        '<path d="M25 59 Q23.4 74 24.6 88" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="2" stroke-linecap="round"/>' +
-        '<path d="M75 59 Q76.6 74 75.4 88" fill="none" stroke="rgba(0,0,0,.34)" stroke-width="2" stroke-linecap="round"/>' +
-        '<path d="M22 85.6 Q25 90.6 30 88.6" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="1.6"/>' +
-        '<path d="M78 85.6 Q75 90.6 70 88.6" fill="none" stroke="rgba(0,0,0,.4)" stroke-width="1.6"/>' +
-        '<ellipse cx="26.6" cy="89.6" rx="4.4" ry="4" fill="url(#' + id + 'skin)" stroke="#a8714a" stroke-width="1.2"/>' +
-        '<ellipse cx="73.4" cy="89.6" rx="4.4" ry="4" fill="url(#' + id + 'skin)" stroke="#a8714a" stroke-width="1.2"/>' +
+        '<path d="M24.4 59 Q22.6 74 23.8 88" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="2" stroke-linecap="round"/>' +
+        '<path d="M75.6 59 Q77.4 74 76.2 88" fill="none" stroke="rgba(0,0,0,.34)" stroke-width="2" stroke-linecap="round"/>' +
+        '<path d="M21.4 86 Q24.4 91 29 89" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="1.6"/>' +
+        '<path d="M78.6 86 Q75.6 91 71 89" fill="none" stroke="rgba(0,0,0,.4)" stroke-width="1.6"/>' +
+        '<ellipse cx="25.6" cy="90" rx="3.8" ry="3.5" fill="url(#' + id + 'skin)" stroke="#a8714a" stroke-width="1.1"/>' +
+        '<ellipse cx="74.4" cy="90" rx="3.8" ry="3.5" fill="url(#' + id + 'skin)" stroke="#a8714a" stroke-width="1.1"/>' +
         sdPropArt(look.prop) +
       '</g>' +
       neckArt() +
