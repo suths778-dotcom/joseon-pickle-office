@@ -1331,10 +1331,10 @@ var Stage = (function () {
         var sx = (a.x - o.x) * ff.sc;
         var sy = (a.y - o.y) * ff.sc;
         /* 인물 크기에 맞춘 간격 — 화면이 좁아도 앞뒤로 갈라서게 */
-        var sepX = Math.max(72, (a.h || 120) * 0.5);
-        var sepY = Math.max(30, (a.h || 120) * 0.26);
+        var sepX = Math.max(78, (a.h || 120) * 0.5);
+        var sepY = Math.max(34, (a.h || 120) * 0.28);
         if (Math.abs(sy) > sepY * 1.7 || Math.abs(sx) > sepX * 1.7) continue;
-        var kk = a.walking ? 0.35 : 1.0;
+        var kk = a.walking ? 0.85 : 1.0;
         if (Math.abs(sx) < sepX) {
           var push = ((sepX - Math.abs(sx)) / ff.sc) * kk * dt * 1.6;
           a.x += (sx >= 0 ? 1 : -1) * push;
