@@ -587,7 +587,7 @@ async function callAI(history, seatId, opts) {
    - webtoon : 트렌디 웹툰풍 (검붉은 금장 · 광택)
    각 테마 폴더에 room.jpg 와 캐릭터 5종(투명 PNG·높이 440px)을 둔다. */
 var THEME_KEY = 'josen.theme.v1';
-var SPRITE_VER = '20261204king2';
+var SPRITE_VER = '20261204king3';
 /* geom 은 그림 좌표(1200×675)로 적는다.
    floor    = 발이 디뎌도 되는 마루 영역(계단 턱·단상 아래 넓은 마루만)
    yFar/yNear = 마루의 먼 끝·가까운 끝(원근 크기 기준)
@@ -1047,11 +1047,26 @@ var Stage = (function () {
   }
 
   function goTo(a, x, y) {
-    var p = clampFloor(x, y);
+    var p = separate(a, x, y);
     a.tx = p.x;
     a.ty = p.y;
     a.walking = true;
     a.toWindow = false;
+  }
+
+  /* 다른 정승이 서 있는 바로 그 자리로는 가지 않는다 — 두 사람이 겹쳐 서면 이름표까지 겹친다 */
+  function separate(a, x, y) {
+    for (var id in actors) {
+      if (id === a.id) continue;
+      var o = actors[id];
+      if (!o || o.seated) continue;
+      var dx = x - o.x, dy = y - o.y;
+      if (Math.abs(dx) < 56 && Math.abs(dy) < 36) {
+        x += (dx >= 0 ? 1 : -1) * 60;
+        y += (dy >= 0 ? 1 : -1) * 22;
+      }
+    }
+    return clampFloor(x, y);
   }
 
   /* 세 정승은 저마다의 자리(레인)를 오가며 걷는다 — 어좌 앞에 나란히 서되 서로 겹치지 않게 */
@@ -1120,7 +1135,14 @@ var Stage = (function () {
     if (Math.random() < 0.34) {
       var wsp = windowSpot();
       var farW = wsp ? Math.abs(wsp.x - a.x) + Math.abs(wsp.y - a.y) * 0.8 : 0;
-      if (wsp && farW > 140) {
+      var busy = false;
+      if (wsp) for (var wid in actors) {
+        if (wid === a.id) continue;
+        var wb = actors[wid];
+        if (!wb || wb.seated) continue;
+        if (Math.abs(wb.x - wsp.x) + Math.abs(wb.y - wsp.y) * 0.8 < 130) busy = true;
+      }
+      if (wsp && farW > 140 && !busy) {
         goTo(a, wsp.x, wsp.y);
         a.toWindow = true;
         return startedWalk(a);
