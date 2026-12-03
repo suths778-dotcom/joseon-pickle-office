@@ -38,13 +38,13 @@
     anime: {
       pitch: 150,
       hue: [25, 30], sat: [34, 46], lum: [22, 27],
-      seam: 'rgba(44,22,7,0.32)',
+      seam: 'rgba(40,19,6,0.40)',
       grainDark: 'rgba(40,20,6,0.09)',
       grainLite: 'rgba(255,214,156,0.075)',
       topShade: 'rgba(30,13,3,0.58)',
       daisShade: 'rgba(24,10,2,0.26)',
       light: [255, 198, 116],
-      lightMax: 0.24,
+      lightMax: 0.30,
       wash: 0.42
     },
     webtoon: {
@@ -56,7 +56,7 @@
       topShade: 'rgba(6,2,0,0.66)',
       daisShade: 'rgba(5,2,0,0.30)',
       light: [255, 176, 92],
-      lightMax: 0.30,
+      lightMax: 0.34,
       wash: 0.30
     }
   };
@@ -155,7 +155,7 @@
       var sq = cfg.sat[0] + (cfg.sat[1] - cfg.sat[0]) * rand(idx, 2);
       var l = cfg.lum[0] + (cfg.lum[1] - cfg.lum[0]) * rand(idx, 3);
       /* 널 하나 걸러 아주 살짝 밝고 어둡게 — 널빤지가 이어 붙은 결 */
-      l += ((idx % 2) ? -0.55 : 0.55);
+      l += ((idx % 2) ? -1.15 : 1.15);
 
       ctx.beginPath();
       ctx.moveTo(xb, ART_H);
@@ -199,7 +199,7 @@
       ctx.moveTo(xb, ART_H);
       ctx.lineTo(t1x, topY);
       ctx.strokeStyle = cfg.seam;
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.5;
       ctx.stroke();
     }
 
@@ -307,8 +307,8 @@
       /* 빛기둥 몸통 — 창호에서 마루로 내려앉는 대각선 */
       var g = ctx.createLinearGradient(q[0][0], q[0][1], q[2][0], q[2][1]);
       g.addColorStop(0, 'rgba(' + lc.join(',') + ',0.02)');
-      g.addColorStop(0.22, 'rgba(' + lc.join(',') + ',' + (0.11 + i * 0.007).toFixed(3) + ')');
-      g.addColorStop(0.62, 'rgba(' + lc.join(',') + ',' + (0.19 + i * 0.009).toFixed(3) + ')');
+      g.addColorStop(0.22, 'rgba(' + lc.join(',') + ',' + (0.13 + i * 0.008).toFixed(3) + ')');
+      g.addColorStop(0.62, 'rgba(' + lc.join(',') + ',' + (0.22 + i * 0.010).toFixed(3) + ')');
       g.addColorStop(0.88, 'rgba(' + lc.join(',') + ',0.08)');
       g.addColorStop(1, 'rgba(' + lc.join(',') + ',0.01)');
       ctx.filter = 'blur(14px)';
