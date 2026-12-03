@@ -971,8 +971,8 @@ var Stage = (function () {
     if (!poly || poly.length < 3) return { x: STAND_SPOT.x, y: STAND_SPOT.y };
     var b = polyBBox(poly);
     var lane = (id && LANE[id] != null) ? LANE[id] : 0.5;
-    lane += roomShift(room) + (Math.random() - 0.5) * 0.16;
-    var half = 0.19;
+    lane += roomShift(room) + (Math.random() - 0.5) * 0.10;
+    var half = 0.13;
     var lo = clamp(lane - half, 0, 1), hi = clamp(lane + half, 0, 1);
     if (hi - lo < 0.06) { lo = clamp(lane - 0.06, 0, 1); hi = clamp(lane + 0.06, 0, 1); }
     var x0 = b.x0 + (b.x1 - b.x0) * lo;
@@ -1008,7 +1008,7 @@ var Stage = (function () {
 
   /* 가까이 있는 동료 — 마주 보고 한마디 주고받을 상대 */
   function nearMate(a) {
-    var best = null, bd = 170;
+    var best = null, bd = 120;
     for (var id in actors) {
       if (id === a.id || id === 'master') continue;
       var o = actors[id];
@@ -1277,11 +1277,11 @@ var Stage = (function () {
         } else if (r < 0.58) {
           startJump(a);
           a.next = t + 1500 + Math.random() * 1600;
-        } else if (r < 0.68) {
+        } else if (r < 0.64) {
           var mate = nearMate(a);
-          if (mate) { chatPair(a, mate); a.next = t + 3400 + Math.random() * 2400; }
+          if (mate) { chatPair(a, mate); a.next = t + 3600 + Math.random() * 2600; }
           else { a.face = Math.random() < 0.5 ? -1 : 1; a.next = t + 1400 + Math.random() * 1600; }
-        } else if (r < 0.8) {
+        } else if (r < 0.82) {
           a.face = Math.random() < 0.5 ? -1 : 1;
           a.next = t + 1600 + Math.random() * 2200;
         } else {
