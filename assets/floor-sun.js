@@ -65,18 +65,19 @@
      — 창호 아래쪽에서 시작해 같은 기울기(shift)로 마루에 내려앉는다 */
   var BEAMS = {
     anime: [
-      { x0: 1128, x1: 1206, y0: 150, shift: -336 },
-      { x0: 1236, x1: 1322, y0: 132, shift: -336 },
-      { x0: 1350, x1: 1444, y0: 120, shift: -336 },
-      { x0: 1472, x1: 1572, y0: 110, shift: -336 }
+      { x0: 1126, x1: 1204, y0: 150, shift: -470 },
+      { x0: 1234, x1: 1320, y0: 132, shift: -470 },
+      { x0: 1348, x1: 1442, y0: 118, shift: -470 },
+      { x0: 1470, x1: 1570, y0: 106, shift: -470 },
+      { x0: 1584, x1: 1600, y0: 150, shift: -470 }
     ],
     webtoon: [
-      { x0: 802, x1: 878, y0: 262, shift: -300 },
-      { x0: 940, x1: 1022, y0: 256, shift: -300 },
-      { x0: 1066, x1: 1154, y0: 250, shift: -300 },
-      { x0: 1198, x1: 1292, y0: 246, shift: -300 },
-      { x0: 1330, x1: 1430, y0: 242, shift: -300 },
-      { x0: 1464, x1: 1600, y0: 240, shift: -300 }
+      { x0: 800, x1: 876, y0: 262, shift: -430 },
+      { x0: 938, x1: 1020, y0: 256, shift: -430 },
+      { x0: 1064, x1: 1152, y0: 250, shift: -430 },
+      { x0: 1196, x1: 1290, y0: 246, shift: -430 },
+      { x0: 1328, x1: 1428, y0: 242, shift: -430 },
+      { x0: 1462, x1: 1600, y0: 240, shift: -430 }
     ]
   };
   /* 빛줄기 사각형(그림 좌표): 위(창호) → 아래(마루) */
@@ -295,7 +296,7 @@
 
     /* 창호지 전체가 환하게 번지는 빛 */
     var wg = ctx.createRadialGradient(1420, 250, 40, 1420, 250, 560);
-    wg.addColorStop(0, 'rgba(' + lc.join(',') + ',0.14)');
+    wg.addColorStop(0, 'rgba(' + lc.join(',') + ',0.16)');
     wg.addColorStop(0.5, 'rgba(' + lc.join(',') + ',0.045)');
     wg.addColorStop(1, 'rgba(' + lc.join(',') + ',0)');
     ctx.fillStyle = wg;
@@ -307,8 +308,8 @@
       /* 빛기둥 몸통 — 창호에서 마루로 내려앉는 대각선 */
       var g = ctx.createLinearGradient(q[0][0], q[0][1], q[2][0], q[2][1]);
       g.addColorStop(0, 'rgba(' + lc.join(',') + ',0.02)');
-      g.addColorStop(0.24, 'rgba(' + lc.join(',') + ',' + (0.10 + i * 0.006).toFixed(3) + ')');
-      g.addColorStop(0.64, 'rgba(' + lc.join(',') + ',' + (0.18 + i * 0.008).toFixed(3) + ')');
+      g.addColorStop(0.24, 'rgba(' + lc.join(',') + ',' + (0.12 + i * 0.007).toFixed(3) + ')');
+      g.addColorStop(0.64, 'rgba(' + lc.join(',') + ',' + (0.21 + i * 0.009).toFixed(3) + ')');
       g.addColorStop(1, 'rgba(' + lc.join(',') + ',0.05)');
       ctx.filter = 'blur(11px)';
       ctx.fillStyle = g;
@@ -320,7 +321,7 @@
       var bx0 = q[3][0] * 0.66 + q[2][0] * 0.34, bx1 = q[3][0] * 0.34 + q[2][0] * 0.66;
       var g2 = ctx.createLinearGradient(0, q[0][1], 0, ART_H);
       g2.addColorStop(0, 'rgba(' + lc.join(',') + ',0.02)');
-      g2.addColorStop(0.52, 'rgba(' + lc.join(',') + ',0.17)');
+      g2.addColorStop(0.52, 'rgba(' + lc.join(',') + ',0.20)');
       g2.addColorStop(1, 'rgba(' + lc.join(',') + ',0.07)');
       ctx.filter = 'blur(5px)';
       ctx.fillStyle = g2;
@@ -336,7 +337,7 @@
       var mx = (q[3][0] + q[2][0]) / 2;
       ctx.filter = 'blur(34px)';
       var mg = ctx.createRadialGradient(mx, ART_H - 24, 8, mx, ART_H - 24, 250);
-      mg.addColorStop(0, 'rgba(' + lc.join(',') + ',0.26)');
+      mg.addColorStop(0, 'rgba(' + lc.join(',') + ',0.28)');
       mg.addColorStop(1, 'rgba(' + lc.join(',') + ',0)');
       ctx.fillStyle = mg;
       ctx.fillRect(mx - 300, ART_H - 330, 600, 330);
