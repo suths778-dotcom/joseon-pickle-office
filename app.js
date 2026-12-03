@@ -873,12 +873,12 @@ function sdFigure(p) {
   var goreum = '<path d="M41.4 86.6 q-3.2 6 -4.4 12.2" fill="none" stroke="' + goreumCol + '" stroke-width="2.5" stroke-linecap="round"/>' +
     '<path d="M44.6 86.6 q1.4 6.2 -0.8 12.2" fill="none" stroke="' + goreumCol + '" stroke-width="2.5" stroke-linecap="round"/>' +
     '<circle cx="43" cy="86" r="2.5" fill="' + goreumCol + '" stroke="' + (look.patch ? '#8d1f17' : '#dcc7a2') + '" stroke-width=".7"/>';
-  /* 흉배 — 관복 가슴에 정승의 표식(ㄱ·좌·우)을 금테로 새긴다 */
+  /* 흉배 — 관복 가슴에 정승의 표식(ㄱ·좌·우)을 금테로 새긴다 (목판깃·소매에 가리지 않는 자리) */
   var patch = look.patch
     ? '<g class="badge">' +
-        '<rect x="50.6" y="67.2" width="20.4" height="17.4" rx="2.6" fill="#17293c" stroke="#c9a227" stroke-width="1.4"/>' +
-        '<rect x="52.3" y="68.9" width="17" height="14" rx="1.6" fill="none" stroke="rgba(242,201,76,.42)" stroke-width=".7"/>' +
-        '<text x="60.8" y="76.4" text-anchor="middle" dominant-baseline="middle" font-family="\'Noto Serif KR\',serif" font-size="10.2" font-weight="700" fill="#f4d577">' + esc(look.patch) + '</text>' +
+        '<rect x="46.6" y="78.4" width="18.4" height="13.2" rx="2.2" fill="#17293c" stroke="#c9a227" stroke-width="1.3"/>' +
+        '<rect x="48.1" y="79.8" width="15.4" height="10.4" rx="1.4" fill="none" stroke="rgba(242,201,76,.42)" stroke-width=".65"/>' +
+        '<text x="55.8" y="85.6" text-anchor="middle" dominant-baseline="middle" font-family="\'Noto Serif KR\',serif" font-size="9.6" font-weight="700" fill="#f4d577">' + esc(look.patch) + '</text>' +
       '</g>'
     : '';
   var hem = '<path d="M21.6 100.4 Q 50 105.4 78.4 100.4 L 79 105.2 Q 50 110.4 21 105.2 Z" fill="' + dark + '"/>' +
