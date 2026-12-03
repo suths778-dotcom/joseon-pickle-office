@@ -51,15 +51,15 @@
         [560, 132, 88, 51], [700, 138, 92, 53], [840, 140, 94, 55], [980, 142, 96, 56],
         [1120, 148, 100, 58], [1260, 154, 104, 60], [1400, 162, 110, 64], [1600, 172, 118, 68]
       ],
-      plankVar: 0.10,
-      seam: 'rgba(96,56,26,0.38)',
-      grainDark: 'rgba(104,62,30,0.15)',
-      grainLite: 'rgba(255,216,158,0.095)',
-      light: [255, 186, 112],
-      lightMax: 0.27,
-      lift: 0.115,
-      liftC: [255, 172, 94],
-      gloss: 0.055,
+      plankVar: 0.12,
+      seam: 'rgba(96,56,26,0.40)',
+      grainDark: 'rgba(104,62,30,0.16)',
+      grainLite: 'rgba(255,216,158,0.100)',
+      light: [255, 182, 106],
+      lightMax: 0.25,
+      lift: 0.105,
+      liftC: [255, 166, 88],
+      gloss: 0.042,
       beamK: 1.0,
       bandH: 58,
       reflect: [
@@ -303,9 +303,9 @@
       ctx.lineTo(t1x, topY);
       ctx.closePath();
       var pg = ctx.createLinearGradient(0, topY, 0, ART_H);
-      pg.addColorStop(0, tint(base, k * 0.88));
+      pg.addColorStop(0, tint(base, k * 0.90));
       pg.addColorStop(0.42, tint(base, k * 0.98));
-      pg.addColorStop(1, tint(base, k * 1.10));
+      pg.addColorStop(1, tint(base, k * 1.06));
       ctx.fillStyle = pg;
       ctx.fill();
 
@@ -394,7 +394,7 @@
       ctx.lineTo(pb[2][0] + 60, 640);
       ctx.lineTo(pb[3][0] - 60, 640);
       ctx.closePath();
-      ctx.fillStyle = rgba(lc, (0.10 + 0.03 * rand(pi, 3)) * cfg.beamK);
+      ctx.fillStyle = rgba(lc, (0.065 + 0.02 * rand(pi, 3)) * cfg.beamK);
       ctx.fill();
     }
     /* 창호 반사 — 오른쪽 마루에 길게 비친 창살 */
