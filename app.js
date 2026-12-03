@@ -1331,7 +1331,7 @@ var Stage = (function () {
         var sx = (a.x - o.x) * ff.sc;
         var sy = (a.y - o.y) * ff.sc;
         /* 인물 크기에 맞춘 간격 — 화면이 좁아도 앞뒤로 갈라서게 */
-        var sepX = Math.max(58, (a.h || 120) * 0.46);
+        var sepX = Math.max(72, (a.h || 120) * 0.5);
         var sepY = Math.max(30, (a.h || 120) * 0.26);
         if (Math.abs(sy) > sepY * 1.7 || Math.abs(sx) > sepX * 1.7) continue;
         var kk = a.walking ? 0.35 : 1.0;
@@ -1450,7 +1450,7 @@ var Stage = (function () {
       a._cx = hp.x;
       /* 이름표는 익선관 바로 위에 붙인다 — 화면 크기와 무관하게 그림 기준 13 눈금 위 */
       var fseat = fit();
-      el.style.setProperty('--seat-gap', Math.max(8, Math.round(13 * fseat.sc)) + 'px');
+      el.style.setProperty('--seat-gap', Math.max(9, Math.round(16 * fseat.sc)) + 'px');
       if (a._h !== 'seat') {
         el.style.width = ww + 'px';
         el.style.height = hh + 'px';
