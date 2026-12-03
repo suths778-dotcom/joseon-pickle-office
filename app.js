@@ -605,10 +605,10 @@ var THEMES = {
   webtoon: {
     id: 'webtoon', label: '트렌디 웹툰', short: '웹툰', dir: 'assets/themes/webtoon/',
     geom: {
-      floor: [[280, 510], [620, 600], [930, 600], [1170, 550], [1170, 656], [280, 656]],
-      yFar: 510, yNear: 656,
+      floor: [[300, 568], [500, 600], [700, 610], [930, 600], [1170, 548], [1170, 656], [300, 656]],
+      yFar: 548, yNear: 656,
       seatHead: { x: 318, y: 116 },
-      kingStand: { x: 648, y: 624 }
+      kingStand: { x: 660, y: 618 }
     }
   }
 };
@@ -645,7 +645,7 @@ var Stage = (function () {
      배경(room.jpg 1600×900)과 같은 16:9 를 그림 좌표 1200×675 로 쓴다.
      발은 마루 폴리곤(테마별 floor) 위에만 디디고, y 가 클수록 앞(가깝다). */
   var ART_W = 1200, ART_H = 675;   // 배경 이미지와 같은 16:9 (object-fit:cover 와 좌표 일치)
-  var CHAR_H = 178;                                  // 캐릭터 키(그림 단위)
+  var CHAR_H = 190;                                  // 캐릭터 키(그림 단위)
   var FLOOR = { poly: [], yFar: 0, yNear: 1 };       // 테마별 마루(그림 좌표)
   var SEAT_HEAD = { x: 283, y: 152 };                // 어좌에 앉은 전하의 관(그림 좌표)
   var STAND_SPOT = { x: 630, y: 604 };               // 어좌에서 내려와 마루에 서는 자리
@@ -1308,7 +1308,7 @@ var Stage = (function () {
       a.shadow.style.opacity = '0';
     } else {
       var depth = depthOf(a.y);                 // 0 = 뒤(어좌) · 1 = 앞
-      var s = 0.80 + 0.30 * depth;
+      var s = 0.72 + 0.55 * depth;
       var base = baseHeight();
       var hh = Math.max(26, base * s);
       var ww = hh * 0.76;
