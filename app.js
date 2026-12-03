@@ -2015,26 +2015,31 @@ const App = (function () {
 
   async function synthesize(id, query) {
     const seat = hasKey('gemini') ? 'gemini' : 'claude';
-    const g = meetDraft.opinions.gemini && meetDraft.opinions.gemini.state === 'done' ? meetDraft.opinions.gemini.text : '';
-    const c = meetDraft.opinions.claude && meetDraft.opinions.claude.state === 'done' ? meetDraft.opinions.claude.text : '';
-    const body =
-      '[전하의 안건]\n' + query + '\n\n' +
-      '[우의정 제미나이 의견]\n' + (g || '(없음 — 열쇠 미보유)') + '\n\n' +
-      '[좌의정 클로드 의견]\n' + (c || '(없음 — 열쇠 미보유)') + '\n\n' +
-      '[영의정 소신] 전하 곁에서 실제 실행·보고를 맡습니다.';
-    meetDraft.final = { state: 'typing', by: seat, summary: '', action: '' };
-    Store.setMeeting(id, { final: meetDraft.final });
-    renderMeeting();
     try {
+      const g = meetDraft.opinions.gemini && meetDraft.opinions.gemini.state === 'done' ? meetDraft.opinions.gemini.text : '';
+      const c = meetDraft.opinions.claude && meetDraft.opinions.claude.state === 'done' ? meetDraft.opinions.claude.text : '';
+      const body =
+        '[전하의 안건]\n' + query + '\n\n' +
+        '[우의정 제미나이 의견]\n' + (g || '(없음 — 열쇠 미보유)') + '\n\n' +
+        '[좌의정 클로드 의견]\n' + (c || '(없음 — 열쇠 미보유)') + '\n\n' +
+        '[영의정 소신] 전하 곁에서 실제 실행·보고를 맡습니다.';
+      meetDraft.final = { state: 'typing', by: seat, summary: '', action: '' };
+      Store.setMeeting(id, { final: meetDraft.final });
+      renderMeeting();
       const text = await callAI([{ role: 'user', content: body }], seat, { sys: MEET_FINAL_SYS, maxTokens: 700 });
       const parts = splitFinal(text);
       meetDraft.final = { state: 'done', by: seat, summary: parts.summary, action: parts.action, text: text };
       Stage.sayTo(seat, '통합 의견 올렸사옵니다', 3600);
     } catch (err) {
-      meetDraft.final = { state: 'error', by: seat, summary: '', action: '', text: (err && err.message) ? err.message : '응답을 받지 못했습니다' };
+      meetDraft.final = {
+        state: 'error', by: seat, summary: '', action: '',
+        text: (err && err.message) ? err.message : '통합 의견을 정리하지 못했습니다'
+      };
     }
+    /* 어떤 경우에도 회의를 끝맺어 카드가 ‘정리 중’에 갇히지 않게 한다 */
+    if (!meetDraft.final) meetDraft.final = { state: 'error', by: seat, summary: '', action: '', text: '통합 의견을 정리하지 못했습니다' };
     Store.setMeeting(id, { final: meetDraft.final, status: 'done' });
-    renderMeeting();
+    try { renderMeeting(); } catch (e) { console.error(e); }
   }
 
   async function runMeeting(query) {
