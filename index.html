@@ -178,16 +178,19 @@
   @keyframes fig-breathe{0%,100%{transform:scaleX(var(--face,1)) translateY(0) scaleY(1)}50%{transform:scaleX(var(--face,1)) translateY(-2.5px) scaleY(1.022)}}
   @keyframes fig-work{0%,100%{transform:scaleX(var(--face,1)) translateY(0) rotate(0)}45%{transform:scaleX(var(--face,1)) translateY(-2px) rotate(-.6deg)}}
   @keyframes fig-talk{0%,100%{transform:scaleX(var(--face,1)) translateY(0) rotate(0)}28%{transform:scaleX(var(--face,1)) translateY(-1.6px) rotate(-.7deg)}62%{transform:scaleX(var(--face,1)) translateY(0) rotate(.5deg)}}
-  @keyframes fig-walk{0%,100%{transform:scaleX(var(--face,1)) translateY(0) rotate(-1.4deg)}25%{transform:scaleX(var(--face,1)) translateY(-3px) rotate(.6deg)}50%{transform:scaleX(var(--face,1)) translateY(0) rotate(1.4deg)}75%{transform:scaleX(var(--face,1)) translateY(-3px) rotate(-.6deg)}}
+  /* 걷기 — 좌우로 기우뚱이지 않고, 보폭에 맞춘 아주 작은 상하 리듬만 */
+  @keyframes fig-walk{0%,100%{transform:scaleX(var(--face,1)) translateY(0)}25%{transform:scaleX(var(--face,1)) translateY(-1.6px)}50%{transform:scaleX(var(--face,1)) translateY(0)}75%{transform:scaleX(var(--face,1)) translateY(-1.6px)}}
   /* 어명을 받은 그 한 사람만 — 어좌 쪽을 향해 허리를 깊이 숙이는 절 */
   .actor.bowing .fig{animation:fig-bow 2.7s cubic-bezier(.35,0,.3,1) both !important;transform-origin:50% 100%}
   /* 허리를 숙이는 절 — 옆으로 눕지 않고, 몸을 낮추고 살짝 앞으로만 */
   @keyframes fig-bow{
     0%{transform:scaleX(var(--face,1)) translateY(0) rotate(0deg) scaleY(1)}
-    16%,74%{transform:scaleX(calc(var(--face,1) * 1.03)) translateY(6px) rotate(-1.5deg) scaleY(.93)}
-    42%{transform:scaleX(calc(var(--face,1) * 1.03)) translateY(7px) rotate(-2deg) scaleY(.92)}
+    16%,74%{transform:scaleX(calc(var(--face,1) * 1.04)) translateY(8px) rotate(-1deg) scaleY(.88)}
+    42%{transform:scaleX(calc(var(--face,1) * 1.05)) translateY(11px) rotate(-1.5deg) scaleY(.84)}
     100%{transform:scaleX(var(--face,1)) translateY(0) rotate(0deg) scaleY(1)}
   }
+  /* 절 전용 스프라이트(-bow.png)가 있으면 그림 자체가 숙이므로 CSS 변형은 끈다 */
+  .actor.bow-sprite.bowing .fig{animation:none !important}
   @keyframes fig-land{0%{transform:scaleX(var(--face,1)) scale(1.06,.92)}60%{transform:scaleX(var(--face,1)) scale(.98,1.03)}100%{transform:scaleX(var(--face,1)) scale(1,1)}}
   @keyframes fig-point{0%,100%{transform:scaleX(var(--face,1)) rotate(0) scale(1)}35%{transform:scaleX(var(--face,1)) rotate(-2.4deg) scale(1.035)}}
   .actor.pointing .fig{filter:drop-shadow(0 3px 3px rgba(40,20,4,.42)) drop-shadow(0 0 7px rgba(255,214,120,.55))}
@@ -762,7 +765,7 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="assets/floor-sun.js?v=20261204sun11"></script>
-<script src="app.js?v=20261204sun11"></script>
+<script src="assets/floor-sun.js?v=20261204king1"></script>
+<script src="app.js?v=20261204king1"></script>
 </body>
 </html>

@@ -587,7 +587,7 @@ async function callAI(history, seatId, opts) {
    - webtoon : 트렌디 웹툰풍 (검붉은 금장 · 광택)
    각 테마 폴더에 room.jpg 와 캐릭터 5종(투명 PNG·높이 440px)을 둔다. */
 var THEME_KEY = 'josen.theme.v1';
-var SPRITE_VER = '20261204walk2';
+var SPRITE_VER = '20261204king1';
 /* geom 은 그림 좌표(1200×675)로 적는다.
    floor    = 발이 디뎌도 되는 마루 영역(계단 턱·단상 아래 넓은 마루만)
    yFar/yNear = 마루의 먼 끝·가까운 끝(원근 크기 기준)
@@ -633,10 +633,21 @@ function spriteSrc(id) {
   var key = (id === 'master') ? 'king-stand' : id;
   return themeCfg().dir + key + '.png?v=' + SPRITE_VER;
 }
-/* 걷기·집무 프레임 — b: 기본 대기, w1~w4: 3/4 측면 걷기 네 박자, read: 두루마리 읽기 */
-var ACTOR_FRAMES = ['b', 'w1', 'w2', 'w3', 'w4', 'read'];
+/* 걷기·집무·절 프레임 — b: 기본 대기, w1~w4: 3/4 측면 걷기 네 박자, read: 두루마리 읽기, bow: 읍/절 */
+var ACTOR_FRAMES = ['b', 'w1', 'w2', 'w3', 'w4', 'read', 'bow'];
 /* 네 박자 걷기 그림이 다 있는 캐릭터 — 아직 없는 쪽(웹툰 제미나이·전하)은 있는 두 장만 쓴다(404 없이) */
 var WALK4 = { anime: { sosin: 1, claude: 1, gemini: 1, king: 1 }, webtoon: { sosin: 1, claude: 1 } };
+/* 절(-bow.png) 그림이 준비된 인물 — 없으면 정자세(b)+CSS 숙임으로 대신한다(404 없이).
+   절 스프라이트를 만든 화풍·인물은 1 로 바꾼다. */
+var BOW_FRAMES = {
+  anime:   { sosin: 0, claude: 0, gemini: 0 },
+  webtoon: { sosin: 0, claude: 0, gemini: 0 }
+};
+function hasBow(id) {
+  if (id === 'master') return false;
+  var m = BOW_FRAMES[CUR_THEME] || {};
+  return !!m[id];
+}
 function walkSeq(id) {
   var m = WALK4[CUR_THEME] || {};
   var key = (id === 'master') ? 'king' : id;
@@ -647,6 +658,7 @@ function frameList(id) {
   var out = ['b'], seq = walkSeq(id);
   for (var i = 0; i < seq.length; i++) if (out.indexOf(seq[i]) < 0) out.push(seq[i]);
   out.push('read');
+  if (hasBow(id)) out.push('bow');
   return out;
 }
 function frameSrc(id, frame) {
@@ -684,6 +696,7 @@ var Stage = (function () {
   var SEAT_HEAD = { x: 283, y: 152 };                // 어좌에 앉은 전하의 관(그림 좌표)
   var STAND_SPOT = { x: 630, y: 604 };               // 어좌에서 내려와 마루에 서는 자리
   var FLOOR_CLIP = [];                               // 화면에 보이는 만큼만 잘라낸 마루
+  var TAG_GUARD_PX = 46;                             // 마루 끝에서 이름표까지 남기는 화면 여백(px)
   var bgSeat = false;
 
   function applyGeom() {
@@ -725,6 +738,26 @@ var Stage = (function () {
     var simg = document.querySelector('.hall-img-seat');
     if (simg) simg.style.objectPosition = (focusX() * 100).toFixed(1) + '% 50%';
     clipFloor();
+    settleActors();
+  }
+
+  /* 화면 크기·화풍이 바뀌어 마루가 줄어들면 서 있던 자리도 안쪽으로 다시 앉힌다 */
+  function settleActors() {
+    var poly = walkPoly();
+    if (!poly || poly.length < 3) return;
+    for (var id in actors) {
+      var a = actors[id];
+      if (!a || a.seated) continue;
+      if (!pointInPoly(a.x, a.y, poly)) {
+        var p = clampFloor(a.x, a.y);
+        a.x = p.x; a.y = p.y;
+        a._cx = null;
+      }
+      if (!pointInPoly(a.tx, a.ty, poly)) {
+        var q = clampFloor(a.tx, a.ty);
+        a.tx = q.x; a.ty = q.y;
+      }
+    }
   }
 
   /* 무대 그림 좌표 → 화면 좌표 (preserveAspectRatio slice, 세로 화면은 어좌(뒤 왼쪽)와 앞마루가 함께 보이게) */
@@ -832,9 +865,12 @@ var Stage = (function () {
     var base = baseHeight();
     var mx = (base * 0.9 / 2 + 8) / f.sc;
     var head = (base * 1.16) / f.sc;
+    /* 아래쪽 여유 — 발밑 이름표(줄 높이 20px 안) + 그림자 + 숨 쉴 틈을 화면 픽셀로 확보.
+       390×844 폰에서 마루 끝까지 걸어가도 발과 이름표가 무대 밖으로 나가지 않는다. */
+    var guard = TAG_GUARD_PX;
     var rect = {
       x0: v.x0 + mx, x1: v.x1 - mx,
-      y0: v.y0 + head, y1: v.y1 - 40 / f.sc
+      y0: v.y0 + head, y1: v.y1 - guard / f.sc
     };
     if (rect.x0 >= rect.x1 || rect.y0 >= rect.y1) { FLOOR_CLIP = []; return; }
     FLOOR_CLIP = clipPoly(FLOOR.poly, rect);
@@ -890,6 +926,7 @@ var Stage = (function () {
     var el = document.createElement('button');
     el.type = 'button';
     el.className = 'actor' + (d.id === 'master' ? ' master seated' : '');
+    if (hasBow(d.id)) el.classList.add('bow-sprite');
     el.setAttribute('data-actor', d.id);
     el.innerHTML =
       '<span class="shadow"></span>' +
@@ -963,6 +1000,7 @@ var Stage = (function () {
     if (!box) return;
     /* 화풍이 바뀌면 그 화풍에 있는 프레임만 다시 만든다(없는 파일 404 방지) */
     box.innerHTML = frameImgs(a.id);
+    a.el.classList.toggle('bow-sprite', hasBow(a.id));
     var cur = a.frame || 'b';
     var fEls = box.querySelectorAll('img');
     for (var i = 0; i < fEls.length; i++) {
@@ -1018,12 +1056,13 @@ var Stage = (function () {
 
   /* 세 정승은 저마다의 자리(레인)를 오가며 걷는다 — 어좌 앞에 나란히 서되 서로 겹치지 않게 */
   var LANE = { sosin: 0.12, claude: 0.5, gemini: 0.88 };
-  /* 저마다 다른 박자 — 출발 시각·걸음 속도·프레임 간격·멈춤 길이를 서로 다르게 둔다 */
+  /* 저마다 다른 박자 — 출발 시각·걸음 속도·프레임 간격·멈춤 길이를 서로 다르게 둔다.
+     speed(그림 좌표 px/초)와 frameMs(걸음 한 장)의 비율을 보폭에 맞춰, 발이 바닥에서 미끄러지지 않게 한다. */
   var TEMPO = {
-    sosin:  { first: 300, speed: 96, frameMs: 252, stopMin: 1.4, stopVar: 0.5, lane: 0.12 },
-    claude: { first: 1100, speed: 82, frameMs: 234, stopMin: 1.6, stopVar: 0.5, lane: 0.50 },
-    gemini: { first: 2100, speed: 110, frameMs: 224, stopMin: 1.2, stopVar: 0.7, lane: 0.88 },
-    master: { first: 900, speed: 158, frameMs: 244, stopMin: 3.6, stopVar: 1.4, lane: 0.5 }
+    sosin:  { first: 300, speed: 88, frameMs: 220, stopMin: 1.4, stopVar: 0.5, lane: 0.12 },
+    claude: { first: 1100, speed: 78, frameMs: 216, stopMin: 1.6, stopVar: 0.5, lane: 0.50 },
+    gemini: { first: 2100, speed: 95, frameMs: 196, stopMin: 1.2, stopVar: 0.7, lane: 0.88 },
+    master: { first: 900, speed: 132, frameMs: 208, stopMin: 3.6, stopVar: 1.4, lane: 0.5 }
   };
   function tempoOf(id) { return TEMPO[id] || { first: 900 + Math.random() * 2500, speed: 96, frameMs: 240, stopMin: 3.0, stopVar: 1.2, lane: 0.5 }; }
   /* 걷기 프레임 위상 — 같은 순간에 같은 발이 나오지 않게 */
@@ -1451,8 +1490,8 @@ var Stage = (function () {
       var fms = tempoOf(a.id).frameMs;
       want = seq[(Math.floor(a.frameT / fms) + (FRAME_PHASE[a.id] || 0)) % seq.length];
     } else if (mode === 'bow') {
-      /* 절하는 동안은 서 있는 차림(b) 그대로 — 몸을 숙이는 건 CSS 연출이 한다 */
-      want = 'b';
+      /* 절 전용 그림이 있으면 그 그림으로, 없으면 정자세(b)에 CSS 숙임을 얹는다 */
+      want = hasBow(a.id) ? 'bow' : 'b';
     } else if (mode === 'work') {
       /* 두루마리를 펼쳐 읽다가 잠깐 고개를 든다 */
       var cyc = ['read', 'read', 'read', 'b'];
@@ -1481,6 +1520,8 @@ var Stage = (function () {
       cx = fp.x;
       if (a.id === 'master') top = fp.y - (a.h || 100) - gap - a._tagH;
       else top = fp.y + 9;                       /* 발밑 그림자 바로 아래 */
+      /* 무대 아래로 이름표가 내려가지 않도록 마지막으로 한 번 더 막는다 */
+      if (W && H) top = Math.min(top, H - a._tagH - 4);
     }
     var half = a._tagW / 2;
     cx = clamp(cx, half + 4, Math.max(half + 4, W - half - 4));
@@ -1614,7 +1655,24 @@ var Stage = (function () {
     command: command,
     order: order,
     done: done,
-    toThrone: toThrone
+    toThrone: toThrone,
+    /* 검증용 — 인물의 발·이름표가 무대 안에 있는지 잰다 */
+    audit: function () {
+      var pr = root ? root.getBoundingClientRect() : { top: 0, bottom: 0, height: 0 };
+      var out = { w: Math.round(W), h: Math.round(H), stageH: Math.round(pr.height), actors: [] };
+      for (var id in actors) {
+        var a = actors[id];
+        var r = a.el.getBoundingClientRect();
+        var tr = a.tagEl ? a.tagEl.getBoundingClientRect() : { top: 0, bottom: 0 };
+        out.actors.push({
+          id: id, seated: !!a.seated, walking: !!a.walking, mode: a.mode, frame: a.frame,
+          x: Math.round(a.x), y: Math.round(a.y),
+          feetY: Math.round(r.bottom - pr.top), tagTop: Math.round(tr.top - pr.top), tagBottom: Math.round(tr.bottom - pr.top),
+          clipped: tr.bottom > pr.bottom + 0.5
+        });
+      }
+      return out;
+    }
   };
 })();
 
