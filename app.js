@@ -1678,7 +1678,7 @@ const App = (function () {
   function taskText(ownerId) {
     const list = doingOf(ownerId);
     if (!list.length) return '⚙️ 집무 중…';
-    return '⚙️ ' + clipText(list[0].title, 12) + ' 진행 중' + (list.length > 1 ? ' +' + (list.length - 1) : '');
+    return '⚙️ ' + clipText(list[0].title, 14) + ' 진행 중' + (list.length > 1 ? ' +' + (list.length - 1) : '');
   }
 
   function renderStage() {
@@ -2091,15 +2091,7 @@ const App = (function () {
       }
       if (t.hasAttribute && t.hasAttribute('data-owner')) {
         const id = t.getAttribute('data-owner');
-        const b = state.board[id];
-        if (b) {
-          const prev = b.owner;
-          Store.setBoard(id, { owner: t.value });
-          if (prev && prev !== t.value && !doingOf(prev).length &&
-              state.pickles[prev] && state.pickles[prev].status === 'working') {
-            Store.setPickle(prev, { status: 'idle' });
-          }
-        }
+        if (state.board[id]) Store.setBoard(id, { owner: t.value });
         return;
       }
       if (t.hasAttribute && t.hasAttribute('data-name')) {

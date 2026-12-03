@@ -156,12 +156,13 @@
   .actor .bubble.show{opacity:1;transform:translateX(-50%) scale(1)}
   .actor.master .bubble{background:linear-gradient(180deg,#fffdf5,#fdf0cf);border-color:rgba(201,162,39,.75)}
   /* 집무 중인 신하 머리 위 진행 말풍선 */
-  .actor .bubble.task{bottom:calc(100% + 2px);max-width:min(148px,42vw);padding:2px 7px 3px;
+  .actor .bubble.task{bottom:calc(100% + 2px);max-width:min(152px,44vw);padding:2px 7px 3px;
     background:rgba(26,16,7,.84);border-color:rgba(232,200,96,.45);color:#ffe9b0;
-    font-size:clamp(8.5px,1.35vw,10.5px);font-weight:600;letter-spacing:0;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+    font-size:clamp(8.5px,1.35vw,10.5px);font-weight:600;letter-spacing:0;line-height:1.25;text-align:center;
+    white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+    box-shadow:0 2px 6px rgba(0,0,0,.3)}
   .actor .bubble.task::after{display:none}
-  .actor.has-task .bubble:not(.task){bottom:calc(100% + 25px)}
+  .actor.has-task .bubble:not(.task){bottom:calc(100% + 32px)}
   .actor.master .bubble.task{display:none}
 
   /* 어전 하단 1줄 현황 */
@@ -201,7 +202,7 @@
     .actor .name-tag{font-size:10.5px;padding:2px 6px 3px;gap:3px;letter-spacing:0}
     .actor .name-tag .dot{width:5px;height:5px}
     .actor .bubble{max-width:min(200px,52vw);font-size:11px}
-    .actor .bubble.task{max-width:min(132px,38vw);font-size:10px}
+    .actor .bubble.task{max-width:min(136px,40vw);font-size:10px}
   }
 
   .ripple{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;z-index:120;
@@ -848,6 +849,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=20261203m"></script>
+<script src="app.js?v=20261203n"></script>
 </body>
 </html>
