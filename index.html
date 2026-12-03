@@ -110,37 +110,28 @@
     pointer-events:auto;cursor:pointer;will-change:transform;transform-origin:0 0;
     -webkit-tap-highlight-color:transparent;overflow:visible;text-align:center}
   .actor .body{position:absolute;inset:0;display:block;pointer-events:none}
-  .actor .fig{position:absolute;inset:0;display:block;transform-origin:50% 100%;transform:scaleX(var(--face,1));filter:drop-shadow(0 2px 2px rgba(50,28,8,.28))}
-  .actor .fig svg{display:block;width:100%;height:100%;overflow:visible}
+  .actor .fig{position:absolute;inset:0;display:block;transform-origin:50% 100%;transform:scaleX(var(--face,1));filter:drop-shadow(0 3px 3px rgba(40,20,4,.42))}
+  .actor .fig img{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%;
+    pointer-events:none;user-select:none;-webkit-user-drag:none}
   .actor .fig-seat{display:none}
   .actor.seated .fig-stand{display:none}
   .actor.seated .fig-seat{display:block}
   .actor.seated .shadow{opacity:0 !important}
   .actor .arm-point{opacity:0}
   .actor .point-fx{transform-box:fill-box;transform-origin:50% 50%;opacity:0}
-  .actor.pointing .arm-rest{opacity:0}
-  .actor.pointing .arm-point{opacity:1}
-  .actor.pointing .point-fx{opacity:1;animation:point-pulse .75s ease-out infinite}
-  @keyframes point-pulse{0%{transform:scale(.55);opacity:0}35%{opacity:1}100%{transform:scale(1.55);opacity:0}}
-  .actor .body-grp{transform-box:fill-box;transform-origin:50% 100%}
-  .actor .work-tool{opacity:0;transform-box:fill-box;transform-origin:50% 50%}
-  .actor .eyes{transform-box:fill-box;transform-origin:50% 50%}
-  .actor .foot{transform-box:fill-box;transform-origin:50% 50%}
 
-  .actor.idle .body-grp{animation:actor-breathe 3.6s ease-in-out infinite}
-  .actor.working .body-grp{animation:actor-work 1.15s ease-in-out infinite}
-  .actor.walking .body-grp{animation:actor-walk .32s ease-in-out infinite}
-  .actor.walking .foot-l{animation:step-l .32s ease-in-out infinite}
-  .actor.walking .foot-r{animation:step-r .32s ease-in-out infinite}
-  .actor.working .work-tool{opacity:1;animation:tool-float 1.8s ease-in-out infinite}
-  .actor.landing .body-grp{animation:actor-land .2s ease-out 1}
-  @keyframes actor-breathe{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(1px) scale(1.012,.988)}}
-  @keyframes actor-work{0%,100%{transform:translateY(0) scale(1,1)}45%{transform:translateY(-2.4px) scale(.988,1.018)}}
-  @keyframes actor-walk{0%{transform:translateY(0) rotate(-2.4deg)}50%{transform:translateY(-2.6px) rotate(2.4deg)}100%{transform:translateY(0) rotate(-2.4deg)}}
-  @keyframes actor-land{0%{transform:scale(1.1,.9)}60%{transform:scale(.97,1.04)}100%{transform:scale(1,1)}}
-  @keyframes step-l{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.6px)}}
-  @keyframes step-r{0%,100%{transform:translateY(-2.6px)}50%{transform:translateY(0)}}
-  @keyframes tool-float{0%,100%{transform:translateY(0) rotate(-6deg);opacity:.95}50%{transform:translateY(-3px) rotate(6deg);opacity:1}}
+  /* 스프라이트(PNG) 애니메이션 — 좌우 반전(--face)을 항상 함께 건다 */
+  .actor.idle .fig{animation:fig-breathe 3.8s ease-in-out infinite}
+  .actor.working .fig{animation:fig-work 1.25s ease-in-out infinite}
+  .actor.walking .fig{animation:fig-walk .34s ease-in-out infinite}
+  .actor.landing .fig{animation:fig-land .22s ease-out 1}
+  .actor.pointing .fig{animation:fig-point .46s ease-in-out 3}
+  @keyframes fig-breathe{0%,100%{transform:scaleX(var(--face,1)) translateY(0) scaleY(1)}50%{transform:scaleX(var(--face,1)) translateY(.6px) scaleY(1.006)}}
+  @keyframes fig-work{0%,100%{transform:scaleX(var(--face,1)) translateY(0) rotate(0)}45%{transform:scaleX(var(--face,1)) translateY(-2px) rotate(-.7deg)}}
+  @keyframes fig-walk{0%{transform:scaleX(var(--face,1)) translateY(0) rotate(-2.2deg)}50%{transform:scaleX(var(--face,1)) translateY(-3px) rotate(2.2deg)}100%{transform:scaleX(var(--face,1)) translateY(0) rotate(-2.2deg)}}
+  @keyframes fig-land{0%{transform:scaleX(var(--face,1)) scale(1.06,.92)}60%{transform:scaleX(var(--face,1)) scale(.98,1.03)}100%{transform:scaleX(var(--face,1)) scale(1,1)}}
+  @keyframes fig-point{0%,100%{transform:scaleX(var(--face,1)) rotate(0) scale(1)}35%{transform:scaleX(var(--face,1)) rotate(-2.4deg) scale(1.035)}}
+  .actor.pointing .fig{filter:drop-shadow(0 3px 3px rgba(40,20,4,.42)) drop-shadow(0 0 7px rgba(255,214,120,.55))}
 
   .actor .shadow{position:absolute;left:50%;bottom:0;width:64%;height:9px;border-radius:50%;
     background:radial-gradient(ellipse at center,rgba(40,22,6,.55),rgba(40,22,6,0) 72%);
@@ -156,6 +147,9 @@
   .actor .name-tag .dot.away{background:#8a7a63}
   .actor.master .name-tag{background:rgba(58,36,10,.82);border-color:rgba(232,200,96,.55);color:#ffeec2}
   .actor.master .name-tag .dot{background:#ffd25e}
+  /* 전하가 어좌에 앉아 있을 때는 이름패를 어좌 위에 걸어, 앞마루 삼정승의 사모·머리와 절대 겹치지 않게 한다 */
+  .actor.master.seated .name-tag{top:auto;bottom:calc(100% + 4px);margin-top:0}
+  .actor.master.seated .bubble{bottom:calc(100% + 28px)}
 
   .actor .bubble{position:absolute;left:calc(50% + var(--bx,0px));bottom:calc(100% + 2px);transform:translateX(-50%) scale(.7);
     transform-origin:50% 100%;max-width:min(160px,42vw);padding:3px 8px 4px;border-radius:9px;
@@ -352,7 +346,8 @@
   .roster{display:flex;flex-direction:column;gap:10px;padding:0 14px 14px}
   .staff{display:flex;align-items:center;gap:11px;background:#fffdf7;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
   .staff-fig{position:relative;flex:0 0 auto;width:38px;height:50px}
-  .staff-fig svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 1px rgba(50,28,8,.2))}
+  .staff-fig .staff-img{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%;
+    filter:drop-shadow(0 1px 1px rgba(50,28,8,.25))}
   .staff-fig .dot{position:absolute;right:-3px;bottom:-1px;width:11px;height:11px;border-radius:50%;border:2px solid #fffdf7;background:#b9a68b}
   .staff-fig .dot.working{background:#1f9d55;animation:pulse 2.4s infinite}
   .staff-fig .dot.away{background:#c9a227}
@@ -423,7 +418,7 @@
   .site-footer a{color:var(--green);text-decoration:none;border-bottom:1px dotted rgba(31,111,102,.5)}
 
   @media (prefers-reduced-motion: reduce){
-    .actor .body-grp,.actor .foot,.actor .work-tool{animation:none !important}
+    .actor .fig{animation:none !important}
   }
   @media (max-width:640px){
     .stats{grid-template-columns:repeat(2,1fr)}
@@ -585,6 +580,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=20261203ah"></script>
+<script src="app.js?v=20261203ai"></script>
 </body>
 </html>
