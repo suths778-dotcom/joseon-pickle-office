@@ -987,7 +987,7 @@ var Stage = (function () {
   var TEMPO = {
     sosin:  { first: 1800, speed: 96, frameMs: 252, stopMin: 3.2, stopVar: 1.2, lane: 0.12 },
     claude: { first: 4300, speed: 82, frameMs: 234, stopMin: 4.6, stopVar: 1.6, lane: 0.50 },
-    gemini: { first: 6700, speed: 110, frameMs: 218, stopMin: 2.6, stopVar: 1.0, lane: 0.88 },
+    gemini: { first: 6700, speed: 110, frameMs: 224, stopMin: 2.6, stopVar: 1.0, lane: 0.88 },
     master: { first: 900, speed: 158, frameMs: 244, stopMin: 3.6, stopVar: 1.4, lane: 0.5 }
   };
   function tempoOf(id) { return TEMPO[id] || { first: 900 + Math.random() * 2500, speed: 96, frameMs: 240, stopMin: 3.0, stopVar: 1.2, lane: 0.5 }; }
