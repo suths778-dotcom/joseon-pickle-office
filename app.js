@@ -2046,7 +2046,7 @@ const App = (function () {
     window.__ml.push('S:final-set');
     Store.setMeeting(id, { final: meetDraft.final, status: 'done' });
     window.__ml.push('S:final-written');
-    try { renderMeeting(); catch (e) { console.error(e); }
+    try { renderMeeting(); } catch (e) { console.error(e); }
   }
 
   async function runMeeting(query) {
