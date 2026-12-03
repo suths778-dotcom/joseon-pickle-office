@@ -2095,9 +2095,9 @@ const App = (function () {
     const body = s.slice(1).trim();
     const m = body.match(/^([^\s,]+)\s*([\s\S]*)$/);
     if (!m) return { text: body, targets: null };
-    const hit = AI_MENTIONS[m[1].toLowerCase()];
+    const hit = AI_MENTIONS[m[1].replace(/[.,:;·]+$/, '').toLowerCase()];
     if (!hit) return { text: body, targets: null };
-    return { text: m[2].trim(), targets: hit.slice() };
+    return { text: m[2].replace(/^[\s,.:;·]+/, '').trim(), targets: hit.slice() };
   }
 
   function seatLabel(seat) { return AI_SEATS[seat] ? AI_SEATS[seat].name : seat; }
