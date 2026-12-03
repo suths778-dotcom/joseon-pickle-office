@@ -20,9 +20,9 @@ ROOMS.forEach(function (r) { ROOM_MAP[r.id] = r; });
 /* 삼정승 체제 — 영의정 소신 · 좌의정 클로드 · 우의정 제미나이.
    post 는 어좌 앞 마루에 나란히 서는 자리(마루 plan 좌표). */
 const PICKLE_DEFAULTS = [
-  { id: 'sosin',  name: '영의정 소신',   mark: 'ㄱ', color: '#a3261d', role: '영의정 · 전담 비서',   home: 'secretariat', status: 'idle', post: { u: 0.50, w: 0.76 } },
-  { id: 'claude', name: '좌의정 클로드', mark: '좌', color: '#6d28d9', role: '좌의정 · 즉답·전략',   home: 'secretariat', status: 'idle', post: { u: 0.65, w: 0.58 } },
-  { id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '우의정 · 즉답·요약', home: 'secretariat', status: 'idle', post: { u: 0.80, w: 0.40 } }
+  { id: 'sosin',  name: '영의정 소신',   mark: 'ㄱ', color: '#a3261d', role: '영의정 · 전담 비서',   home: 'secretariat', status: 'idle', post: { u: 0.448, w: 0.820 } },
+  { id: 'claude', name: '좌의정 클로드', mark: '좌', color: '#6d28d9', role: '좌의정 · 즉답·전략',   home: 'secretariat', status: 'idle', post: { u: 0.575, w: 0.692 } },
+  { id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '우의정 · 즉답·요약', home: 'secretariat', status: 'idle', post: { u: 0.703, w: 0.564 } }
 ];
 const PICKLE_DEFAULT_MAP = {};
 PICKLE_DEFAULTS.forEach(function (d) { PICKLE_DEFAULT_MAP[d.id] = d; });
@@ -585,11 +585,11 @@ var SPRITE_VER = '20261203t1';
 var THEMES = {
   anime: {
     id: 'anime', label: '극장판 애니', short: '애니', dir: 'assets/themes/anime/',
-    geom: { AX: 610, AY: 445, BW: 430, BD: 105, seatX: 320, seatY: 330, seatFrac: 0.56, standU: 0.72, standW: 0.72, dais: 0.30 }
+    geom: { AX: 610, AY: 445, BW: 430, BD: 105, seatX: 320, seatY: 330, seatFrac: 0.56, standU: 0.66, standW: 0.84, dais: 0.30 }
   },
   webtoon: {
     id: 'webtoon', label: '트렌디 웹툰', short: '웹툰', dir: 'assets/themes/webtoon/',
-    geom: { AX: 640, AY: 400, BW: 420, BD: 110, seatX: 350, seatY: 250, seatFrac: 0.56, standU: 0.72, standW: 0.72, dais: 0.30 }
+    geom: { AX: 640, AY: 400, BW: 420, BD: 110, seatX: 350, seatY: 250, seatFrac: 0.56, standU: 0.66, standW: 0.84, dais: 0.30 }
   }
 };
 var THEME_ORDER = ['anime', 'webtoon'];
