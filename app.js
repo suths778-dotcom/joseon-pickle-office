@@ -186,10 +186,13 @@ const Store = (function () {
     try {
       es = new EventSource(fbUrl(''));
       es.onopen = function () { sseOk = true; };
-      es.onmessage = function (ev) {
+      /* Firebase REST 스트리밍은 'event: put / patch' 로 보낸다.
+         onmessage 만 붙이면 이름 없는 이벤트만 받으므로 이름별로도 직접 받는다. */
+      function onDelta(ev) {
+        sseOk = true;
         let d = null;
         try { d = JSON.parse(ev.data); } catch (e) { return; }
-        if (!d || d.event === 'keep-alive') return;
+        if (!d) return;
         if (d.path === '/' || d.path === '' || typeof d.path === 'undefined') {
           adopt(d.data);
           seed();
@@ -200,14 +203,23 @@ const Store = (function () {
         const coll = parts[0];
         if (COLLS.indexOf(coll) < 0) return;
         if (parts.length === 1) {
-          state[coll] = d.data || {};
+          if (ev.type === 'patch' && d.data && typeof d.data === 'object') {
+            Object.keys(d.data).forEach(function (k) {
+              if (d.data[k] === null) delete state[coll][k];
+              else state[coll][k] = d.data[k];
+            });
+          } else {
+            state[coll] = d.data || {};
+          }
         } else {
           const id = parts[1];
           if (d.data === null) delete state[coll][id];
           else state[coll][id] = d.data;
         }
         emit();
-      };
+      }
+      es.onmessage = onDelta;
+      ['put', 'patch'].forEach(function (name) { es.addEventListener(name, onDelta); });
       es.onerror = function () {
         sseOk = false;
         startPoll();
