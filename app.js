@@ -1024,15 +1024,15 @@ var Stage = (function () {
     return 0;
   }
   /* 저마다 즐기는 앞뒤 자리 — 같은 깊이에 몰리지 않아야 이름표가 다른 줄에 앉는다 */
-  var PREF_Y = { sosin: [0.58, 0.95], claude: [0.12, 0.48], gemini: [0.32, 0.78], master: [0.5, 0.9] };
+  var PREF_Y = { sosin: [0.6, 0.95], claude: [0.06, 0.36], gemini: [0.34, 0.7], master: [0.5, 0.9] };
   function pickSpot(room, id) {
     var poly = walkPoly();
     if (!poly || poly.length < 3) return { x: STAND_SPOT.x, y: STAND_SPOT.y };
     var b = polyBBox(poly);
     var band = PREF_Y[id] || [0.15, 0.85];
     var lane = (id && LANE[id] != null) ? LANE[id] : 0.5;
-    lane += roomShift(room) + (Math.random() - 0.5) * 0.10;
-    var half = 0.13;
+    lane += roomShift(room) + (Math.random() - 0.5) * 0.06;
+    var half = 0.09;
     var lo = clamp(lane - half, 0, 1), hi = clamp(lane + half, 0, 1);
     if (hi - lo < 0.06) { lo = clamp(lane - 0.06, 0, 1); hi = clamp(lane + 0.06, 0, 1); }
     var x0 = b.x0 + (b.x1 - b.x0) * lo;
