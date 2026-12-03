@@ -1,9 +1,12 @@
 /* =====================================================================
    어전 마루 · 창가 햇살 (코드 전용 · Canvas)
    - 배경 room.jpg / room-seated.jpg(1600×900)와 같은 object-fit:cover 좌표로 그린다.
+   - 마루 색은 배경 그림의 실제 마루 픽셀을 실측해 만든 색 지도(TONE[*].map)를 따른다.
+     · anime   : 경계 바로 위 마루 = 짙은 적갈색·호박빛 옻칠 원목
+     · webtoon : 거의 검붉은 흑갈색 윤 나는 대청마루
+   - 경계(FLOOR_TOP) 바로 아래에는 배경 그림 픽셀을 위아래로 되비춘 띠(seamBand)를 얹어
+     옻칠 마루의 반사처럼 이어 붙인다 → 앞마루와 뒤 배경이 한 몸처럼 이어진다.
    - 붉은 카펫은 마루 폴리곤 안에서 불투명 원목 널빤지로 덮여 자취를 남기지 않는다.
-   - 마루 경계는 어좌 단·기둥 밑동·난간·등잔 받침을 넘지 않게 잡았다.
-   - 화풍(anime 극장판 / webtoon 트렌디)마다 마루 색·윤기·빛의 세기가 다르다.
    - 이미지 생성 API 없이 Canvas 2D 만 쓴다.
    ===================================================================== */
 (function () {
@@ -36,30 +39,66 @@
   /* 널빤지가 모이는 소실점 — 어전 안쪽, 카펫이 향하던 어좌 쪽 */
   var VP = { anime: { x: 812, y: 342 }, webtoon: { x: 780, y: 338 } };
 
-  var LOOK = {
+  /* ---------- 마루 색 지도 (배경 그림 실측) ----------
+     map: [x, r, g, b] — room-seated.jpg 에서 경계 바로 위(마루) 픽셀을 100px 폭으로 중앙값 샘플.
+          좁은 반사광(창호 반사)은 지도에서 빼고 reflect 로 따로 얹는다. */
+  var TONE = {
     anime: {
       pitch: 150,
-      hue: [25, 30], sat: [34, 46], lum: [22, 27],
-      seam: 'rgba(40,19,6,0.40)',
-      grainDark: 'rgba(40,20,6,0.09)',
-      grainLite: 'rgba(255,214,156,0.075)',
-      topShade: 'rgba(30,13,3,0.58)',
-      daisShade: 'rgba(24,10,2,0.26)',
-      light: [255, 198, 116],
-      lightMax: 0.18,
-      wash: 0.42
+      map: [
+        [0, 50, 27, 13], [120, 53, 28, 13], [260, 58, 29, 12], [420, 63, 30, 13],
+        [560, 68, 32, 14], [700, 74, 35, 16], [840, 72, 33, 16], [980, 71, 31, 15],
+        [1120, 74, 32, 15], [1260, 79, 34, 16], [1400, 85, 36, 17], [1600, 92, 40, 19]
+      ],
+      plankVar: 0.10,
+      seam: 'rgba(34,13,3,0.42)',
+      grainDark: 'rgba(32,12,3,0.13)',
+      grainLite: 'rgba(255,198,138,0.060)',
+      light: [255, 196, 118],
+      lightMax: 0.26,
+      lift: 0.075,
+      liftC: [255, 188, 116],
+      gloss: 0.06,
+      beamK: 1.0,
+      bandH: 62,
+      reflect: [
+        { x: 700, w: 168, top: 412, len: 210, skew: 26, a: 0.085, c: [255, 196, 126], blur: 30 },
+        { x: 812, w: 120, top: 412, len: 190, skew: 22, a: 0.075, c: [255, 200, 132], blur: 26 },
+        { x: 1152, w: 118, top: 470, len: 320, skew: -34, a: 0.10, c: [255, 200, 130], blur: 26 },
+        { x: 1290, w: 92, top: 452, len: 280, skew: -28, a: 0.085, c: [255, 196, 124], blur: 24 },
+        { x: 1412, w: 140, top: 462, len: 340, skew: -36, a: 0.11, c: [255, 206, 140], blur: 28 },
+        { x: 1528, w: 116, top: 480, len: 320, skew: -26, a: 0.10, c: [255, 202, 134], blur: 26 },
+        { x: 1005, w: 66, top: 425, len: 250, skew: -12, a: 0.055, c: [186, 54, 22], blur: 26 }
+      ]
     },
     webtoon: {
       pitch: 172,
-      hue: [18, 23], sat: [28, 40], lum: [11, 15],
-      seam: 'rgba(16,7,2,0.30)',
-      grainDark: 'rgba(8,3,1,0.15)',
-      grainLite: 'rgba(255,190,120,0.06)',
-      topShade: 'rgba(6,2,0,0.66)',
-      daisShade: 'rgba(5,2,0,0.30)',
-      light: [255, 176, 92],
-      lightMax: 0.24,
-      wash: 0.30
+      map: [
+        [0, 17, 10, 8], [200, 19, 11, 9], [400, 21, 11, 9], [600, 24, 12, 10],
+        [800, 26, 13, 10], [1000, 25, 12, 10], [1200, 27, 13, 10], [1400, 29, 14, 11], [1600, 31, 15, 12]
+      ],
+      plankVar: 0.16,
+      seam: 'rgba(6,3,1,0.52)',
+      grainDark: 'rgba(4,2,0,0.26)',
+      grainLite: 'rgba(255,186,112,0.045)',
+      light: [255, 178, 96],
+      lightMax: 0.20,
+      lift: 0.055,
+      liftC: [255, 176, 96],
+      gloss: 0.05,
+      beamK: 0.46,
+      bandH: 54,
+      reflect: [
+        { x: 34, w: 40, top: 430, len: 190, skew: 6, a: 0.20, c: [255, 168, 82], blur: 18 },
+        { x: 272, w: 34, top: 415, len: 170, skew: 4, a: 0.16, c: [255, 166, 84], blur: 16 },
+        { x: 606, w: 44, top: 404, len: 200, skew: -4, a: 0.17, c: [255, 172, 88], blur: 18 },
+        { x: 780, w: 38, top: 400, len: 190, skew: -6, a: 0.15, c: [255, 170, 86], blur: 16 },
+        { x: 1116, w: 46, top: 405, len: 210, skew: -8, a: 0.17, c: [255, 176, 92], blur: 20 },
+        { x: 1416, w: 52, top: 410, len: 230, skew: -10, a: 0.18, c: [255, 178, 94], blur: 20 },
+        { x: 960, w: 150, top: 400, len: 320, skew: -20, a: 0.055, c: [255, 190, 130], blur: 34 },
+        { x: 1240, w: 180, top: 400, len: 340, skew: -24, a: 0.06, c: [255, 190, 130], blur: 36 },
+        { x: 1520, w: 170, top: 412, len: 330, skew: -22, a: 0.055, c: [255, 188, 128], blur: 34 }
+      ]
     }
   };
 
@@ -94,7 +133,43 @@
     var x = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
     return x - Math.floor(x);
   }
-  function between(r, a, b) { return a + (b - a) * r; }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  /* 색 지도에서 x 위치의 마루 색을 선형 보간해 꺼낸다 */
+  function toneAt(theme, x) {
+    var m = (TONE[theme] || TONE.anime).map;
+    if (x <= m[0][0]) return [m[0][1], m[0][2], m[0][3]];
+    for (var i = 1; i < m.length; i++) {
+      if (x <= m[i][0]) {
+        var a = m[i - 1], b = m[i];
+        var t = (x - a[0]) / (b[0] - a[0]);
+        return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t];
+      }
+    }
+    var l = m[m.length - 1];
+    return [l[1], l[2], l[3]];
+  }
+  function tint(c, k) {
+    var r = clamp(Math.round(c[0] * k), 0, 255);
+    var g = clamp(Math.round(c[1] * k), 0, 255);
+    var b = clamp(Math.round(c[2] * k), 0, 255);
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+  function rgba(c, a) {
+    return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+  }
+
+  function boundaryAt(theme, x) {
+    var p = FLOOR_TOP[theme] || FLOOR_TOP.anime;
+    if (x <= p[0][0]) return p[0][1];
+    for (var i = 1; i < p.length; i++) {
+      if (x <= p[i][0]) {
+        var a = p[i - 1], b = p[i];
+        return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+      }
+    }
+    return p[p.length - 1][1];
+  }
 
   function floorPath(ctx, theme) {
     var p = FLOOR_TOP[theme] || FLOOR_TOP.anime;
@@ -114,50 +189,111 @@
     ctx.closePath();
   }
 
+  /* ---------- 경계 잇기: 배경 그림을 옻칠 마루에 되비춘다 ---------- */
+  var imgCache = {}, bandCache = {};
+
+  function seatedNow() {
+    var art = document.querySelector('.hall-art');
+    return !!(art && art.classList.contains('seat-on'));
+  }
+  function themeName() {
+    var t = document.documentElement.getAttribute('data-theme');
+    return (t === 'webtoon') ? 'webtoon' : 'anime';
+  }
+  function bgSrc(theme) {
+    return 'assets/themes/' + theme + '/' + (seatedNow() ? 'room-seated.jpg' : 'room.jpg');
+  }
+  function loadedImage(src) {
+    var rec = imgCache[src];
+    if (!rec) {
+      var im = new Image();
+      rec = imgCache[src] = { img: im, ready: false };
+      im.onload = function () { rec.ready = true; schedule(); };
+      im.onerror = function () { /* 배경을 못 읽으면 띠 없이 그린다 */ };
+      im.decoding = 'async';
+      im.src = src;
+    }
+    return rec.ready ? rec.img : null;
+  }
+
+  /* 경계 바로 위 H 픽셀을 위아래로 뒤집어, 경계에서 1 → 아래로 0 으로 사그라지는 띠 */
+  function buildBand(img, theme) {
+    var cfg = TONE[theme] || TONE.anime;
+    var H = Math.max(24, Math.min(120, Math.round(cfg.bandH || 58)));
+    var cv = document.createElement('canvas');
+    cv.width = ART_W; cv.height = H;
+    var t = cv.getContext('2d');
+    if (!t) return null;
+    var step = 8;
+    for (var x = 0; x < ART_W; x += step) {
+      var b = boundaryAt(theme, x + step * 0.5);
+      var sy = clamp(Math.round(b) - H, 0, Math.max(0, (img.naturalHeight || ART_H) - H));
+      t.save();
+      t.translate(x, 0);
+      t.scale(1, -1);
+      t.drawImage(img, x, sy, step, H, 0, -H, step, H);
+      t.restore();
+    }
+    var g = t.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(0.26, 'rgba(0,0,0,0.66)');
+    g.addColorStop(0.58, 'rgba(0,0,0,0.26)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    t.globalCompositeOperation = 'destination-in';
+    t.fillStyle = g;
+    t.fillRect(0, 0, ART_W, H);
+    return cv;
+  }
+
+  function drawSeamBand(ctx, theme) {
+    var img = loadedImage(bgSrc(theme));
+    if (!img) return false;
+    var key = theme + '|' + (img.currentSrc || img.src || '');
+    var band = bandCache[key];
+    if (!band) {
+      band = buildBand(img, theme);
+      if (!band) return false;
+      bandCache[key] = band;
+    }
+    var H = band.height, step = 8;
+    ctx.save();
+    for (var x = 0; x < ART_W; x += step) {
+      var b = boundaryAt(theme, x + step * 0.5);
+      ctx.drawImage(band, x, 0, step, H, x, Math.round(b), step, H);
+    }
+    ctx.restore();
+    return true;
+  }
+
   /* ---------- 마루 ---------- */
   function drawWood(ctx, theme) {
-    var cfg = LOOK[theme] || LOOK.anime;
+    var cfg = TONE[theme] || TONE.anime;
     var vp = VP[theme] || VP.anime;
-    var quiet = (theme === 'webtoon');
     var topY = 330;
     var kTop = (topY - vp.y) / (ART_H - vp.y);
     var pitch = cfg.pitch;
-
-    /* 벽·단 밑과 마루가 만나는 자리 — 부드러운 잉크선으로 이어 붙여 경계가 드러나지 않게 */
-    ctx.save();
-    ctx.filter = 'blur(16px)';
-    ctx.strokeStyle = quiet ? 'rgba(18,9,3,0.46)' : 'rgba(58,35,16,0.34)';
-    ctx.lineWidth = 16;
-    ctx.lineJoin = 'round';
-    var fq = FLOOR_TOP[theme] || FLOOR_TOP.anime;
-    ctx.beginPath();
-    ctx.moveTo(fq[0][0], fq[0][1]);
-    for (var qi = 1; qi < fq.length; qi++) ctx.lineTo(fq[qi][0], fq[qi][1]);
-    ctx.stroke();
-    ctx.restore();
 
     ctx.save();
     floorPath(ctx, theme);
     ctx.clip();
 
-    /* 바탕 */
-    var bg = ctx.createLinearGradient(0, 380, 0, ART_H);
-    bg.addColorStop(0, 'hsl(' + cfg.hue[0] + ',' + cfg.sat[0] + '%,' + (cfg.lum[0] - 4) + '%)');
-    bg.addColorStop(0.5, 'hsl(' + cfg.hue[1] + ',' + cfg.sat[1] + '%,' + cfg.lum[1] + '%)');
-    bg.addColorStop(1, 'hsl(' + (cfg.hue[0] + 2) + ',' + (cfg.sat[0] + 3) + '%,' + (cfg.lum[0] + 2) + '%)');
-    ctx.fillStyle = bg;
+    /* 1) 바탕 — 실측 색 지도(가로) */
+    var hg = ctx.createLinearGradient(0, 0, ART_W, 0);
+    for (var mi = 0; mi < cfg.map.length; mi++) {
+      var m = cfg.map[mi];
+      hg.addColorStop(clamp(m[0] / ART_W, 0, 1), 'rgb(' + m[1] + ',' + m[2] + ',' + m[3] + ')');
+    }
+    ctx.fillStyle = hg;
     ctx.fillRect(0, 300, ART_W, ART_H - 300);
 
-    /* 널빤지 — 소실점에서 앞쪽으로 부채꼴로 뻗되, 널마다 결만 살짝 다르게 */
+    /* 2) 널빤지 — 소실점에서 앞쪽으로 부채꼴로 뻗되, 널 색은 색 지도에서 뽑아 이웃과 이어지게 */
     var idx = 0;
     for (var xb = -1600; xb < ART_W + 1600; xb += pitch, idx++) {
       var xb2 = xb + pitch;
+      var xc = (xb + xb2) * 0.5;
       var t1x = vp.x + (xb - vp.x) * kTop, t2x = vp.x + (xb2 - vp.x) * kTop;
-      var h = cfg.hue[0] + (cfg.hue[1] - cfg.hue[0]) * rand(idx, 1);
-      var sq = cfg.sat[0] + (cfg.sat[1] - cfg.sat[0]) * rand(idx, 2);
-      var l = cfg.lum[0] + (cfg.lum[1] - cfg.lum[0]) * rand(idx, 3);
-      /* 널 하나 걸러 아주 살짝 밝고 어둡게 — 널빤지가 이어 붙은 결 */
-      l += ((idx % 2) ? -1.15 : 1.15);
+      var base = toneAt(theme, clamp(xc, 0, ART_W));
+      var k = 1 + (rand(idx, 1) - 0.5) * cfg.plankVar + ((idx % 2) ? -0.035 : 0.035);
 
       ctx.beginPath();
       ctx.moveTo(xb, ART_H);
@@ -165,7 +301,11 @@
       ctx.lineTo(t2x, topY);
       ctx.lineTo(t1x, topY);
       ctx.closePath();
-      ctx.fillStyle = 'hsl(' + h.toFixed(1) + ',' + sq.toFixed(1) + '%,' + l.toFixed(2) + '%)';
+      var pg = ctx.createLinearGradient(0, topY, 0, ART_H);
+      pg.addColorStop(0, tint(base, k * 0.88));
+      pg.addColorStop(0.42, tint(base, k * 0.98));
+      pg.addColorStop(1, tint(base, k * 1.10));
+      ctx.fillStyle = pg;
       ctx.fill();
 
       /* 나무결 — 널빤지 길이 방향으로 가는 결 */
@@ -205,26 +345,44 @@
       ctx.stroke();
     }
 
-    /* 먼 쪽은 그늘 — 벽 가까운 마루가 어둡고 앞으로 올수록 밝다 */
-    var shade = ctx.createLinearGradient(0, 340, 0, 660);
-    shade.addColorStop(0, quiet ? 'rgba(6,2,0,0.72)' : 'rgba(28,12,3,0.58)');
-    shade.addColorStop(0.5, quiet ? 'rgba(6,2,0,0.26)' : 'rgba(28,12,3,0.18)');
-    shade.addColorStop(1, 'rgba(20,8,2,0)');
-    ctx.fillStyle = shade;
-    ctx.fillRect(0, 300, ART_W, 400);
-
-    var lc = cfg.light;
-
-    /* 창가에서 들어오는 빛 — 마루 오른쪽이 환하다 */
+    /* 3) 앞마루로 내려올수록 밝아지는 빛 — 벽 밑은 어둡고 가까운 마루는 환하다 */
     ctx.globalCompositeOperation = 'screen';
+    var lift = ctx.createLinearGradient(0, 400, 0, ART_H);
+    lift.addColorStop(0, 'rgba(0,0,0,0)');
+    lift.addColorStop(0.40, rgba(cfg.liftC, (cfg.lift * 0.35).toFixed(3)));
+    lift.addColorStop(1, rgba(cfg.liftC, cfg.lift.toFixed(3)));
+    ctx.fillStyle = lift;
+    ctx.fillRect(0, 300, ART_W, ART_H - 300);
+
+    /* 4) 창가에서 들어오는 빛 — 마루 오른쪽이 환하다 */
+    var lc = cfg.light;
     var lg = ctx.createRadialGradient(1560, 430, 40, 1560, 430, 790);
-    lg.addColorStop(0, 'rgba(' + lc.join(',') + ',' + cfg.lightMax.toFixed(2) + ')');
-    lg.addColorStop(0.45, 'rgba(' + lc.join(',') + ',' + (cfg.lightMax * 0.38).toFixed(2) + ')');
-    lg.addColorStop(1, 'rgba(' + lc.join(',') + ',0)');
+    lg.addColorStop(0, rgba(lc, cfg.lightMax.toFixed(2)));
+    lg.addColorStop(0.45, rgba(lc, (cfg.lightMax * 0.38).toFixed(2)));
+    lg.addColorStop(1, rgba(lc, 0));
     ctx.fillStyle = lg;
     ctx.fillRect(0, 300, ART_W, ART_H - 300);
 
-    /* 빛줄기가 닿은 자리 — 마루 위 햇빛 반사 패치 */
+    /* 5) 창호·등잔이 마루에 길게 비친 반사 — 옻칠면의 세로 광택 */
+    var rf = cfg.reflect || [];
+    for (var ri2 = 0; ri2 < rf.length; ri2++) {
+      var r = rf[ri2];
+      ctx.filter = 'blur(' + r.blur + 'px)';
+      var rg2 = ctx.createLinearGradient(0, r.top, 0, r.top + r.len);
+      rg2.addColorStop(0, rgba(r.c, r.a.toFixed(3)));
+      rg2.addColorStop(0.35, rgba(r.c, (r.a * 0.62).toFixed(3)));
+      rg2.addColorStop(1, rgba(r.c, 0));
+      ctx.fillStyle = rg2;
+      ctx.beginPath();
+      ctx.moveTo(r.x - r.w * 0.5, r.top);
+      ctx.lineTo(r.x + r.w * 0.5, r.top);
+      ctx.lineTo(r.x + r.w * 0.5 + r.skew, r.top + r.len);
+      ctx.lineTo(r.x - r.w * 0.5 + r.skew, r.top + r.len);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    /* 6) 빛줄기가 닿은 자리 — 마루 위 햇빛 반사 패치 */
     ctx.filter = 'blur(30px)';
     var patches = BEAMS[theme] || BEAMS.anime;
     for (var pi = 0; pi < patches.length; pi++) {
@@ -235,7 +393,7 @@
       ctx.lineTo(pb[2][0] + 60, 640);
       ctx.lineTo(pb[3][0] - 60, 640);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(' + lc.join(',') + ',' + (0.14 + 0.04 * rand(pi, 3)).toFixed(2) + ')';
+      ctx.fillStyle = rgba(lc, (0.14 + 0.04 * rand(pi, 3)) * cfg.beamK);
       ctx.fill();
     }
     /* 창호 반사 — 오른쪽 마루에 길게 비친 창살 */
@@ -248,63 +406,34 @@
       ctx.lineTo(wx + 24 - 130, 900);
       ctx.lineTo(wx - 130, 900);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(' + lc.join(',') + ',' + (0.04 + 0.02 * wi).toFixed(3) + ')';
+      ctx.fillStyle = rgba(lc, ((0.04 + 0.02 * wi) * cfg.beamK).toFixed(3));
       ctx.fill();
-    }
-    /* 웹툰 — 경계 바로 위 사진 속 창살 반사가 마루 안쪽까지 끊기지 않고 이어지게,
-       경계 띠에 옅은 찬빛 세로결을 얹어 톤 차이를 지운다 */
-    if (quiet) {
-      ctx.filter = 'blur(10px)';
-      var rTop = 372, rBot = 505;
-      var rgr = ctx.createLinearGradient(0, rTop, 0, rBot);
-      rgr.addColorStop(0, 'rgba(168,186,208,0.20)');
-      rgr.addColorStop(0.42, 'rgba(150,168,192,0.09)');
-      rgr.addColorStop(1, 'rgba(150,168,192,0)');
-      ctx.fillStyle = rgr;
-      for (var ri = 0; ri < 8; ri++) {
-        var rx = 880 + ri * 96;
-        ctx.fillRect(rx, rTop, 22 + (ri % 3) * 6, rBot - rTop);
-      }
     }
     ctx.filter = 'none';
     ctx.globalCompositeOperation = 'source-over';
 
-    /* 벽 밑 그늘 — 벽과 마루가 만나는 자리를 부드럽게 눌러 준다 */
-    ctx.filter = 'blur(20px)';
-    ctx.strokeStyle = cfg.topShade;
-    ctx.lineWidth = 30;
-    ctx.lineJoin = 'round';
-    var fp = FLOOR_TOP[theme] || FLOOR_TOP.anime;
-    ctx.beginPath();
-    ctx.moveTo(fp[0][0], fp[0][1]);
-    for (var fi = 1; fi < fp.length; fi++) ctx.lineTo(fp[fi][0], fp[fi][1]);
-    ctx.stroke();
-
-    /* 어좌 단 밑 접지 그늘 — 단을 덮지 않고 아랫단 바로 아래에 얇게 */
-    ctx.fillStyle = cfg.daisShade;
-    ctx.filter = 'blur(22px)';
-    ctx.beginPath();
-    if (ctx.ellipse) ctx.ellipse(380, 446, 240, 30, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.filter = 'none';
-
-    /* 옻칠한 마루의 얇은 광택 */
+    /* 7) 옻칠한 마루의 얇은 광택 */
     ctx.globalCompositeOperation = 'screen';
-    var gl = ctx.createLinearGradient(0, 520, 0, ART_H);
-    gl.addColorStop(0, 'rgba(255,235,196,0.045)');
-    gl.addColorStop(0.55, 'rgba(255,226,178,0.012)');
-    gl.addColorStop(1, 'rgba(255,214,150,0.045)');
+    var gl = ctx.createLinearGradient(0, 470, 0, ART_H);
+    gl.addColorStop(0, 'rgba(255,236,200,0)');
+    gl.addColorStop(0.34, 'rgba(255,232,192,' + (cfg.gloss * 0.55).toFixed(3) + ')');
+    gl.addColorStop(0.72, 'rgba(255,224,174,' + (cfg.gloss * 0.30).toFixed(3) + ')');
+    gl.addColorStop(1, 'rgba(255,212,150,' + cfg.gloss.toFixed(3) + ')');
     ctx.fillStyle = gl;
     ctx.fillRect(0, 300, ART_W, ART_H - 300);
     ctx.globalCompositeOperation = 'source-over';
+
+    /* 8) 경계 잇기 — 배경 그림 픽셀을 되비쳐 앞마루와 뒤 배경을 한 몸으로 */
+    drawSeamBand(ctx, theme);
 
     ctx.restore();
   }
 
   /* ---------- 빛줄기 · 빛 입자 ---------- */
   function drawBeams(ctx, theme) {
-    var cfg = LOOK[theme] || LOOK.anime;
+    var cfg = TONE[theme] || TONE.anime;
     var lc = cfg.light;
+    var K = cfg.beamK;
     var beams = BEAMS[theme] || BEAMS.anime;
 
     ctx.save();
@@ -312,9 +441,9 @@
 
     /* 창호지 전체가 환하게 번지는 빛 */
     var wg = ctx.createRadialGradient(1420, 250, 40, 1420, 250, 560);
-    wg.addColorStop(0, 'rgba(' + lc.join(',') + ',0.16)');
-    wg.addColorStop(0.5, 'rgba(' + lc.join(',') + ',0.045)');
-    wg.addColorStop(1, 'rgba(' + lc.join(',') + ',0)');
+    wg.addColorStop(0, rgba(lc, 0.16));
+    wg.addColorStop(0.5, rgba(lc, 0.045));
+    wg.addColorStop(1, rgba(lc, 0));
     ctx.fillStyle = wg;
     ctx.fillRect(0, 0, ART_W, ART_H);
 
@@ -323,11 +452,11 @@
 
       /* 빛기둥 몸통 — 창호에서 마루로 내려앉는 대각선 */
       var g = ctx.createLinearGradient(q[0][0], q[0][1], q[2][0], q[2][1]);
-      g.addColorStop(0, 'rgba(' + lc.join(',') + ',0.02)');
-      g.addColorStop(0.22, 'rgba(' + lc.join(',') + ',' + (0.17 + i * 0.010).toFixed(3) + ')');
-      g.addColorStop(0.62, 'rgba(' + lc.join(',') + ',' + (0.28 + i * 0.012).toFixed(3) + ')');
-      g.addColorStop(0.88, 'rgba(' + lc.join(',') + ',0.08)');
-      g.addColorStop(1, 'rgba(' + lc.join(',') + ',0.01)');
+      g.addColorStop(0, rgba(lc, (0.02 * K).toFixed(3)));
+      g.addColorStop(0.22, rgba(lc, ((0.17 + i * 0.010) * K).toFixed(3)));
+      g.addColorStop(0.62, rgba(lc, ((0.28 + i * 0.012) * K).toFixed(3)));
+      g.addColorStop(0.88, rgba(lc, (0.08 * K).toFixed(3)));
+      g.addColorStop(1, rgba(lc, (0.01 * K).toFixed(3)));
       ctx.filter = 'blur(9px)';
       ctx.fillStyle = g;
       beamPath(ctx, q);
@@ -337,10 +466,10 @@
       var cx0 = q[0][0] * 0.66 + q[1][0] * 0.34, cx1 = q[0][0] * 0.34 + q[1][0] * 0.66;
       var bx0 = q[3][0] * 0.66 + q[2][0] * 0.34, bx1 = q[3][0] * 0.34 + q[2][0] * 0.66;
       var g2 = ctx.createLinearGradient(0, q[0][1], 0, ART_H);
-      g2.addColorStop(0, 'rgba(' + lc.join(',') + ',0.015)');
-      g2.addColorStop(0.5, 'rgba(' + lc.join(',') + ',0.22)');
-      g2.addColorStop(0.85, 'rgba(' + lc.join(',') + ',0.05)');
-      g2.addColorStop(1, 'rgba(' + lc.join(',') + ',0)');
+      g2.addColorStop(0, rgba(lc, (0.015 * K).toFixed(3)));
+      g2.addColorStop(0.5, rgba(lc, (0.22 * K).toFixed(3)));
+      g2.addColorStop(0.85, rgba(lc, (0.05 * K).toFixed(3)));
+      g2.addColorStop(1, rgba(lc, 0));
       ctx.filter = 'blur(4.5px)';
       ctx.fillStyle = g2;
       ctx.beginPath();
@@ -355,8 +484,8 @@
       var mx = (q[3][0] + q[2][0]) / 2;
       ctx.filter = 'blur(34px)';
       var mg = ctx.createRadialGradient(mx, ART_H - 60, 8, mx, ART_H - 60, 230);
-      mg.addColorStop(0, 'rgba(' + lc.join(',') + ',0.26)');
-      mg.addColorStop(1, 'rgba(' + lc.join(',') + ',0)');
+      mg.addColorStop(0, rgba(lc, (0.26 * K).toFixed(3)));
+      mg.addColorStop(1, rgba(lc, 0));
       ctx.fillStyle = mg;
       ctx.fillRect(mx - 280, ART_H - 330, 560, 330);
     }
@@ -393,11 +522,6 @@
     ctx.translate(ox, oy);
     ctx.scale(s, s);
     return ctx;
-  }
-
-  function themeName() {
-    var t = document.documentElement.getAttribute('data-theme');
-    return (t === 'webtoon') ? 'webtoon' : 'anime';
   }
 
   var floorCv, beamCv, dust;
@@ -445,6 +569,10 @@
     dust = document.getElementById('sunDust');
     if (dust) makeDust();
 
+    /* 배경 그림을 미리 읽어 둔다 (경계 잇기용) */
+    loadedImage(bgSrc(themeName()));
+    loadedImage('assets/themes/' + themeName() + '/' + (seatedNow() ? 'room.jpg' : 'room-seated.jpg'));
+
     schedule();
     window.addEventListener('resize', schedule, { passive: true });
     window.addEventListener('orientationchange', schedule, { passive: true });
@@ -475,6 +603,7 @@
     setInterval(function () {
       var img2 = document.querySelector('.hall-img');
       var s2 = (img2 ? img2.style.objectPosition : '') + '|' + themeName() + '|' +
+        (seatedNow() ? 'seat' : 'stand') + '|' +
         palace.clientWidth + 'x' + palace.clientHeight;
       if (s2 !== sig) { sig = s2; schedule(); }
     }, 700);
