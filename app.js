@@ -2015,6 +2015,7 @@ const App = (function () {
 
   async function synthesize(id, query) {
     const seat = hasKey('gemini') ? 'gemini' : 'claude';
+    window.__ml = window.__ml || []; window.__ml.push('S:start');
     try {
       const g = meetDraft.opinions.gemini && meetDraft.opinions.gemini.state === 'done' ? meetDraft.opinions.gemini.text : '';
       const c = meetDraft.opinions.claude && meetDraft.opinions.claude.state === 'done' ? meetDraft.opinions.claude.text : '';
@@ -2025,12 +2026,16 @@ const App = (function () {
         '[영의정 소신] 전하 곁에서 실제 실행·보고를 맡습니다.';
       meetDraft.final = { state: 'typing', by: seat, summary: '', action: '' };
       Store.setMeeting(id, { final: meetDraft.final });
+      window.__ml.push('S:typing');
       renderMeeting();
+      window.__ml.push('S:rendered');
       const text = await callAI([{ role: 'user', content: body }], seat, { sys: MEET_FINAL_SYS, maxTokens: 700 });
+      window.__ml.push('S:ai-ok');
       const parts = splitFinal(text);
       meetDraft.final = { state: 'done', by: seat, summary: parts.summary, action: parts.action, text: text };
       Stage.sayTo(seat, '통합 의견 올렸사옵니다', 3600);
     } catch (err) {
+      window.__ml.push('S:catch ' + (err && err.message));
       meetDraft.final = {
         state: 'error', by: seat, summary: '', action: '',
         text: (err && err.message) ? err.message : '통합 의견을 정리하지 못했습니다'
@@ -2038,8 +2043,10 @@ const App = (function () {
     }
     /* 어떤 경우에도 회의를 끝맺어 카드가 ‘정리 중’에 갇히지 않게 한다 */
     if (!meetDraft.final) meetDraft.final = { state: 'error', by: seat, summary: '', action: '', text: '통합 의견을 정리하지 못했습니다' };
+    window.__ml.push('S:final-set');
     Store.setMeeting(id, { final: meetDraft.final, status: 'done' });
-    try { renderMeeting(); } catch (e) { console.error(e); }
+    window.__ml.push('S:final-written');
+    try { renderMeeting(); catch (e) { console.error(e); }
   }
 
   async function runMeeting(query) {
@@ -2077,8 +2084,11 @@ const App = (function () {
     Stage.command(null, '집현전에 회의를 소집하노라!', 2600);
     renderMeeting();
     try {
+      window.__ml = []; window.__ml.push('R:start');
       await Promise.all(ready.map(function (seat) { return askOpinion(id, seat, q); }));
+      window.__ml.push('R:opinions-done');
       await synthesize(id, q);
+      window.__ml.push('R:synth-done');
     } catch (err) {
       toast((err && err.message) ? err.message : '회의를 마치지 못했습니다');
     } finally {
