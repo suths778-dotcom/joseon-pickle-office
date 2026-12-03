@@ -692,9 +692,9 @@ function hairArt(id) {
 /* 익선관 */
 function ikseonArt(id) {
   return '<g class="hat">' +
-    '<ellipse cx="35.6" cy="11.4" rx="5.2" ry="5.8" fill="url(#' + id + 'hat)" stroke="#05050a" stroke-width="1.4"/>' +
-    '<ellipse cx="64.4" cy="11.4" rx="5.2" ry="5.8" fill="url(#' + id + 'hat)" stroke="#05050a" stroke-width="1.4"/>' +
-    '<ellipse cx="34.2" cy="9.4" rx="1.8" ry="1.3" fill="rgba(255,255,255,.2)"/>' +
+    '<ellipse cx="36.4" cy="12.6" rx="4.2" ry="4.6" fill="url(#' + id + 'hat)" stroke="#05050a" stroke-width="1.3"/>' +
+    '<ellipse cx="63.6" cy="12.6" rx="4.2" ry="4.6" fill="url(#' + id + 'hat)" stroke="#05050a" stroke-width="1.3"/>' +
+    '<ellipse cx="35.2" cy="10.8" rx="1.5" ry="1.1" fill="rgba(255,255,255,.2)"/>' +
     '<path d="M38.2 20.2 Q38.2 2 50 2 Q61.8 2 61.8 20.2 Z" fill="url(#' + id + 'hat)" stroke="#05050a" stroke-width="1.6"/>' +
     '<path d="M40.6 8 Q50 3.8 59.4 8" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.7"/>' +
     '<rect x="33.2" y="16.6" width="33.6" height="6.4" rx="3.2" fill="#07070c" stroke="#000" stroke-width=".9"/>' +
@@ -706,8 +706,8 @@ function ikseonArt(id) {
 /* 사모 */
 function samoArt(id, gold) {
   return '<g class="hat">' +
-    '<path d="M33.6 18.4 L14 13.4 Q12.6 13.1 13.4 14.7 L32.4 22.4 Z" fill="#101015" stroke="#000" stroke-width=".9"/>' +
-    '<path d="M66.4 18.4 L86 13.4 Q87.4 13.1 86.6 14.7 L67.6 22.4 Z" fill="#101015" stroke="#000" stroke-width=".9"/>' +
+    '<path d="M33.8 18.6 L15 11.6 Q13.6 11.2 14.4 12.8 L32.6 21.6 Z" fill="#0e0e13" stroke="#000" stroke-width=".8"/>' +
+    '<path d="M66.2 18.6 L85 11.6 Q86.4 11.2 85.6 12.8 L67.4 21.6 Z" fill="#0e0e13" stroke="#000" stroke-width=".8"/>' +
     '<path d="M37 20.6 Q37 2.2 50 2.2 Q63 2.2 63 20.6 Z" fill="url(#' + id + 'hat)" stroke="#05050a" stroke-width="1.6"/>' +
     '<path d="M40.6 8.2 Q50 4 59.4 8.2" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.6"/>' +
     '<rect x="33" y="16.2" width="34" height="7" rx="3.4" fill="#09090d" stroke="#000" stroke-width=".9"/>' +
@@ -1028,7 +1028,7 @@ var Stage = (function () {
      AX·AY = 마루 뒤 모서리(단상 계단 바로 앞), BW = 가로 반지름, BD = 부감 압축 */
   var AX = 600, AY = 470, BW = 520, BD = 130;
   var CHAR_H = 168;                                  // 캐릭터 키(그림 단위)
-  var SEAT = { x: 614, y: 386 };                     // 어좌 착석 기준점(그림 좌표)
+  var SEAT = { x: 614, y: 396 };                     // 어좌 착석 기준점(그림 좌표)
   var SEAT_FRAC = 0.833;
   var STAND_SPOT = { x: 0.442, y: 0.442 };           // 어좌 앞(계단 아래) 섬 자리
   var DAIS_LIMIT = 0.38;                             // 단상 앞 경계(plan)
@@ -1625,7 +1625,7 @@ var Stage = (function () {
     var el = a.el;
     if (a.seated) {
       var ap = artPoint(SEAT.x, SEAT.y);
-      var h = baseHeight() * 0.92;
+      var h = baseHeight() * 0.86;
       var w = h * 0.76;
       a.h = h; a.w = w;
       a._cx = ap.x;
