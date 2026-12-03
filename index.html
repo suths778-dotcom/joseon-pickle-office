@@ -343,9 +343,16 @@
     .library .slip-meta{order:5}
     .slip-owner{max-width:88px;font-size:.7rem}
   }
-  .memo{display:flex;align-items:center;gap:9px;background:linear-gradient(180deg,#fffdf7,#faf1df);border:1px dashed rgba(91,63,41,.3);
+  .memo{display:block;background:linear-gradient(180deg,#fffdf7,#faf1df);border:1px dashed rgba(91,63,41,.3);
     border-radius:8px;padding:8px 11px;font-size:.82rem}
-  .memo span:first-child{flex:1;min-width:0;word-break:break-word}
+  .memo summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
+  .memo summary::-webkit-details-marker{display:none}
+  .memo summary::after{content:"▾";font-size:.62rem;color:rgba(106,88,67,.7);flex:0 0 auto}
+  .memo details[open] summary::after{content:"▴"}
+  .memo-text{flex:1;min-width:0;word-break:break-word;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--wood-dk)}
+  .memo-author{font-size:.64rem;color:var(--ink-2);white-space:nowrap}
+  .memo-body{margin-top:7px;padding-top:7px;border-top:1px dashed rgba(91,63,41,.22);font-size:.79rem;line-height:1.7;
+    white-space:pre-wrap;word-break:break-word;color:var(--ink);max-height:min(40vh,340px);overflow-y:auto}
   .memo-meta{font-size:.68rem;color:var(--ink-2);white-space:nowrap}
   .library{padding-bottom:4px}
   .library .composer{border-top:none;padding-top:14px}
@@ -673,6 +680,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=20261203t6"></script>
+<script src="app.js?v=20261203t7"></script>
 </body>
 </html>

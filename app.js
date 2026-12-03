@@ -1435,11 +1435,13 @@ const App = (function () {
       .sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
   }
   function boardList() {
-    return Object.keys(state.board).map(function (k) { return state.board[k]; })
+    return Object.keys(state.board).map(function (k) { return Object.assign({ id: k }, state.board[k] || {}); })
       .sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
   }
+  /* 옛 기록(AI 가 남긴 사주 상소문 등)은 text 대신 title·body 로 저장되어 있다 */
+  function memoBody(m) { return String(m.text || m.body || '').trim(); }
   function memoList() {
-    return Object.keys(state.memos).map(function (k) { return state.memos[k]; })
+    return Object.keys(state.memos).map(function (k) { return Object.assign({ id: k }, state.memos[k] || {}); })
       .sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
   }
 
@@ -1945,13 +1947,18 @@ const App = (function () {
     if (ml) {
       const items = memoList();
       ml.innerHTML = items.length ? items.map(function (m) {
-        const body = String(m.text || '').trim();
+        const body = memoBody(m);
         const lines = body.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
-        const head = lines[0] || '(빈 상소문)';
-        const more = lines.length > 1;
-        return '<li class="memo"><span class="memo-text" title="' + esc(body) + '">' + esc(head) + (more ? '<i class="memo-more">…</i>' : '') + '</span>' +
+        const head = m.title || lines[0] || '(빈 상소문)';
+        const rest = m.title ? lines.join('\n') : lines.slice(1).join('\n');
+        const short = body.length <= 90;
+        const who = m.author ? '<span class="memo-author">' + esc(m.author) + '</span>' : '';
+        return '<li class="memo"><details class="memo-d"' + (short ? ' open' : '') + '>' +
+          '<summary><span class="memo-text">' + esc(head) + '</span>' + who +
           '<span class="memo-meta">' + dateOf(m.ts) + ' ' + timeOf(m.ts) + '</span>' +
-          '<button class="icon-btn" data-action="del-memo" data-item="' + esc(m.id) + '" aria-label="지우기">✕</button></li>';
+          '<button class="icon-btn" data-action="del-memo" data-item="' + esc(m.id) + '" aria-label="지우기">✕</button></summary>' +
+          (rest ? '<div class="memo-body">' + esc(rest) + '</div>' : '') +
+          '</details></li>';
       }).join('') : '<li class="empty small">상소문이 없습니다.</li>';
     }
   }
