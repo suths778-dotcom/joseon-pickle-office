@@ -1906,7 +1906,8 @@ const App = (function () {
   function whoOf(m) {
     if (m.who === 'master') return { name: '전하', mark: '殿', color: '#b78a1e' };
     if (m.who === 'gemini') return { name: '우의정 제미나이', mark: '우', color: '#2563eb' };
-    if (m.who === 'sosin') {
+    /* who 없이 저장된 옛 기록(다른 기기·AI 페이지가 쓴 글)도 표식 ㄱ·이름 소신이면 영의정으로 본다 */
+    if (m.who === 'sosin' || (!m.who && (m.mark === 'ㄱ' || m.name === '소신'))) {
       const nm = (state.pickles.sosin && state.pickles.sosin.name) || '소신';
       return { name: /^영의정/.test(nm) ? nm : '영의정 ' + nm, mark: 'ㄱ', color: '#a3261d' };
     }
