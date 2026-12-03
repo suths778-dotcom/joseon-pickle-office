@@ -669,7 +669,7 @@ function spriteImg(src, cls) {
    어전 무대 · 자율 배회 엔진
    ===================================================================== */
 var Stage = (function () {
-  var root = null, layer = null;
+  var root = null, layer = null, tagLayer = null;
   var W = 0, H = 0;
   var actors = {};
   var lastT = 0, raf = null;
@@ -718,6 +718,8 @@ var Stage = (function () {
     if (!root) return;
     W = root.clientWidth || 0;
     H = root.clientHeight || 0;
+    /* 화면 폭이 바뀌면 이름표 글자 크기도 바뀔 수 있으니 폭을 다시 잰다 */
+    for (var aid in actors) actors[aid]._tagW = 0;
     var img = document.querySelector('.hall-img');
     if (img) img.style.objectPosition = (focusX() * 100).toFixed(1) + '% 50%';
     var simg = document.querySelector('.hall-img-seat');
@@ -857,6 +859,7 @@ var Stage = (function () {
   function boot() {
     root = document.getElementById('palace');
     layer = document.getElementById('stageActors');
+    tagLayer = document.getElementById('tagLayer');
     if (!root || !layer) return;
     applyGeom();
     measure();
@@ -894,8 +897,12 @@ var Stage = (function () {
         '<span class="fig fig-stand">' + frameImgs(d.id) + '</span>' +
         '<span class="bubble"></span>' +
         '<span class="bubble task"></span>' +
-      '</span>' +
-      '<span class="name-tag"><i class="dot"></i><b class="nm">' + esc(d.name) + '</b></span>';
+      '</span>';
+    /* 이름표는 인물 위 별도 레이어에 붙여 앞사람 몸에 가리지 않게 */
+    var tagEl = document.createElement('span');
+    tagEl.className = 'name-tag' + (d.id === 'master' ? ' master-tag' : '');
+    tagEl.innerHTML = '<i class="dot"></i><b class="nm">' + esc(d.name) + '</b>';
+    if (tagLayer) tagLayer.appendChild(tagEl);
     layer.appendChild(el);
     var bestX = 0, bestY = 0, bestD = -1;
     for (var gi = 0; gi < 10; gi++) {
@@ -927,9 +934,10 @@ var Stage = (function () {
       taskBubble: el.querySelector('.bubble.task'),
       taskText: '',
       shadow: el.querySelector('.shadow'),
-      dot: el.querySelector('.name-tag .dot'),
-      nameEl: el.querySelector('.name-tag .nm'),
-      nameElS: el.querySelector('.name-tag .nm-s'),
+      dot: tagEl.querySelector('.dot'),
+      nameEl: tagEl.querySelector('.nm'),
+      nameElS: null,
+      tagEl: tagEl,
       pointTimer: null
     };
     if (a.seated) { a.x = STAND_SPOT.x; a.y = STAND_SPOT.y; }
@@ -972,7 +980,7 @@ var Stage = (function () {
       if (a.name !== d.name) {
         a.name = d.name;
         if (a.nameEl) a.nameEl.textContent = d.name;
-        if (a.nameElS) a.nameElS.textContent = shortName(d.name);
+        a._tagW = 0;
       }
       a.status = d.status;
       /* 집무 중인 신하 머리 위에 지금 하는 일을 늘 띄워 둔다 */
@@ -993,6 +1001,8 @@ var Stage = (function () {
       if (!seen[id]) {
         var el = actors[id].el;
         if (el && el.parentNode) el.parentNode.removeChild(el);
+        var tg = actors[id].tagEl;
+        if (tg && tg.parentNode) tg.parentNode.removeChild(tg);
         delete actors[id];
       }
     });
@@ -1443,6 +1453,33 @@ var Stage = (function () {
     a.frame = want;
   }
 
+  /* 이름표를 인물 위 별도 레이어에 앉힌다 — 삼정승은 발밑에, 전하는 관 바로 위에 */
+  function placeTag(a) {
+    var t = a.tagEl;
+    if (!t) return;
+    if (!a._tagW) {
+      a._tagW = t.offsetWidth || 64;
+      a._tagH = t.offsetHeight || 19;
+    }
+    var f = fit();
+    var gap = Math.max(10, Math.min(18, Math.round(16 * f.sc)));
+    var cx, top;
+    if (a.seated) {
+      var hp = artPoint(SEAT_HEAD.x, SEAT_HEAD.y);
+      cx = hp.x;
+      top = hp.y - gap - a._tagH;
+    } else {
+      var fp = artPoint(a.x, a.y);
+      cx = fp.x;
+      if (a.id === 'master') top = fp.y - (a.h || 100) - gap - a._tagH;
+      else top = fp.y + 9;                       /* 발밑 그림자 바로 아래 */
+    }
+    var half = a._tagW / 2;
+    cx = clamp(cx, half + 4, Math.max(half + 4, W - half - 4));
+    t.style.transform = 'translate3d(' + (cx - half).toFixed(1) + 'px,' + top.toFixed(1) + 'px,0)';
+    t.style.zIndex = String(a.seated ? 96 : (100 + Math.round(depthOf(a.y) * 200)));
+  }
+
   function draw(a) {
     var el = a.el;
     if (a.seated) {
@@ -1517,6 +1554,7 @@ var Stage = (function () {
       el.setAttribute('aria-label', lab);
       el.title = lab;
     }
+    placeTag(a);
     var working = a.status === 'working' && !a.seated;
     if (a._work !== working) { el.classList.toggle('working', working); a._work = working; }
     if (a._status !== a.status) {

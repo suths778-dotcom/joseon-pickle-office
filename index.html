@@ -170,25 +170,33 @@
       radial-gradient(ellipse 50% 60% at 50% 50%, rgba(12,6,1,.78), rgba(16,9,2,.55) 40%, rgba(20,12,3,.22) 68%, rgba(24,14,4,0) 86%),
       radial-gradient(ellipse 50% 50% at 50% 50%, rgba(30,18,6,.34), rgba(30,18,6,0) 78%);
     filter:blur(2px);opacity:.72;transform:translate(-50%,50%);pointer-events:none}
-  .actor .name-tag{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:9px;
+  .actor .name-tag{position:absolute;left:0;top:0;transform:translateX(-50%);margin-top:9px;
     display:inline-flex;align-items:center;gap:4px;padding:2px 7px 3px;border-radius:999px;
     background:rgba(22,14,7,.74);border:1px solid rgba(255,238,200,.22);color:#fff;white-space:nowrap;
     font-size:10px;line-height:1.25;letter-spacing:.02em;text-shadow:0 1px 1px rgba(0,0,0,.55);
     box-shadow:0 2px 6px rgba(0,0,0,.28);pointer-events:none;backdrop-filter:blur(1.5px)}
-  .actor .name-tag b{font-weight:600}
+  /* 이름표는 인물 레이어 위에 따로 떠 있다 — 앞사람 몸에 가려지지 않는다 */
+  .tag-layer{position:absolute;inset:0;z-index:860;pointer-events:none;overflow:hidden}
+  .tag-layer .name-tag{position:absolute;left:0;top:0;transform:translate3d(0,0,0);margin:0;
+    display:inline-flex;align-items:center;gap:4px;padding:2px 7px 3px;border-radius:999px;
+    background:rgba(22,14,7,.78);border:1px solid rgba(255,238,200,.24);color:#fff;white-space:nowrap;
+    font-size:10px;line-height:1.25;letter-spacing:.02em;text-shadow:0 1px 1px rgba(0,0,0,.6);
+    box-shadow:0 2px 6px rgba(0,0,0,.34);pointer-events:none;backdrop-filter:blur(1.5px);will-change:transform}
+  .tag-layer .name-tag.master-tag{background:rgba(58,36,10,.86);border-color:rgba(232,200,96,.6);color:#ffeec2}
+  .actor .name-tag b,.tag-layer .name-tag b{font-weight:600}
   .actor .name-tag .nm-s{display:none}
   /* 좁은 화면에서는 이름까지 보이게 — ‘소신(영)’ 꼴 */
   @media (max-width:520px){
     .actor .name-tag{padding:1px 4px 1px;font-size:9px;gap:2px;letter-spacing:-.01em}
+    .tag-layer .name-tag{padding:1px 4px 1px;font-size:9px;gap:2px;letter-spacing:-.01em}
   }
-  .actor .name-tag .dot{width:5px;height:5px;border-radius:50%;background:#c9a227;flex:0 0 auto;box-shadow:0 0 4px rgba(201,162,39,.8)}
-  .actor .name-tag .dot.working{background:#3fd07f;box-shadow:0 0 5px rgba(63,208,127,.9)}
-  .actor .name-tag .dot.away{background:#8a7a63}
+  .actor .name-tag .dot,.tag-layer .name-tag .dot{width:5px;height:5px;border-radius:50%;background:#c9a227;flex:0 0 auto;box-shadow:0 0 4px rgba(201,162,39,.8)}
+  .actor .name-tag .dot.working,.tag-layer .name-tag .dot.working{background:#3fd07f;box-shadow:0 0 5px rgba(63,208,127,.9)}
+  .actor .name-tag .dot.away,.tag-layer .name-tag .dot.away{background:#8a7a63}
   .actor.master .name-tag{background:rgba(58,36,10,.82);border-color:rgba(232,200,96,.55);color:#ffeec2}
   .actor.master .name-tag .dot{background:#ffd25e}
   /* 전하는 이름패를 머리 위에 단다(어좌 위에서도, 마루에 내려와도) — 앞마루 삼정승의 사모·머리와 겹치지 않고
      마루 앞끝까지 거동해도 이름표가 화면 밖으로 잘리지 않는다 */
-  .actor.master .name-tag{top:auto;bottom:calc(100% + var(--seat-gap,6px));margin-top:0}
   .actor.master .bubble{bottom:calc(100% + var(--seat-gap,6px) + 24px)}
   .actor.master.seated .bubble{bottom:calc(100% + var(--seat-gap,6px) + 26px)}
   /* 전하가 앉아 있을 때의 이름표·말풍선 꼬리(그림 속 전하 머리 위) */
@@ -596,6 +604,7 @@
       </div>
 
       <div class="stage-actors" id="stageActors"></div>
+      <div class="tag-layer" id="tagLayer"></div>
 
       <div class="stage-hud">
         <button class="hud-btn hud-gold" id="orderBtn" type="button" aria-label="손가락으로 지시하기">지시</button>
@@ -715,6 +724,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=20261204walk4"></script>
+<script src="app.js?v=20261204walk5"></script>
 </body>
 </html>
