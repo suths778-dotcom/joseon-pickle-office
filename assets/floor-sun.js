@@ -61,23 +61,31 @@
     }
   };
 
-  /* 창호문에서 마루 대각선 아래로 쏟아지는 빛줄기 (그림 좌표 사각형) */
+  /* 창호문에서 마루 대각선 아래로 쏟아지는 빛줄기
+     — 창호 아래쪽에서 시작해 같은 기울기(shift)로 마루에 내려앉는다 */
   var BEAMS = {
     anime: [
-      [[1146, 10], [1226, 10], [812, 900], [692, 900]],
-      [[1258, 10], [1356, 10], [898, 900], [758, 900]],
-      [[1388, 10], [1498, 10], [1012, 900], [872, 900]],
-      [[1520, 10], [1600, 10], [1116, 900], [996, 900]],
-      [[1600, 60], [1600, 250], [1210, 900], [1136, 900]]
+      { x0: 1128, x1: 1206, y0: 150, shift: -336 },
+      { x0: 1236, x1: 1322, y0: 132, shift: -336 },
+      { x0: 1350, x1: 1444, y0: 120, shift: -336 },
+      { x0: 1472, x1: 1572, y0: 110, shift: -336 }
     ],
     webtoon: [
-      [[1060, 30], [1136, 30], [726, 900], [612, 900]],
-      [[1180, 30], [1272, 30], [826, 900], [692, 900]],
-      [[1300, 30], [1400, 30], [936, 900], [800, 900]],
-      [[1420, 30], [1520, 30], [1044, 900], [908, 900]],
-      [[1540, 30], [1600, 30], [1150, 900], [1020, 900]]
+      { x0: 802, x1: 878, y0: 262, shift: -300 },
+      { x0: 940, x1: 1022, y0: 256, shift: -300 },
+      { x0: 1066, x1: 1154, y0: 250, shift: -300 },
+      { x0: 1198, x1: 1292, y0: 246, shift: -300 },
+      { x0: 1330, x1: 1430, y0: 242, shift: -300 },
+      { x0: 1464, x1: 1600, y0: 240, shift: -300 }
     ]
   };
+  /* 빛줄기 사각형(그림 좌표): 위(창호) → 아래(마루) */
+  function beamQuad(b) {
+    return [
+      [b.x0, b.y0], [b.x1, b.y0],
+      [b.x1 + b.shift, ART_H], [b.x0 + b.shift, ART_H]
+    ];
+  }
 
   /* ---------- 작은 도구 ---------- */
   function rand(i, j) {
@@ -218,14 +226,14 @@
     ctx.filter = 'blur(30px)';
     var patches = BEAMS[theme] || BEAMS.anime;
     for (var pi = 0; pi < patches.length; pi++) {
-      var b = patches[pi];
+      var pb = beamQuad(patches[pi]);
       ctx.beginPath();
-      ctx.moveTo(b[3][0] - 26, ART_H);
-      ctx.lineTo(b[2][0] + 26, ART_H);
-      ctx.lineTo((b[1][0] + b[2][0]) / 2 + 80, 690);
-      ctx.lineTo((b[0][0] + b[3][0]) / 2 - 80, 690);
+      ctx.moveTo(pb[3][0] - 20, ART_H);
+      ctx.lineTo(pb[2][0] + 20, ART_H);
+      ctx.lineTo(pb[2][0] + 60, 640);
+      ctx.lineTo(pb[3][0] - 60, 640);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(' + lc.join(',') + ',' + (0.12 + 0.05 * rand(pi, 3)).toFixed(2) + ')';
+      ctx.fillStyle = 'rgba(' + lc.join(',') + ',' + (0.14 + 0.04 * rand(pi, 3)).toFixed(2) + ')';
       ctx.fill();
     }
     /* 창호 반사 — 오른쪽 마루에 길게 비친 창살 */
@@ -286,48 +294,52 @@
     ctx.globalCompositeOperation = 'screen';
 
     /* 창호지 전체가 환하게 번지는 빛 */
-    var wg = ctx.createRadialGradient(1420, 240, 40, 1420, 240, 620);
-    wg.addColorStop(0, 'rgba(' + lc.join(',') + ',0.20)');
-    wg.addColorStop(0.5, 'rgba(' + lc.join(',') + ',0.07)');
+    var wg = ctx.createRadialGradient(1420, 250, 40, 1420, 250, 560);
+    wg.addColorStop(0, 'rgba(' + lc.join(',') + ',0.14)');
+    wg.addColorStop(0.5, 'rgba(' + lc.join(',') + ',0.045)');
     wg.addColorStop(1, 'rgba(' + lc.join(',') + ',0)');
     ctx.fillStyle = wg;
     ctx.fillRect(0, 0, ART_W, ART_H);
 
-    /* 빛기둥 — 부드러운 다중 대각선 */
     for (var i = 0; i < beams.length; i++) {
-      var b = beams[i];
-      var g = ctx.createLinearGradient(b[0][0], b[0][1], b[2][0], b[2][1]);
+      var q = beamQuad(beams[i]);
+
+      /* 빛기둥 몸통 — 창호에서 마루로 내려앉는 대각선 */
+      var g = ctx.createLinearGradient(q[0][0], q[0][1], q[2][0], q[2][1]);
       g.addColorStop(0, 'rgba(' + lc.join(',') + ',0.02)');
-      g.addColorStop(0.30, 'rgba(' + lc.join(',') + ',' + (0.055 + i * 0.008).toFixed(3) + ')');
-      g.addColorStop(0.72, 'rgba(' + lc.join(',') + ',' + (0.10 + i * 0.012).toFixed(3) + ')');
-      g.addColorStop(1, 'rgba(' + lc.join(',') + ',0.03)');
-      ctx.filter = 'blur(22px)';
+      g.addColorStop(0.24, 'rgba(' + lc.join(',') + ',' + (0.10 + i * 0.006).toFixed(3) + ')');
+      g.addColorStop(0.64, 'rgba(' + lc.join(',') + ',' + (0.18 + i * 0.008).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(' + lc.join(',') + ',0.05)');
+      ctx.filter = 'blur(11px)';
       ctx.fillStyle = g;
-      beamPath(ctx, b);
+      beamPath(ctx, q);
       ctx.fill();
 
-      /* 빛기둥 가운데의 밝은 심 */
-      ctx.filter = 'blur(9px)';
-      ctx.globalAlpha = 0.5;
-      ctx.fillStyle = 'rgba(' + lc.join(',') + ',0.16)';
+      /* 가운데 밝은 심 */
+      var cx0 = q[0][0] * 0.66 + q[1][0] * 0.34, cx1 = q[0][0] * 0.34 + q[1][0] * 0.66;
+      var bx0 = q[3][0] * 0.66 + q[2][0] * 0.34, bx1 = q[3][0] * 0.34 + q[2][0] * 0.66;
+      var g2 = ctx.createLinearGradient(0, q[0][1], 0, ART_H);
+      g2.addColorStop(0, 'rgba(' + lc.join(',') + ',0.02)');
+      g2.addColorStop(0.52, 'rgba(' + lc.join(',') + ',0.17)');
+      g2.addColorStop(1, 'rgba(' + lc.join(',') + ',0.07)');
+      ctx.filter = 'blur(5px)';
+      ctx.fillStyle = g2;
       ctx.beginPath();
-      var cx0 = (b[0][0] * 0.72 + b[1][0] * 0.28), cx1 = (b[0][0] * 0.28 + b[1][0] * 0.72);
-      var bx0 = (b[3][0] * 0.72 + b[2][0] * 0.28), bx1 = (b[3][0] * 0.28 + b[2][0] * 0.72);
-      ctx.moveTo(cx0, ART_H);
-      ctx.lineTo(cx1, ART_H);
-      ctx.lineTo(bx1, b[2][1] + 120);
-      ctx.lineTo(bx0, b[2][1] + 120);
+      ctx.moveTo(cx0, q[0][1]);
+      ctx.lineTo(cx1, q[0][1]);
+      ctx.lineTo(bx1, ART_H);
+      ctx.lineTo(bx0, ART_H);
       ctx.closePath();
       ctx.fill();
-      ctx.globalAlpha = 1;
 
       /* 마루에 닿는 빛 웅덩이 */
-      ctx.filter = 'blur(30px)';
-      var mg = ctx.createRadialGradient((b[3][0] + b[2][0]) / 2, 880, 10, (b[3][0] + b[2][0]) / 2, 880, 260);
+      var mx = (q[3][0] + q[2][0]) / 2;
+      ctx.filter = 'blur(34px)';
+      var mg = ctx.createRadialGradient(mx, ART_H - 24, 8, mx, ART_H - 24, 250);
       mg.addColorStop(0, 'rgba(' + lc.join(',') + ',0.26)');
       mg.addColorStop(1, 'rgba(' + lc.join(',') + ',0)');
       ctx.fillStyle = mg;
-      ctx.fillRect(0, 600, ART_W, 300);
+      ctx.fillRect(mx - 300, ART_H - 330, 600, 330);
     }
     ctx.filter = 'none';
     ctx.restore();
