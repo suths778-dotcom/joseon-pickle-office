@@ -605,8 +605,8 @@ var THEMES = {
   webtoon: {
     id: 'webtoon', label: '트렌디 웹툰', short: '웹툰', dir: 'assets/themes/webtoon/',
     geom: {
-      floor: [[300, 568], [500, 600], [700, 610], [930, 600], [1170, 548], [1170, 656], [300, 656]],
-      yFar: 548, yNear: 656,
+      floor: [[245, 556], [500, 600], [710, 612], [930, 600], [1170, 548], [1170, 652], [245, 652]],
+      yFar: 548, yNear: 652,
       seatHead: { x: 318, y: 116 },
       kingStand: { x: 660, y: 618 }
     }
@@ -797,7 +797,7 @@ var Stage = (function () {
     var head = (base * 1.16) / f.sc;
     var rect = {
       x0: v.x0 + mx, x1: v.x1 - mx,
-      y0: v.y0 + head, y1: v.y1 - 34 / f.sc
+      y0: v.y0 + head, y1: v.y1 - 28 / f.sc
     };
     if (rect.x0 >= rect.x1 || rect.y0 >= rect.y1) { FLOOR_CLIP = []; return; }
     FLOOR_CLIP = clipPoly(FLOOR.poly, rect);
@@ -865,7 +865,7 @@ var Stage = (function () {
     layer.appendChild(el);
     var bestX = 0, bestY = 0, bestD = -1;
     for (var gi = 0; gi < 10; gi++) {
-      var gsp = pickSpot(d.room);
+      var gsp = pickSpot(d.room, d.id);
       var gx = gsp.x, gy = gsp.y;
       var gd = 1e9;
       for (var oid2 in actors) {
@@ -959,20 +959,24 @@ var Stage = (function () {
     a.walking = true;
   }
 
-  /* 방(탭)별로 마루의 어느 쪽을 주로 거니는지 — 집현전은 왼쪽, 홍문관은 오른쪽 */
-  function roomBand(room) {
-    if (room === 'jiphyeonjeon') return [0.02, 0.58];
-    if (room === 'library') return [0.42, 0.98];
-    if (room === 'secretariat') return [0.18, 0.82];
-    return [0, 1];
+  /* 세 정승은 저마다의 자리(레인)를 오가며 걷는다 — 어좌 앞에 나란히 서되 서로 겹치지 않게 */
+  var LANE = { sosin: 0.15, claude: 0.5, gemini: 0.85 };
+  function roomShift(room) {
+    if (room === 'library') return 0.10;
+    if (room === 'jiphyeonjeon') return -0.10;
+    return 0;
   }
-  function pickSpot(room) {
+  function pickSpot(room, id) {
     var poly = walkPoly();
     if (!poly || poly.length < 3) return { x: STAND_SPOT.x, y: STAND_SPOT.y };
     var b = polyBBox(poly);
-    var band = roomBand(room);
-    var x0 = b.x0 + (b.x1 - b.x0) * band[0];
-    var x1 = b.x0 + (b.x1 - b.x0) * band[1];
+    var lane = (id && LANE[id] != null) ? LANE[id] : 0.5;
+    lane += roomShift(room) + (Math.random() - 0.5) * 0.16;
+    var half = 0.19;
+    var lo = clamp(lane - half, 0, 1), hi = clamp(lane + half, 0, 1);
+    if (hi - lo < 0.06) { lo = clamp(lane - 0.06, 0, 1); hi = clamp(lane + 0.06, 0, 1); }
+    var x0 = b.x0 + (b.x1 - b.x0) * lo;
+    var x1 = b.x0 + (b.x1 - b.x0) * hi;
     for (var i = 0; i < 40; i++) {
       var x = x0 + Math.random() * (x1 - x0);
       var y = b.y0 + Math.random() * (b.y1 - b.y0);
@@ -987,7 +991,7 @@ var Stage = (function () {
     /* 여러 후보 중 다른 이들과 가장 떨어진 자리로 */
     var best = null, bestD = -1;
     for (var i = 0; i < 6; i++) {
-      var sp = pickSpot(a.room);
+      var sp = pickSpot(a.room, a.id);
       var d = 1e9;
       for (var oid in actors) {
         if (oid === a.id) continue;
@@ -1176,7 +1180,7 @@ var Stage = (function () {
   function kingGoTo(roomId) {
     var a = actors.master;
     if (!a || a.seated) return;
-    var sp = pickSpot(roomId === 'throne' ? 'hall' : roomId);
+    var sp = pickSpot(roomId === 'throne' ? 'hall' : roomId, 'master');
     goTo(a, sp.x, sp.y);
   }
 
@@ -1207,8 +1211,8 @@ var Stage = (function () {
         var sx = (a.x - o.x) * ff.sc;
         var sy = (a.y - o.y) * ff.sc;
         /* 인물 크기에 맞춘 간격 — 화면이 좁아도 앞뒤로 갈라서게 */
-        var sepX = Math.max(72, (a.w || 90) * 1.0);
-        var sepY = Math.max(56, (a.h || 120) * 0.5);
+        var sepX = Math.max(78, (a.w || 90) * 1.02);
+        var sepY = Math.max(34, (a.h || 120) * 0.30);
         if (Math.abs(sy) > sepY * 1.7 || Math.abs(sx) > sepX * 1.7) continue;
         var kk = a.walking ? 0.35 : 1.0;
         if (Math.abs(sx) < sepX) {
