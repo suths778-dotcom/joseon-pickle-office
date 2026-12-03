@@ -18,11 +18,11 @@ const ROOM_MAP = {};
 ROOMS.forEach(function (r) { ROOM_MAP[r.id] = r; });
 
 /* 삼정승 체제 — 영의정 소신 · 좌의정 클로드 · 우의정 제미나이.
-   post 는 어좌 앞 마루에 나란히 서는 자리(마루 plan 좌표). */
+   세 정승은 어좌 앞 넓은 마루를 함께 거닌다(무대 엔진이 자리를 고른다). */
 const PICKLE_DEFAULTS = [
-  { id: 'sosin',  name: '영의정 소신',   mark: 'ㄱ', color: '#a3261d', role: '영의정 · 전담 비서',   home: 'secretariat', status: 'idle', post: { u: 0.448, w: 0.820 } },
-  { id: 'claude', name: '좌의정 클로드', mark: '좌', color: '#6d28d9', role: '좌의정 · 즉답·전략',   home: 'secretariat', status: 'idle', post: { u: 0.575, w: 0.692 } },
-  { id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '우의정 · 즉답·요약', home: 'secretariat', status: 'idle', post: { u: 0.703, w: 0.564 } }
+  { id: 'sosin',  name: '영의정 소신',   mark: 'ㄱ', color: '#a3261d', role: '영의정 · 전담 비서',   home: 'secretariat', status: 'idle' },
+  { id: 'claude', name: '좌의정 클로드', mark: '좌', color: '#6d28d9', role: '좌의정 · 즉답·전략',   home: 'secretariat', status: 'idle' },
+  { id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '우의정 · 즉답·요약', home: 'secretariat', status: 'idle' }
 ];
 const PICKLE_DEFAULT_MAP = {};
 PICKLE_DEFAULTS.forEach(function (d) { PICKLE_DEFAULT_MAP[d.id] = d; });
@@ -86,6 +86,8 @@ function esc(s) {
 }
 function shortName(name) {
   var t = String(name || '').trim().split(/\s+/);
+  /* ‘영의정 소신’ → ‘소신(영)’ : 좁은 화면에서도 누가 누구인지 바로 보이게 */
+  if (t.length > 1 && /의정$/.test(t[0])) return t.slice(1).join(' ') + '(' + t[0].charAt(0) + ')';
   return t[0] || '';
 }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -585,15 +587,29 @@ async function callAI(history, seatId, opts) {
    - webtoon : 트렌디 웹툰풍 (검붉은 금장 · 광택)
    각 테마 폴더에 room.jpg 와 캐릭터 5종(투명 PNG·높이 440px)을 둔다. */
 var THEME_KEY = 'josen.theme.v1';
-var SPRITE_VER = '20261203t1';
+var SPRITE_VER = '20261203u2';
+/* geom 은 그림 좌표(1200×675)로 적는다.
+   floor    = 발이 디뎌도 되는 마루 영역(계단 턱·단상 아래 넓은 마루만)
+   yFar/yNear = 마루의 먼 끝·가까운 끝(원근 크기 기준)
+   seatHead = 어좌에 앉은 전하의 관(이름표·말풍선 자리), kingStand = 어좌에서 내려와 서는 마루 자리 */
 var THEMES = {
   anime: {
     id: 'anime', label: '극장판 애니', short: '애니', dir: 'assets/themes/anime/',
-    geom: { AX: 610, AY: 445, BW: 430, BD: 105, seatX: 320, seatY: 330, seatFrac: 0.56, standU: 0.66, standW: 0.84, dais: 0.30 }
+    geom: {
+      floor: [[250, 556], [540, 624], [762, 572], [1012, 556], [1088, 648], [250, 664]],
+      yFar: 556, yNear: 660,
+      seatHead: { x: 283, y: 152 },
+      kingStand: { x: 630, y: 604 }
+    }
   },
   webtoon: {
     id: 'webtoon', label: '트렌디 웹툰', short: '웹툰', dir: 'assets/themes/webtoon/',
-    geom: { AX: 640, AY: 400, BW: 420, BD: 110, seatX: 350, seatY: 250, seatFrac: 0.56, standU: 0.66, standW: 0.84, dais: 0.30 }
+    geom: {
+      floor: [[268, 516], [600, 618], [902, 632], [1160, 610], [1160, 672], [268, 672]],
+      yFar: 516, yNear: 672,
+      seatHead: { x: 318, y: 116 },
+      kingStand: { x: 648, y: 624 }
+    }
   }
 };
 var THEME_ORDER = ['anime', 'webtoon'];
@@ -607,8 +623,9 @@ function readTheme() {
 var CUR_THEME = readTheme();
 function themeCfg() { return THEMES[CUR_THEME] || THEMES.anime; }
 function roomSrc() { return themeCfg().dir + 'room.jpg?v=' + SPRITE_VER; }
-function spriteSrc(id, seated) {
-  var key = (id === 'master') ? (seated ? 'king-sit' : 'king-stand') : id;
+function seatedSrc() { return themeCfg().dir + 'room-seated.jpg?v=' + SPRITE_VER; }
+function spriteSrc(id) {
+  var key = (id === 'master') ? 'king-stand' : id;
   return themeCfg().dir + key + '.png?v=' + SPRITE_VER;
 }
 function spriteImg(src, cls) {
@@ -624,43 +641,39 @@ var Stage = (function () {
   var actors = {};
   var lastT = 0, raf = null;
   var reduce = false;
-  /* ---- 45도 쿼터뷰 방 좌표계 ----
-     마루는 plan(바닥 평면) u·w 두 축으로 깔리고, 화면에는 마름모로 투영된다.
-     AX·AY = 마루 뒤 모서리, BW = 가로 반지름, BD = 세로 반지름(부감 압축). */
+  /* ---- 그림 좌표계 ----
+     배경(room.jpg 1600×900)과 같은 16:9 를 그림 좌표 1200×675 로 쓴다.
+     발은 마루 폴리곤(테마별 floor) 위에만 디디고, y 가 클수록 앞(가깝다). */
   var ART_W = 1200, ART_H = 675;   // 배경 이미지와 같은 16:9 (object-fit:cover 와 좌표 일치)
-  /* 화풍 테마별 배경 좌표 — applyGeom() 이 테마를 따라 갈아 끼운다.
-     AX·AY = 마루 뒤 모서리(단상 계단 바로 앞), BW = 가로 반지름, BD = 부감 압축 */
-  var AX = 610, AY = 445, BW = 430, BD = 105;
-  var CHAR_H = 168;                                  // 캐릭터 키(그림 단위)
-  var SEAT = { x: 320, y: 335 };                     // 어좌 착석 기준점(그림 좌표)
-  var SEAT_FRAC = 0.56;
-  var STAND_SPOT = { x: 0.72, y: 0.72 };             // 어좌에서 내려와 마루 앞에 서는 자리
-  var DAIS_LIMIT = 0.30;                             // 단상 앞 경계(plan)
-  var PROPS = [];                                    // 밟고 지나가지 못할 소품(배경에 포함)
-  var ZONES = {
-    throne:       { x: [0.40, 0.54], y: [0.42, 0.56] },
-    secretariat:  { x: [0.40, 0.60], y: [0.58, 0.80] },
-    hall:         { x: [0.58, 0.80], y: [0.42, 0.62] },
-    jiphyeonjeon: { x: [0.38, 0.54], y: [0.70, 0.86] },
-    library:      { x: [0.60, 0.86], y: [0.70, 0.90] }
-  };
+  var CHAR_H = 178;                                  // 캐릭터 키(그림 단위)
+  var FLOOR = { poly: [], yFar: 0, yNear: 1 };       // 테마별 마루(그림 좌표)
+  var SEAT_HEAD = { x: 283, y: 152 };                // 어좌에 앉은 전하의 관(그림 좌표)
+  var STAND_SPOT = { x: 630, y: 604 };               // 어좌에서 내려와 마루에 서는 자리
+  var FLOOR_CLIP = [];                               // 화면에 보이는 만큼만 잘라낸 마루
+  var bgSeat = false;
 
   function applyGeom() {
     var g = themeCfg().geom;
-    AX = g.AX; AY = g.AY; BW = g.BW; BD = g.BD;
-    SEAT = { x: g.seatX, y: g.seatY };
-    SEAT_FRAC = g.seatFrac;
-    STAND_SPOT = { x: g.standU, y: g.standW };
-    DAIS_LIMIT = g.dais;
+    FLOOR.poly = g.floor;
+    FLOOR.yFar = g.yFar; FLOOR.yNear = g.yNear;
+    SEAT_HEAD = { x: g.seatHead.x, y: g.seatHead.y };
+    STAND_SPOT = { x: g.kingStand.x, y: g.kingStand.y };
     var img = document.querySelector('.hall-img');
     if (img) img.src = roomSrc();
+    var simg = document.querySelector('.hall-img-seat');
+    if (simg) simg.src = seatedSrc();
+    try { document.documentElement.setAttribute('data-theme', CUR_THEME); } catch (e) { /* 무시 */ }
+    clipFloor();
   }
   var LINES = {
     master: ['으음…', '어명을 살펴보자', '차 한 잔 오너라', '누구 없느냐?', '허허, 좋구나', '오늘도 바쁘도다'],
     working: ['열일 중이옵니다', '어명 살피는 중…', '곧 올리겠사옵니다', '잠시만 기다리시옵소서'],
     idle: ['전하, 부르셨사옵니까?', '차 한 잔 하시지요', '네, 들었사옵니다', '오늘도 평안하시옵니까'],
     order: ['여봐라!', '이 일을 처리하거라!', '네가 맡거라!', '어명이니라!'],
-    obey: ['네, 전하!', '명을 받들겠사옵니다', '즉시 하겠사옵니다', '분부대로 하겠사옵니다']
+    obey: ['네, 전하!', '명을 받들겠사옵니다', '즉시 하겠사옵니다', '분부대로 하겠사옵니다'],
+    chat: ['자네 생각은 어떤가?', '이 안건 말이지…', '마루 바닥이 참 좋구먼', '차 한 잔 어떠신가', '어명이 하문을 내리셨네'],
+    chatReply: ['좋은 생각이오', '그리 하시게나', '제 생각도 같사옵니다', '허허, 그렇지요', '잠시만 더 지켜보시지요'],
+    chatWork: ['이 상소문 좀 돕게', '이 버전 어때 보이나?', '서류 정리가 끝나갑니더', '거의 다 되었사옵니다']
   };
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -672,6 +685,9 @@ var Stage = (function () {
     H = root.clientHeight || 0;
     var img = document.querySelector('.hall-img');
     if (img) img.style.objectPosition = (focusX() * 100).toFixed(1) + '% 50%';
+    var simg = document.querySelector('.hall-img-seat');
+    if (simg) simg.style.objectPosition = (focusX() * 100).toFixed(1) + '% 50%';
+    clipFloor();
   }
 
   /* 무대 그림 좌표 → 화면 좌표 (preserveAspectRatio slice, 세로 화면은 왼쪽으로 쏠아 어좌를 담는다) */
@@ -697,11 +713,6 @@ var Stage = (function () {
     var f = fit();
     return { x: f.ox + ax * f.sc, y: f.oy + ay * f.sc, s: f.sc };
   }
-  /* plan(u,w) → 그림 좌표 */
-  function floorArt(u, w) {
-    return { x: AX + BW * (u - w), y: AY + BD * (u + w) };
-  }
-
   function baseHeight() {
     var f = fit();
     /* 화면 폭과 무관하게 같은 비율 — 좁은 화면에서도 세로 여유(이름표·단상)를 지키려 1.06 */
@@ -709,61 +720,103 @@ var Stage = (function () {
     return Math.max(18, CHAR_H * f.sc * boost);
   }
 
-  /* 캐릭터 몸 너비만큼 마루 가장자리에서 띄운다 */
-  function floorMargin() {
-    var half = baseHeight() * 0.76 / 2 + 4;
-    return clamp(half / (BW * fit().sc), 0.045, 0.15);
+  /* ---------- 마루(폴리곤) 위 좌표 ---------- */
+  function pointInPoly(x, y, poly) {
+    var inside = false;
+    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      var xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
   }
-
-  /* 마름모 마루 안쪽 + 단상·소품 회피 + 화면에 보이는 영역 안으로 */
-  function floorLimits(m) {
-    var f = fit();
-    var v = visibleArt();
-    var base = baseHeight();
-    var halfArt = (base * 0.76 * 1.12 / 2 + 8) / f.sc;      /* 화면 px → 그림 단위(가장 큰 몸 너비 기준) */
-    var headArt = (base * 1.05) / f.sc;
-    var dMin = (v.x0 + halfArt - AX) / BW;
-    var dMax = (v.x1 - halfArt - AX) / BW;
-    var sMin = Math.max((v.y0 + headArt - AY) / BD, 2 * m);
-    var sMax = Math.min((v.y1 - 8 - AY) / BD, 2 - 2 * m);
-    if (dMin > dMax) { var c = (dMin + dMax) / 2; dMin = dMax = c; }
-    if (sMin > sMax) { var c2 = (sMin + sMax) / 2; sMin = sMax = c2; }
-    return { dMin: dMin, dMax: dMax, sMin: sMin, sMax: sMax };
+  function nearestOnPoly(x, y, poly) {
+    var best = null, bd = Infinity;
+    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      var ax = poly[j][0], ay = poly[j][1], bx = poly[i][0], by = poly[i][1];
+      var dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+      var t = L2 ? (((x - ax) * dx + (y - ay) * dy) / L2) : 0;
+      t = clamp(t, 0, 1);
+      var px = ax + dx * t, py = ay + dy * t;
+      var d = (px - x) * (px - x) + (py - y) * (py - y);
+      if (d < bd) { bd = d; best = { x: px, y: py }; }
+    }
+    return best;
   }
-
-  function clampFloor(u, w) {
-    var m = floorMargin();
-    var lim = floorLimits(m);
-    var s = clamp(u + w, lim.sMin, lim.sMax);
-    /* 주어진 s 에서 u,w 를 마루 안쪽으로 두는 (u-w) 의 실제 범위 */
-    var dLo = Math.max(lim.dMin, 2 * m - s, s - 2 * (1 - m));
-    var dHi = Math.min(lim.dMax, 2 * (1 - m) - s, s - 2 * m);
-    if (dLo > dHi) { var dc = (dLo + dHi) / 2; dLo = dHi = dc; }
-    var d = clamp(u - w, dLo, dHi);
-    var uu = (s + d) / 2, ww = (s - d) / 2;
-    /* 단상(u<L, w<L 모서리)에는 올라서지 못한다 */
-    if (uu < DAIS_LIMIT) uu = DAIS_LIMIT;
-    if (ww < DAIS_LIMIT) ww = DAIS_LIMIT;
-    for (var pass = 0; pass < 2; pass++) {
-      for (var i = 0; i < PROPS.length; i++) {
-        var p = PROPS[i];
-        var du = uu - p.u, dw = ww - p.w;
-        var dd = Math.sqrt(du * du + dw * dw);
-        if (dd < p.r) {
-          if (dd < 0.0001) { du = 0; dw = 1; dd = 1; }
-          uu = p.u + du / dd * p.r;
-          ww = p.w + dw / dd * p.r;
+  function centroid(poly) {
+    var x = 0, y = 0;
+    for (var i = 0; i < poly.length; i++) { x += poly[i][0]; y += poly[i][1]; }
+    return { x: x / poly.length, y: y / poly.length };
+  }
+  function polyBBox(poly) {
+    var b = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 };
+    for (var i = 0; i < poly.length; i++) {
+      b.x0 = Math.min(b.x0, poly[i][0]); b.x1 = Math.max(b.x1, poly[i][0]);
+      b.y0 = Math.min(b.y0, poly[i][1]); b.y1 = Math.max(b.y1, poly[i][1]);
+    }
+    return b;
+  }
+  /* 폴리곤을 사각형으로 잘라낸다(Sutherland–Hodgman) — 세로 화면·데스크톱 크롭에 맞춰 */
+  function clipPoly(poly, rect) {
+    var edges = [
+      function (p) { return p[0] >= rect.x0; },
+      function (p) { return p[0] <= rect.x1; },
+      function (p) { return p[1] >= rect.y0; },
+      function (p) { return p[1] <= rect.y1; }
+    ];
+    var cut = [
+      function (a, b) { var t = (rect.x0 - a[0]) / ((b[0] - a[0]) || 1e-6); return [rect.x0, a[1] + (b[1] - a[1]) * t]; },
+      function (a, b) { var t = (rect.x1 - a[0]) / ((b[0] - a[0]) || 1e-6); return [rect.x1, a[1] + (b[1] - a[1]) * t]; },
+      function (a, b) { var t = (rect.y0 - a[1]) / ((b[1] - a[1]) || 1e-6); return [a[0] + (b[0] - a[0]) * t, rect.y0]; },
+      function (a, b) { var t = (rect.y1 - a[1]) / ((b[1] - a[1]) || 1e-6); return [a[0] + (b[0] - a[0]) * t, rect.y1]; }
+    ];
+    var out = poly.slice();
+    for (var e = 0; e < 4; e++) {
+      var inp = out; out = [];
+      for (var i = 0; i < inp.length; i++) {
+        var cur = inp[i], prev = inp[(i + inp.length - 1) % inp.length];
+        var ci = edges[e](cur), pi = edges[e](prev);
+        if (ci) {
+          if (!pi) out.push(cut[e](prev, cur));
+          out.push(cur);
+        } else if (pi) {
+          out.push(cut[e](prev, cur));
         }
       }
-      /* 소품을 피해 밀린 뒤에도 보이는 마루 안으로 */
-      s = clamp(uu + ww, lim.sMin, lim.sMax);
-      dLo = Math.max(lim.dMin, 2 * m - s, s - 2 * (1 - m));
-      dHi = Math.min(lim.dMax, 2 * (1 - m) - s, s - 2 * m);
-      if (dLo > dHi) { var dc2 = (dLo + dHi) / 2; dLo = dHi = dc2; }
-      d = clamp(uu - ww, dLo, dHi);
-      uu = (s + d) / 2; ww = (s - d) / 2;
+      if (!out.length) return [];
     }
-    return { u: uu, w: ww };
+    return out;
+  }
+  /* 화면에 보이는 만큼만 남긴 마루 — 넘치면 인물이 잘려 보인다 */
+  function clipFloor() {
+    if (!FLOOR.poly || FLOOR.poly.length < 3) { FLOOR_CLIP = []; return; }
+    var f = fit();
+    var v = visibleArt();
+    if (!W || !H) { FLOOR_CLIP = FLOOR.poly.slice(); return; }
+    var base = baseHeight();
+    var mx = (base * 0.9 / 2 + 8) / f.sc;
+    var head = (base * 1.16) / f.sc;
+    var rect = {
+      x0: v.x0 + mx, x1: v.x1 - mx,
+      y0: v.y0 + head, y1: v.y1 - 10 / f.sc
+    };
+    if (rect.x0 >= rect.x1 || rect.y0 >= rect.y1) { FLOOR_CLIP = []; return; }
+    FLOOR_CLIP = clipPoly(FLOOR.poly, rect);
+  }
+  function walkPoly() {
+    return (FLOOR_CLIP && FLOOR_CLIP.length > 2) ? FLOOR_CLIP : FLOOR.poly;
+  }
+  function clampFloor(x, y) {
+    var poly = walkPoly();
+    if (!poly || poly.length < 3) return { x: x, y: y };
+    if (pointInPoly(x, y, poly)) return { x: x, y: y };
+    var p = nearestOnPoly(x, y, poly);
+    if (!p) return { x: x, y: y };
+    var c = centroid(poly);
+    return { x: p.x + (c.x - p.x) * 0.03, y: p.y + (c.y - p.y) * 0.03 };
+  }
+  /* 마루 위 앞뒤 깊이(0=뒤, 1=앞) */
+  function depthOf(y) {
+    return clamp((y - FLOOR.yFar) / Math.max(1, FLOOR.yNear - FLOOR.yFar), 0, 1);
   }
 
   function boot() {
@@ -804,22 +857,21 @@ var Stage = (function () {
       '<span class="shadow"></span>' +
       '<span class="body">' +
         '<span class="fig fig-stand">' + spriteImg(d.img) + '</span>' +
-        (d.imgSeat ? '<span class="fig fig-seat">' + spriteImg(d.imgSeat) + '</span>' : '') +
         '<span class="bubble"></span>' +
         '<span class="bubble task"></span>' +
       '</span>' +
       '<span class="name-tag"><i class="dot"></i><b class="nm">' + esc(d.name) + '</b>' +
       '<b class="nm-s">' + esc(shortName(d.name)) + '</b></span>';
     layer.appendChild(el);
-    var z = ZONES[d.room] || ZONES.hall;
     var bestX = 0, bestY = 0, bestD = -1;
-    for (var gi = 0; gi < 8; gi++) {
+    for (var gi = 0; gi < 10; gi++) {
       var gsp = pickSpot(d.room);
       var gx = gsp.x, gy = gsp.y;
-      var gd = 9;
+      var gd = 1e9;
       for (var oid2 in actors) {
         if (actors[oid2].seated) continue;
-        var od = Math.abs(actors[oid2].x - gx) + Math.abs(actors[oid2].y - gy) * 0.35;
+        var ddx = actors[oid2].x - gx, ddy = (actors[oid2].y - gy) * 1.3;
+        var od = Math.sqrt(ddx * ddx + ddy * ddy);
         if (od < gd) gd = od;
       }
       if (gd > bestD) { bestD = gd; bestX = gx; bestY = gy; }
@@ -827,7 +879,6 @@ var Stage = (function () {
     var a = {
       id: d.id, name: d.name, status: d.status, room: d.room,
       seated: d.id === 'master', wantSeat: false, pointing: false,
-      post: d.post || null,
       x: bestX,
       y: bestY,
       tx: 0, ty: 0, face: 1,
@@ -846,10 +897,8 @@ var Stage = (function () {
       pointTimer: null
     };
     if (a.seated) { a.x = STAND_SPOT.x; a.y = STAND_SPOT.y; }
-    /* 정승은 어좌 앞 제자리(post)에 서서 시작한다 */
-    if (a.post) { a.x = a.post.u; a.y = a.post.w; }
     a.tx = a.x; a.ty = a.y;
-    if (!a.seated) { var p0 = clampFloor(a.x, a.y); a.x = p0.u; a.y = p0.w; a.tx = a.x; a.ty = a.y; }
+    if (!a.seated) { var p0 = clampFloor(a.x, a.y); a.x = p0.x; a.y = p0.y; a.tx = a.x; a.ty = a.y; }
     setTask(a, d.task);
     return a;
   }
@@ -877,7 +926,6 @@ var Stage = (function () {
         if (a.nameElS) a.nameElS.textContent = shortName(d.name);
       }
       a.status = d.status;
-      if (d.post && (!a.post || a.post.u !== d.post.u || a.post.w !== d.post.w)) a.post = d.post;
       /* 집무 중인 신하 머리 위에 지금 하는 일을 늘 띄워 둔다 */
       setTask(a, d.task);
       if (a.room !== d.room) {
@@ -891,8 +939,6 @@ var Stage = (function () {
           standImg.src = d.img;
           a.el.setAttribute('data-sprite', d.img);
         }
-        var seatImg = a.el.querySelector('.fig-seat img');
-        if (seatImg && d.imgSeat) seatImg.src = d.imgSeat;
       }
       a.el.setAttribute('aria-label', d.name + ' · ' + (a.seated ? '어좌에 앉음' : statusLabel(d.status)));
       a.el.title = d.name + ' · ' + (a.seated ? '어좌에 앉음' : statusLabel(d.status));
@@ -908,41 +954,80 @@ var Stage = (function () {
 
   function goTo(a, x, y) {
     var p = clampFloor(x, y);
-    a.tx = p.u;
-    a.ty = p.w;
+    a.tx = p.x;
+    a.ty = p.y;
     a.walking = true;
   }
 
+  /* 방(탭)별로 마루의 어느 쪽을 주로 거니는지 — 집현전은 왼쪽, 홍문관은 오른쪽 */
+  function roomBand(room) {
+    if (room === 'jiphyeonjeon') return [0.02, 0.58];
+    if (room === 'library') return [0.42, 0.98];
+    if (room === 'secretariat') return [0.18, 0.82];
+    return [0, 1];
+  }
   function pickSpot(room) {
-    var z = ZONES[room] || ZONES.hall;
-    var tx = z.x[0] + Math.random() * (z.x[1] - z.x[0]);
-    var ty = z.y[0] + Math.random() * (z.y[1] - z.y[0]);
-    /* 전포(어좌 앞 길)는 비워 두어 전하가 가리지 않게 — 피클은 길 양옆으로 */
-    var band = 0.19;
-    if (Math.abs(tx - ty) < band) {
-      var extra = Math.random() * 0.12;
-      if (tx >= ty) tx = ty + band + extra; else ty = tx + band + extra;
+    var poly = walkPoly();
+    if (!poly || poly.length < 3) return { x: STAND_SPOT.x, y: STAND_SPOT.y };
+    var b = polyBBox(poly);
+    var band = roomBand(room);
+    var x0 = b.x0 + (b.x1 - b.x0) * band[0];
+    var x1 = b.x0 + (b.x1 - b.x0) * band[1];
+    for (var i = 0; i < 40; i++) {
+      var x = x0 + Math.random() * (x1 - x0);
+      var y = b.y0 + Math.random() * (b.y1 - b.y0);
+      if (pointInPoly(x, y, poly)) return { x: x, y: y };
     }
-    var p = clampFloor(tx, ty);
-    return { x: p.u, y: p.w };
+    var c = centroid(poly);
+    var p = clampFloor(c.x, c.y);
+    return { x: p.x, y: p.y };
   }
 
   function wanderOn(a) {
     /* 여러 후보 중 다른 이들과 가장 떨어진 자리로 */
     var best = null, bestD = -1;
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 6; i++) {
       var sp = pickSpot(a.room);
-      var d = 9;
+      var d = 1e9;
       for (var oid in actors) {
         if (oid === a.id) continue;
         var o = actors[oid];
         if (o.seated) continue;
-        var dd = Math.abs(o.x - sp.x) + Math.abs(o.y - sp.y) * 0.4;
+        var ddx = o.x - sp.x, ddy = (o.y - sp.y) * 1.2;
+        var dd = Math.sqrt(ddx * ddx + ddy * ddy);
         if (dd < d) d = dd;
       }
       if (d > bestD) { bestD = d; best = sp; }
     }
     goTo(a, best.x, best.y);
+  }
+
+  /* 가까이 있는 동료 — 마주 보고 한마디 주고받을 상대 */
+  function nearMate(a) {
+    var best = null, bd = 170;
+    for (var id in actors) {
+      if (id === a.id || id === 'master') continue;
+      var o = actors[id];
+      if (o.seated || o.walking) continue;
+      var ddx = o.x - a.x, ddy = (o.y - a.y) * 0.7;
+      var d = Math.sqrt(ddx * ddx + ddy * ddy);
+      if (d < bd) { bd = d; best = o; }
+    }
+    return best;
+  }
+
+  /* 두 정승이 마주 서서 한마디 — 가끔 서로 근처에서 말풍선을 주고받는다 */
+  function chatPair(a, b) {
+    if (!a || !b) return;
+    a.face = b.x < a.x ? -1 : 1;
+    b.face = a.x < b.x ? -1 : 1;
+    var talk = a.status === 'working' || b.status === 'working' ? LINES.chatWork : LINES.chat;
+    var reply = pick(LINES.chatReply);
+    say(a, pick(talk), 2400, true);
+    setTimeout(function () {
+      if (!actors[b.id]) return;
+      say(b, reply, 2400, true);
+    }, 1150);
   }
 
   function startJump(a, force) {
@@ -980,12 +1065,12 @@ var Stage = (function () {
     say(a, line || pick(LINES.order), ms || 2400, true);
     var target = (targetId && targetId !== 'master' && actors[targetId]) ? actors[targetId] : (actors.sosin || nearest(a));
     if (!target) return;
-    if (a.seated) a.face = target.x < 0.5 ? -1 : 1;
+    if (a.seated) a.face = target.x < SEAT_HEAD.x ? -1 : 1;
     else a.face = target.x < a.x ? -1 : 1;
     setTimeout(function () {
       if (!actors[target.id]) return;
       startJump(target, true);
-      target.face = (a.seated ? 0.5 : a.x) < target.x ? -1 : 1;
+      target.face = (a.seated ? SEAT_HEAD.x : a.x) < target.x ? -1 : 1;
       say(target, pick(LINES.obey), 1900, true);
     }, 300);
   }
@@ -1047,6 +1132,15 @@ var Stage = (function () {
     say(a, '어좌로 돌아가겠노라', 1600, true);
   }
 
+  /* 어좌에 앉았을 때만 room-seated(전하가 그림 속에 앉아 있는 배경)로 부드럽게 갈아입는다 */
+  function setSeatBg(on) {
+    on = !!on;
+    if (bgSeat === on) return;
+    bgSeat = on;
+    var art = root ? root.querySelector('.hall-art') : null;
+    if (art) art.classList.toggle('seat-on', on);
+  }
+
   function ripple(x, y) {
     if (!root) return;
     var s = document.createElement('span');
@@ -1065,8 +1159,7 @@ var Stage = (function () {
     var f = fit();
     var gx = (e.clientX - r.left - f.ox) / f.sc;
     var gy = (e.clientY - r.top - f.oy) / f.sc;
-    var du = (gx - AX) / BW, dv = (gy - AY) / BD;
-    var np = clampFloor((du + dv) / 2, (dv - du) / 2);
+    var np = clampFloor(gx, gy);
     ripple(e.clientX - r.left, e.clientY - r.top);
     var a = actors.master;
     if (!a) return;
@@ -1075,16 +1168,16 @@ var Stage = (function () {
       a.el.classList.remove('seated');
       a.x = STAND_SPOT.x; a.y = STAND_SPOT.y;
     }
-    a.face = np.u < a.x ? -1 : 1;
-    goTo(a, np.u, np.w);
+    a.face = np.x < a.x ? -1 : 1;
+    goTo(a, np.x, np.y);
     a.returnAt = nowMs() + 9000;
   }
 
   function kingGoTo(roomId) {
     var a = actors.master;
     if (!a || a.seated) return;
-    var z = ZONES[roomId] || ZONES.hall;
-    goTo(a, (z.x[0] + z.x[1]) / 2, (z.y[0] + z.y[1]) / 2);
+    var sp = pickSpot(roomId === 'throne' ? 'hall' : roomId);
+    goTo(a, sp.x, sp.y);
   }
 
   function step(a, t, dt) {
@@ -1092,61 +1185,43 @@ var Stage = (function () {
     if (a.walking) {
       var dx = a.tx - a.x, dy = a.ty - a.y;
       var dist = Math.sqrt(dx * dx + dy * dy);
-      var sp = (a.id === 'master' ? 0.42 : 0.20) * dt;
-      if (dist <= sp || dist < 0.0035) {
+      var sp = (a.id === 'master' ? 158 : 104) * dt;
+      if (dist <= sp || dist < 1.2) {
         a.x = a.tx; a.y = a.ty; a.walking = false;
         if (a.wantSeat) { seatNow(a); }
-        a.next = t + 900 + Math.random() * 2800;
+        a.next = t + 1100 + Math.random() * 1900;
       } else {
         a.x += dx / dist * sp;
         a.y += dy / dist * sp;
-        if (Math.abs(dx) > 0.004) a.face = dx < 0 ? -1 : 1;
+        if (Math.abs(dx) > 1.4) a.face = dx < 0 ? -1 : 1;
       }
     }
 
-    /* 서로 겹치지 않게 (앉은 전하는 제외) — 화면 좌표로 재고 마루 안쪽으로 밀어낸다 */
+    /* 서로 겹치지 않게 (앉은 전하는 제외) — 화면 픽셀로 재고 마루 안쪽으로 밀어낸다 */
     if (!a.seated) {
-      if (!a.post) for (var oid in actors) {
+      var ff = fit();
+      for (var oid in actors) {
         if (oid === a.id) continue;
         var o = actors[oid];
         if (o.seated) continue;
-        /* 시립한 정승은 밀지도 밀리지도 않는다 */
-        if (o.post) continue;
-        var du2 = a.x - o.x, dw2 = a.y - o.y;
-        var sx = BW * (du2 - dw2);
-        var sy = BD * (du2 + dw2);
+        var sx = (a.x - o.x) * ff.sc;
+        var sy = (a.y - o.y) * ff.sc;
         /* 인물 크기에 맞춘 간격 — 화면이 좁아도 앞뒤로 갈라서게 */
-        var sepX = Math.max(104, (a.w || 90) * 1.06);
-        var sepY = Math.max(86, (a.h || 120) * 0.66);
-        if (Math.abs(sy) > sepY * 1.3 || Math.abs(sx) > sepX * 1.45) continue;
-        var kk = a.walking ? 0.32 : 1.0;
+        var sepX = Math.max(72, (a.w || 90) * 1.0);
+        var sepY = Math.max(56, (a.h || 120) * 0.5);
+        if (Math.abs(sy) > sepY * 1.7 || Math.abs(sx) > sepX * 1.7) continue;
+        var kk = a.walking ? 0.35 : 1.0;
         if (Math.abs(sx) < sepX) {
-          var push = ((sepX - Math.abs(sx)) / BW) * kk * dt;
+          var push = ((sepX - Math.abs(sx)) / ff.sc) * kk * dt * 1.6;
           a.x += (sx >= 0 ? 1 : -1) * push;
-          a.y -= (sx >= 0 ? 1 : -1) * push;
         }
         if (Math.abs(sy) < sepY) {
-          var pushY = ((sepY - Math.abs(sy)) / BD) * kk * 1.25 * dt;
-          a.x += (sy >= 0 ? 1 : -1) * pushY;
+          var pushY = ((sepY - Math.abs(sy)) / ff.sc) * kk * dt * 1.6;
           a.y += (sy >= 0 ? 1 : -1) * pushY;
         }
       }
       var pcc = clampFloor(a.x, a.y);
-      a.x = pcc.u; a.y = pcc.w;
-    }
-
-    /* 전하가 지나가 밀려도 제 호위 자리로 돌아온다 (전하가 바로 옆에 있으면 조용히 기다린다) */
-    if (a.post && !a.walking && !a.jumpT) {
-      var pdu = a.x - a.post.u, pdw = a.y - a.post.w;
-      if (Math.sqrt(pdu * pdu + pdw * pdw) > 0.12) {
-        var crowd = false;
-        for (var cid in actors) {
-          var co = actors[cid];
-          if (co === a || co.seated || co.post) continue;
-          if (Math.abs(co.x - a.post.u) + Math.abs(co.y - a.post.w) < 0.40) { crowd = true; break; }
-        }
-        if (!crowd) goTo(a, a.post.u, a.post.w);
-      }
+      a.x = pcc.x; a.y = pcc.y;
     }
 
     /* 점프 */
@@ -1192,35 +1267,23 @@ var Stage = (function () {
         }
       } else {
         var r = Math.random();
-        if (a.post) {
-          /* 어좌 앞 시립 — 제자리에서 발만 조금 옮기고 좌우를 살핀다 */
-          if (r < 0.20) {
-            goTo(a, a.post.u + (Math.random() - 0.5) * 0.035, a.post.w + (Math.random() - 0.5) * 0.035);
-            a.next = t + 2600 + Math.random() * 1200;
-          } else if (r < 0.34) {
-            startJump(a);
-            a.next = t + 1900 + Math.random() * 2200;
-          } else if (r < 0.54) {
-            if (a.status === 'working') say(a, pick(LINES.working), 2400);
-            else say(a, pick(LINES.idle), 2400);
-            a.next = t + 9000 + Math.random() * 7000;
-          } else {
-            a.face = Math.random() < 0.5 ? -1 : 1;
-            a.next = t + 2600 + Math.random() * 3200;
-          }
-        } else if (r < 0.5) {
+        if (r < 0.46) {
           wanderOn(a);
-          a.next = t + 2000;
-        } else if (r < 0.64) {
+          a.next = t + 1500 + Math.random() * 2000;
+        } else if (r < 0.58) {
           startJump(a);
-          a.next = t + 1500 + Math.random() * 1800;
+          a.next = t + 1500 + Math.random() * 1600;
+        } else if (r < 0.68) {
+          var mate = nearMate(a);
+          if (mate) { chatPair(a, mate); a.next = t + 3400 + Math.random() * 2400; }
+          else { a.face = Math.random() < 0.5 ? -1 : 1; a.next = t + 1400 + Math.random() * 1600; }
         } else if (r < 0.8) {
+          a.face = Math.random() < 0.5 ? -1 : 1;
+          a.next = t + 1600 + Math.random() * 2200;
+        } else {
           if (a.status === 'working') say(a, pick(LINES.working), 2400);
           else say(a, pick(LINES.idle), 2400);
-          a.next = t + 8000 + Math.random() * 7000;
-        } else {
-          a.face = Math.random() < 0.5 ? -1 : 1;
-          a.next = t + 1600 + Math.random() * 2600;
+          a.next = t + 4200 + Math.random() * 3400;
         }
       }
     }
@@ -1229,46 +1292,47 @@ var Stage = (function () {
   function draw(a) {
     var el = a.el;
     if (a.seated) {
-      var ap = artPoint(SEAT.x, SEAT.y);
-      var h = baseHeight() * 1.02;
-      var w = h * 0.76;
-      a.h = h; a.w = w;
-      a._cx = ap.x;
-      if (!a._h || Math.abs(a._h - h) > 0.4) {
-        el.style.width = w.toFixed(1) + 'px';
-        el.style.height = h.toFixed(1) + 'px';
-        a._h = h;
+      /* 어좌에 앉은 전하는 배경 그림(room-seated) 속에 있으니 이름표·말풍선만 머리 위에 얹는다 */
+      var hp = artPoint(SEAT_HEAD.x, SEAT_HEAD.y);
+      var hh = 34, ww = 20;
+      a.h = hh; a.w = ww;
+      a._cx = hp.x;
+      if (a._h !== 'seat') {
+        el.style.width = ww + 'px';
+        el.style.height = hh + 'px';
+        a._h = 'seat';
       }
-      el.style.transform = 'translate3d(' + (ap.x - w / 2).toFixed(1) + 'px,' + (ap.y - h * SEAT_FRAC).toFixed(1) + 'px,0)';
+      el.style.transform = 'translate3d(' + (hp.x - ww / 2).toFixed(1) + 'px,' + (hp.y - hh).toFixed(1) + 'px,0)';
       el.style.zIndex = '96';
       a.body.style.transform = 'none';
       a.shadow.style.opacity = '0';
     } else {
-      var depth = (a.x + a.y) / 2;              // 0 = 뒤(어좌) · 1 = 앞
-      var s = 0.78 + 0.34 * depth;
+      var depth = depthOf(a.y);                 // 0 = 뒤(어좌) · 1 = 앞
+      var s = 0.80 + 0.30 * depth;
       var base = baseHeight();
       var hh = Math.max(26, base * s);
       var ww = hh * 0.76;
-      var fa = floorArt(a.x, a.y);
-      var fp = artPoint(fa.x, fa.y);
+      var fp = artPoint(a.x, a.y);
       var px = fp.x;
       var py = fp.y;
       a.h = hh; a.w = ww;
       a._cx = px;
-      if (!a._h || Math.abs(a._h - hh) > 0.4) {
+      if (a._h !== 'walk' || !a._hh || Math.abs(a._hh - hh) > 0.4) {
         el.style.width = ww.toFixed(1) + 'px';
         el.style.height = hh.toFixed(1) + 'px';
-        a._h = hh;
+        a._h = 'walk';
+        a._hh = hh;
       }
       el.style.transform = 'translate3d(' + (px - ww / 2).toFixed(1) + 'px,' + (py - hh).toFixed(1) + 'px,0)';
-      el.style.zIndex = String(100 + Math.round(depth * 200));
+      el.style.zIndex = String(100 + Math.round(depth * 200) + (a.walking ? 0 : 0));
       a.body.style.transform = 'translateY(' + (-a.jumpY).toFixed(1) + 'px)';
-      var k = Math.max(0.32, 1 - a.jumpY / (hh * 1.45));
+      var k = Math.max(0.34, 1 - a.jumpY / (hh * 1.5));
       a.shadow.style.transform = 'translate(-50%,50%) scale(' + k.toFixed(3) + ')';
-      a.shadow.style.opacity = (0.58 * Math.max(0.25, 1 - a.jumpY / (hh * 1.7))).toFixed(3);
+      a.shadow.style.opacity = (0.72 * Math.max(0.3, 1 - a.jumpY / (hh * 1.8))).toFixed(3);
     }
 
-    if (a._face !== a.face) { a._face = a.face; el.style.setProperty('--face', a.face); }
+    /* 스프라이트는 왼쪽 3/4 각도로 그려져 있다 — face=1(오른쪽)일 때 좌우를 뒤집는다 */
+    if (a._face !== a.face) { a._face = a.face; el.style.setProperty('--face', -a.face); }
     /* 말풍선이 무대 밖으로 잘리지 않게 안쪽으로 당긴다 */
     if (a.bubUntil && a.bubble && W) {
       var bw = a.bubble.offsetWidth;
@@ -1307,6 +1371,7 @@ var Stage = (function () {
       step(actors[id], t, dt);
       draw(actors[id]);
     }
+    setSeatBg(actors.master && actors.master.seated);
   }
 
   return {
@@ -1324,8 +1389,6 @@ var Stage = (function () {
         var a = actors[id];
         var standImg = a.el.querySelector('.fig-stand img');
         if (standImg) standImg.src = spriteSrc(id === 'master' ? 'master' : id);
-        var seatImg = a.el.querySelector('.fig-seat img');
-        if (seatImg) seatImg.src = spriteSrc('master', true);
         a.sig = undefined;
       });
       measure();
@@ -1489,8 +1552,7 @@ const App = (function () {
       status: active === 'throne' ? 'working' : 'idle',
       room: active === 'throne' ? 'throne' : 'hall',
       sig: spriteSrc('master'),
-      img: spriteSrc('master'),
-      imgSeat: spriteSrc('master', true)
+      img: spriteSrc('master')
     }];
     pickles().forEach(function (p) {
       const def = PICKLE_DEFAULT_MAP[p.id] || {};
@@ -1501,7 +1563,6 @@ const App = (function () {
         room: ROOM_MAP[p.home] ? p.home : 'hall',
         sig: spriteSrc(p.id),
         img: spriteSrc(p.id),
-        post: def.post || null,
         task: p.status === 'working' ? taskText(p.id) : ''
       });
     });

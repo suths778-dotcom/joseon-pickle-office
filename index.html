@@ -96,6 +96,10 @@
     box-shadow:inset 0 0 52px rgba(28,14,3,.42),inset 0 -22px 40px rgba(28,14,3,.2)}
   .hall-art{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:hidden;background:#120a04}
   .hall-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block}
+  /* 전하가 어좌에 앉아 있으면 어좌·전하가 그림에 그려진 room-seated 를 겹쳐 보여 준다 */
+  .hall-img-seat{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block;
+    opacity:0;transition:opacity .55s ease}
+  .hall-art.seat-on .hall-img-seat{opacity:1}
   /* 어전 창호지로 쏟아지는 빛 · 화면 아래 그늘 */
   .hall-rays{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;opacity:.5;
     background:
@@ -113,12 +117,19 @@
     pointer-events:auto;cursor:pointer;will-change:transform;transform-origin:0 0;
     -webkit-tap-highlight-color:transparent;overflow:visible;text-align:center}
   .actor .body{position:absolute;inset:0;display:block;pointer-events:none}
-  .actor .fig{position:absolute;inset:0;display:block;transform-origin:50% 100%;transform:scaleX(var(--face,1));filter:drop-shadow(0 3px 3px rgba(40,20,4,.42))}
+  .actor .fig{position:absolute;inset:0;display:block;transform-origin:50% 100%;transform:scaleX(var(--face,1));
+    filter:drop-shadow(0 3px 3px rgba(40,20,4,.42))}
+  /* 화풍별 조명 동조 — 오려 붙인 스티커가 아니라 배경 빛 속에 서 있게 */
+  [data-theme="anime"] .actor .fig{
+    filter:sepia(.14) saturate(1.06) brightness(.97) contrast(1.03)
+      drop-shadow(0 3px 4px rgba(60,32,8,.42)) drop-shadow(0 0 6px rgba(255,200,120,.25))}
+  [data-theme="webtoon"] .actor .fig{
+    filter:brightness(.88) contrast(1.12) saturate(1.04)
+      drop-shadow(0 4px 10px rgba(0,0,0,.65)) drop-shadow(0 0 5px rgba(255,170,70,.14))}
   .actor .fig img{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%;
     pointer-events:none;user-select:none;-webkit-user-drag:none}
-  .actor .fig-seat{display:none}
-  .actor.seated .fig-stand{display:none}
-  .actor.seated .fig-seat{display:block}
+  /* 앉아 있을 때는 어좌·전하가 배경 그림(room-seated)에 들어 있으니 스프라이트를 얹지 않는다 */
+  .actor.seated .fig{display:none}
   .actor.seated .shadow{opacity:0 !important}
   .actor .arm-point{opacity:0}
   .actor .point-fx{transform-box:fill-box;transform-origin:50% 50%;opacity:0}
@@ -129,16 +140,25 @@
   .actor.walking .fig{animation:fig-walk .34s ease-in-out infinite}
   .actor.landing .fig{animation:fig-land .22s ease-out 1}
   .actor.pointing .fig{animation:fig-point .46s ease-in-out 3}
-  @keyframes fig-breathe{0%,100%{transform:scaleX(var(--face,1)) translateY(0) scaleY(1)}50%{transform:scaleX(var(--face,1)) translateY(.6px) scaleY(1.006)}}
-  @keyframes fig-work{0%,100%{transform:scaleX(var(--face,1)) translateY(0) rotate(0)}45%{transform:scaleX(var(--face,1)) translateY(-2px) rotate(-.7deg)}}
-  @keyframes fig-walk{0%{transform:scaleX(var(--face,1)) translateY(0) rotate(-2.2deg)}50%{transform:scaleX(var(--face,1)) translateY(-3px) rotate(2.2deg)}100%{transform:scaleX(var(--face,1)) translateY(0) rotate(-2.2deg)}}
+  @keyframes fig-breathe{0%,100%{transform:scaleX(var(--face,1)) translateY(0) scaleY(1)}50%{transform:scaleX(var(--face,1)) translateY(-2.5px) scaleY(1.022)}}
+  @keyframes fig-work{0%,100%{transform:scaleX(var(--face,1)) translateY(0) rotate(0)}45%{transform:scaleX(var(--face,1)) translateY(-3px) rotate(-1.2deg)}}
+  @keyframes fig-walk{0%{transform:scaleX(var(--face,1)) translateY(0) rotate(-4deg)}50%{transform:scaleX(var(--face,1)) translateY(-6px) rotate(4deg)}100%{transform:scaleX(var(--face,1)) translateY(0) rotate(-4deg)}}
   @keyframes fig-land{0%{transform:scaleX(var(--face,1)) scale(1.06,.92)}60%{transform:scaleX(var(--face,1)) scale(.98,1.03)}100%{transform:scaleX(var(--face,1)) scale(1,1)}}
   @keyframes fig-point{0%,100%{transform:scaleX(var(--face,1)) rotate(0) scale(1)}35%{transform:scaleX(var(--face,1)) rotate(-2.4deg) scale(1.035)}}
   .actor.pointing .fig{filter:drop-shadow(0 3px 3px rgba(40,20,4,.42)) drop-shadow(0 0 7px rgba(255,214,120,.55))}
+  [data-theme="anime"] .actor.pointing .fig{
+    filter:sepia(.14) saturate(1.06) brightness(.97) contrast(1.03)
+      drop-shadow(0 3px 4px rgba(60,32,8,.42)) drop-shadow(0 0 8px rgba(255,214,120,.6))}
+  [data-theme="webtoon"] .actor.pointing .fig{
+    filter:brightness(.9) contrast(1.12) saturate(1.04)
+      drop-shadow(0 4px 10px rgba(0,0,0,.65)) drop-shadow(0 0 8px rgba(255,214,120,.6))}
 
-  .actor .shadow{position:absolute;left:50%;bottom:0;width:66%;height:10px;border-radius:50%;
-    background:radial-gradient(ellipse at center,rgba(32,17,4,.62),rgba(40,22,6,0) 74%);
-    transform:translate(-50%,50%);pointer-events:none}
+  /* 발 밑에 닿는 타원 그림자 — 바닥을 딛고 선 느낌 */
+  .actor .shadow{position:absolute;left:50%;bottom:0;width:88%;height:15px;border-radius:50%;
+    background:
+      radial-gradient(ellipse 50% 60% at 50% 50%, rgba(12,6,1,.78), rgba(16,9,2,.55) 40%, rgba(20,12,3,.22) 68%, rgba(24,14,4,0) 86%),
+      radial-gradient(ellipse 50% 50% at 50% 50%, rgba(30,18,6,.34), rgba(30,18,6,0) 78%);
+    filter:blur(2px);opacity:.72;transform:translate(-50%,50%);pointer-events:none}
   .actor .name-tag{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:1px;
     display:inline-flex;align-items:center;gap:4px;padding:2px 7px 3px;border-radius:999px;
     background:rgba(22,14,7,.74);border:1px solid rgba(255,238,200,.22);color:#fff;white-space:nowrap;
@@ -146,7 +166,9 @@
     box-shadow:0 2px 6px rgba(0,0,0,.28);pointer-events:none;backdrop-filter:blur(1.5px)}
   .actor .name-tag b{font-weight:600}
   .actor .name-tag .nm-s{display:none}
+  /* 좁은 화면에서는 이름까지 보이게 — ‘소신(영)’ 꼴 */
   @media (max-width:520px){
+    .actor .name-tag{padding:2px 6px 3px;font-size:10px;gap:3px}
     .actor .name-tag .nm{display:none}
     .actor .name-tag .nm-s{display:inline}
   }
@@ -159,6 +181,9 @@
      마루 앞끝까지 거동해도 이름표가 화면 밖으로 잘리지 않는다 */
   .actor.master .name-tag{top:auto;bottom:calc(100% + 4px);margin-top:0}
   .actor.master .bubble{bottom:calc(100% + 28px)}
+  .actor.master.seated .bubble{bottom:calc(100% + 30px)}
+  /* 전하가 앉아 있을 때의 이름표·말풍선 꼬리(그림 속 전하 머리 위) */
+  .actor.master.seated .bubble::after{display:none}
 
   .actor .bubble{position:absolute;left:calc(50% + var(--bx,0px));bottom:calc(100% + 2px);transform:translateX(-50%) scale(.7);
     transform-origin:50% 100%;max-width:min(160px,42vw);padding:3px 8px 4px;border-radius:9px;
@@ -556,6 +581,7 @@
     <div class="palace" id="palace" role="application" aria-label="어전 무대">
       <div class="hall-art" aria-hidden="true">
         <img class="hall-img" src="assets/themes/anime/room.jpg" alt="" width="1600" height="900" decoding="async" fetchpriority="high">
+        <img class="hall-img-seat" src="assets/themes/anime/room-seated.jpg" alt="" width="1600" height="900" decoding="async">
         <span class="hall-rays"></span>
         <span class="hall-fx"></span>
       </div>
@@ -680,6 +706,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=20261203tc"></script>
+<script src="app.js?v=20261203an"></script>
 </body>
 </html>

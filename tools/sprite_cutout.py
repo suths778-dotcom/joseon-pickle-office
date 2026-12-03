@@ -29,6 +29,18 @@ def cutout(src, dst, height=HEIGHT):
     n, lab, stats, _ = cv2.connectedComponentsWithStats(near_white, connectivity=4)
     border = set()
     border.update(np.unique(np.concatenate([lab[0, :], lab[-1, :], lab[:, 0], lab[:, -1]])))
+    # 다리 사이·발목 사이처럼 그림에 둘러싸여 끊긴 흰 바닥 틈도 배경으로 본다.
+    # (그림 아래쪽 15% 안에서 끝나는, 거의 순백인 구멍만 — 흰 깃·부채·두루마리는 위쪽이라 살아남는다)
+    for i in range(1, n):
+        x, y, ww, hh, area = stats[i]
+        if i in border or area < 120:
+            continue
+        if (y + hh) < h * 0.85:
+            continue
+        patch = bgr[lab == i]
+        if np.percentile(patch.min(axis=1), 5) < 245:
+            continue
+        border.add(i)
     bg = np.isin(lab, list(border - {0}))
     # 테두리에 닿은 흰 덩어리 = 배경. 가장 큰 덩어리만 쓴다.
     if not bg.any():
