@@ -2030,11 +2030,15 @@ const App = (function () {
     if (!ready.length) {
       stubMeet = {
         id: 'stub', ts: nowMs(), query: q, status: 'done', stub: true,
-        opinions: {}, missing: ['gemini', 'claude'],
+        opinions: {
+          gemini: { state: 'done', text: '예시 — 상담 카드 양식을 세 칸(고객·증상·수술명)으로 줄여 오늘 바로 쓰게 하고, 엑셀 붙여넣기 한 번으로 입력되게 하면 반나절이면 정리가 끝나옵니다.' },
+          claude: { state: 'done', text: '예시 — 먼저 12월 상담 건을 재방문·신규로 나눠 우선순위를 정하시고, 카드에 동의·고지 이력을 함께 남겨 나중 분쟁을 막는 구조가 좋겠습니다. 자동화는 그다음입니다.' }
+        },
+        missing: [],
         final: {
-          state: 'done', by: '',
-          summary: 'AI 열쇠가 없어 예시로 보여 드리는 회의입니다. ⚙️ 설정 → AI 비서에 제미나이 또는 클로드 열쇠를 넣으면 실제 의견이 이 자리에 올라옵니다.',
-          action: '1. ⚙️ 설정에서 제미나이 열쇠를 넣는다.\n2. 안건을 다시 적고 [삼정승 회의 소집]을 누른다.'
+          state: 'done', by: 'gemini',
+          summary: '예시 — 두 의견을 묶으면 ‘양식은 짧게, 이력은 남기고, 자동화는 다음 단계’가 됩니다. 영의정 소신은 12월 건부터 차례로 정리해 보고드리면 되옵니다.',
+          action: '1. 상담 카드 양식을 세 칸으로 줄인다.\n2. 12월 건을 재방문·신규로 나눠 정리한다.\n3. 엑셀 입력 자동화는 그 뒤에 붙인다.'
         }
       };
       renderMeeting();
