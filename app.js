@@ -1962,20 +1962,31 @@ const App = (function () {
       return;
     }
     orderBusy = true;
-    lastReply = { title: title, text: '', state: 'waiting', ts: nowMs(), error: '' };
+    const startedAt = nowMs();
+    lastReply = { title: title, text: '', state: 'waiting', ts: startedAt, error: '' };
     renderDesk();
-    Stage.say('sosin', '아뢰오, 살피는 중이옵니다…', 120000, true);
+    /* 전하의 지시 연출(‘명을 받들겠사옵니다’) 뒤에 진행 말풍선을 띄운다 */
+    const progress = setTimeout(function () {
+      if (lastReply && lastReply.state === 'waiting') Stage.say('sosin', '아뢰오, 살피는 중이옵니다…', 120000, true);
+    }, 700);
+    /* 답이 연출보다 빨리 와도 말풍선이 덮이지 않게 최소 간격을 둔다 */
+    function showReply(text, ms) {
+      const wait = Math.max(0, 900 - (nowMs() - startedAt));
+      setTimeout(function () { Stage.say('sosin', text, ms, true); }, wait);
+    }
     try {
       Store.addChat({ who: 'master', text: '📜 어명 · ' + title });
       const reply = await callAI(collectHistory().slice(-6));
+      clearTimeout(progress);
       Store.addChat({ who: 'sosin', text: reply, ai: true });
       lastReply = { title: title, text: reply, state: 'done', ts: nowMs(), error: '' };
-      Stage.say('sosin', '📜 ' + shorten(reply, 24), 9000, true);
+      showReply('📜 ' + shorten(reply, 24), 9000);
       if (active !== 'throne') toast('소신이 어명에 회신을 올렸습니다');
     } catch (err) {
+      clearTimeout(progress);
       const msg = (err && err.message) ? err.message : 'AI 응답을 받지 못했습니다';
       lastReply = { title: title, text: '', state: 'error', ts: nowMs(), error: msg };
-      Stage.say('sosin', '아뢰오, 답을 얻지 못했사옵니다', 6000, true);
+      showReply('아뢰오, 답을 얻지 못했사옵니다', 6000);
       toast(msg);
     } finally {
       orderBusy = false;
