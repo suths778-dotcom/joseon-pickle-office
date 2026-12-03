@@ -585,11 +585,11 @@ var SPRITE_VER = '20261203t1';
 var THEMES = {
   anime: {
     id: 'anime', label: '극장판 애니', short: '애니', dir: 'assets/themes/anime/',
-    geom: { AX: 610, AY: 445, BW: 430, BD: 105, seatX: 320, seatY: 335, seatFrac: 0.56, standU: 0.72, standW: 0.72, dais: 0.30 }
+    geom: { AX: 610, AY: 445, BW: 430, BD: 105, seatX: 320, seatY: 330, seatFrac: 0.56, standU: 0.72, standW: 0.72, dais: 0.30 }
   },
   webtoon: {
     id: 'webtoon', label: '트렌디 웹툰', short: '웹툰', dir: 'assets/themes/webtoon/',
-    geom: { AX: 640, AY: 400, BW: 420, BD: 110, seatX: 350, seatY: 258, seatFrac: 0.56, standU: 0.72, standW: 0.72, dais: 0.30 }
+    geom: { AX: 640, AY: 400, BW: 420, BD: 110, seatX: 350, seatY: 250, seatFrac: 0.56, standU: 0.72, standW: 0.72, dais: 0.30 }
   }
 };
 var THEME_ORDER = ['anime', 'webtoon'];
@@ -1223,7 +1223,7 @@ var Stage = (function () {
     var el = a.el;
     if (a.seated) {
       var ap = artPoint(SEAT.x, SEAT.y);
-      var h = baseHeight() * 0.86;
+      var h = baseHeight() * 1.02;
       var w = h * 0.76;
       a.h = h; a.w = w;
       a._cx = ap.x;
@@ -2030,7 +2030,7 @@ const App = (function () {
     if (!ready.length) {
       stubMeet = {
         id: 'stub', ts: nowMs(), query: q, status: 'done', stub: true,
-        opinions: {},
+        opinions: {}, missing: ['gemini', 'claude'],
         final: {
           state: 'done', by: '',
           summary: 'AI 열쇠가 없어 예시로 보여 드리는 회의입니다. ⚙️ 설정 → AI 비서에 제미나이 또는 클로드 열쇠를 넣으면 실제 의견이 이 자리에 올라옵니다.',
@@ -2090,7 +2090,7 @@ const App = (function () {
         (fin.action ? '<div class="final-row"><b>추천 실행안</b><p>' + esc(fin.action) + '</p></div>' : '') +
         '</div>';
     }
-    const actions = (m.stub || !fin || fin.state !== 'done') ? '' :
+    const actions = (!fin || fin.state !== 'done') ? '' :
       '<div class="meet-actions">' +
       '<button class="btn btn-mini" type="button" data-action="meet-board" data-meet="' + esc(m.id) + '">📋 홍문관 일감 추가</button>' +
       '<button class="btn btn-mini" type="button" data-action="meet-memo" data-meet="' + esc(m.id) + '">📜 상소문 저장</button>' +
