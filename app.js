@@ -10,7 +10,7 @@
 
 const ROOMS = [
   { id: 'throne',      hanja: '御殿',   name: '어전',        sub: '전하 집무실',         note: '어명이 내려지는 곳' },
-  { id: 'secretariat', hanja: '秘書室', name: '비서실',      sub: '소신의 자리',         note: '피클들이 출근하는 곳' },
+  { id: 'secretariat', hanja: '秘書室', name: '비서실',      sub: '영의정 소신의 자리',   note: '피클들이 출근하는 곳' },
   { id: 'hall',        hanja: '大廳',   name: '대청마루',    sub: '실시간 회의실',       note: '이야기를 나누는 곳' },
   { id: 'library',     hanja: '弘文館', name: '홍문관 서고', short: '홍문관', sub: '어명 작업 보드 · 메모', note: '일과 기록을 쌓는 곳' }
 ];
@@ -18,7 +18,7 @@ const ROOM_MAP = {};
 ROOMS.forEach(function (r) { ROOM_MAP[r.id] = r; });
 
 const PICKLE_DEFAULTS = [
-  { id: 'sosin',  name: '소신',     mark: 'ㄱ', color: '#a3261d', role: '전하 전담 비서',  home: 'secretariat', status: 'working' },
+  { id: 'sosin',  name: '소신',     mark: 'ㄱ', color: '#a3261d', role: '영의정 · 전담 비서', home: 'secretariat', status: 'working' },
   { id: 'jaei',   name: '재이 비서', mark: 'ㅈ', color: '#26456b', role: '게스트 · 협업',   home: 'secretariat', status: 'idle' },
   { id: 'guest1', name: '시운 비서', mark: 'ㅅ', color: '#1f6f66', role: '게스트 · 협업',   home: 'hall',        status: 'idle' },
   { id: 'guest2', name: '게스트 2',  mark: '2',  color: '#7a5a12', role: '게스트 슬롯',    home: 'hall',        status: 'idle' }
@@ -280,6 +280,14 @@ const Store = (function () {
         fbPut('tokens/' + d.id, t);
       }
     });
+    /* 이미 저장된 소신의 호칭을 ‘영의정 · 전담 비서’로 올린다 (처음 한 번만 바뀐다) */
+    const sn = state.pickles.sosin;
+    if (sn && sn.role !== '영의정 · 전담 비서') {
+      const fixed = Object.assign({}, sn, { role: '영의정 · 전담 비서' });
+      state.pickles.sosin = fixed;
+      writeLocal('pickles');
+      fbPut('pickles/sosin', fixed);
+    }
   }
 
   /* --- 쓰기 --- */
@@ -315,6 +323,10 @@ const Store = (function () {
     dropLocal: dropLocal,
     addChat: function (msg) {
       const item = { id: uid(), ts: nowMs(), who: msg.who, text: String(msg.text || ''), ai: !!msg.ai };
+      /* 표시용 이름·표식·색을 함께 저장해, 회의록에서 영의정 소신과 우의정 제미나이를 구분한다 */
+      if (msg.name) item.name = String(msg.name);
+      if (msg.mark) item.mark = String(msg.mark);
+      if (msg.color) item.color = String(msg.color);
       put('chat', item.id, item);
       const keys = Object.keys(state.chat).sort(function (a, b) {
         return (state.chat[a].ts || 0) - (state.chat[b].ts || 0);
@@ -402,7 +414,7 @@ async function callAI(history) {
   const ai = readAI();
   if (!ai.key) throw new Error('AI 열쇠가 설정되지 않았습니다. ⚙️ 설정에서 입력하시오.');
   const model = ai.model || AI_DEFAULTS[ai.provider] || AI_DEFAULTS.gemini;
-  const sys = '당신은 조선 궁궐 비서실의 수석 비서 "소신"입니다. 사용자를 "전하"라 부르고, 간결하고 정중한 사극 말투로 답합니다. 사실과 실무 정보는 정확히 전하고, 답은 세 문장 이내로 짧게 합니다.';
+  const sys = '당신은 조선 궁궐 비서실의 우의정 "제미나이"입니다. 전하를 모시며 영의정 "소신"과 함께 일하고, 1초 즉시 대답과 초안 정리를 맡습니다. 사용자를 "전하"라 부르고, 간결하고 정중한 사극 말투로 세 문장 이내로 답합니다. 사실과 실무 정보는 정확히 전합니다.';
 
   if (ai.provider === 'gemini') {
     const body = {
@@ -1833,8 +1845,8 @@ const App = (function () {
   /* --- 서식(템플릿) --- */
   function hallHint() {
     return readAI().key
-      ? '⚑ AI 비서가 켜져 있으면 말씀마다 소신이 답합니다. ‘@’로 시작해도 됩니다.'
-      : 'AI 열쇠가 없습니다 — ⚙️ 설정 → AI 비서에 키를 넣으면 소신이 답합니다. ‘@’로 시작해도 됩니다.';
+      ? '⚑ AI 비서가 켜져 있으면 말씀마다 우의정 제미나이가 답합니다. ‘@’로 시작해도 됩니다.'
+      : 'AI 열쇠가 없습니다 — ⚙️ 설정 → AI 비서에 키를 넣으면 우의정 제미나이가 답합니다. ‘@’로 시작해도 됩니다.';
   }
 
   function template(id) {
@@ -1890,6 +1902,21 @@ const App = (function () {
   }
 
   /* --- 대청마루 --- */
+  /* 발신자 표시: 전하 · 영의정 소신 · 우의정 제미나이를 회의록에서 분명히 가른다 */
+  function whoOf(m) {
+    if (m.who === 'master') return { name: '전하', mark: '殿', color: '#b78a1e' };
+    if (m.who === 'gemini') return { name: m.name || '우의정 제미나이', mark: m.mark || '우', color: m.color || '#2563eb' };
+    if (m.who === 'sosin') {
+      const nm = (state.pickles.sosin && state.pickles.sosin.name) || '소신';
+      return { name: /^영의정/.test(nm) ? nm : '영의정 ' + nm, mark: 'ㄱ', color: '#a3261d' };
+    }
+    const base = state.pickles[m.who] || {};
+    if (m.name || m.mark || m.color) {
+      return { name: m.name || base.name || m.who, mark: m.mark || base.mark || '?', color: m.color || base.color || '#6b5a45' };
+    }
+    return { name: base.name || m.who, mark: base.mark || '?', color: base.color || '#6b5a45' };
+  }
+
   function renderChat() {
     const list = $('#chatList');
     if (!list) return;
@@ -1900,7 +1927,7 @@ const App = (function () {
     } else {
       html = msgs.map(function (m) {
         const mine = m.who === 'master';
-        const p = mine ? { name: '전하', mark: '殿', color: '#b78a1e' } : (state.pickles[m.who] || { name: m.who, mark: '?', color: '#6b5a45' });
+        const p = whoOf(m);
         return '' +
           '<div class="msg' + (mine ? ' me' : '') + '">' +
           '<span class="avatar" style="--c:' + esc(p.color) + '"><span class="mark">' + esc(p.mark) + '</span></span>' +
@@ -1911,8 +1938,8 @@ const App = (function () {
       }).join('');
     }
     if (aiBusy) {
-      html += '<div class="msg"><span class="avatar" style="--c:#a3261d"><span class="mark">ㄱ</span></span>' +
-        '<div class="msg-body"><div class="msg-meta">소신 · 생각 중</div>' +
+      html += '<div class="msg"><span class="avatar" style="--c:#2563eb"><span class="mark">우</span></span>' +
+        '<div class="msg-body"><div class="msg-meta">우의정 제미나이 · 생각 중</div>' +
         '<div class="bubble-msg typing"><i></i><i></i><i></i></div></div></div>';
     }
     list.innerHTML = html;
@@ -1935,7 +1962,7 @@ const App = (function () {
     renderChat();
     try {
       const reply = await callAI(collectHistory());
-      Store.addChat({ who: 'sosin', text: reply, ai: true });
+      Store.addChat({ who: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', text: reply, ai: true });
     } catch (err) {
       toast(err && err.message ? err.message : 'AI 응답을 받지 못했습니다');
     } finally {
@@ -1970,7 +1997,7 @@ const App = (function () {
     renderDesk();
     /* 전하의 지시 연출(‘명을 받들겠사옵니다’) 뒤에 진행 말풍선을 띄운다 */
     const progress = setTimeout(function () {
-      if (lastReply && lastReply.state === 'waiting') Stage.sayTo('sosin', '아뢰오, 살피는 중이옵니다…', 120000);
+      if (lastReply && lastReply.state === 'waiting') Stage.sayTo('sosin', '우의정 살피는 중이옵니다…', 120000);
     }, 700);
     /* 답이 연출보다 빨리 와도 말풍선이 덮이지 않게 최소 간격을 둔다 */
     function showReply(text, ms) {
@@ -1981,15 +2008,15 @@ const App = (function () {
       Store.addChat({ who: 'master', text: '📜 어명 · ' + title });
       const reply = await callAI(collectHistory().slice(-6));
       clearTimeout(progress);
-      Store.addChat({ who: 'sosin', text: reply, ai: true });
+      Store.addChat({ who: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', text: reply, ai: true });
       lastReply = { title: title, text: reply, state: 'done', ts: nowMs(), error: '' };
-      showReply('📜 ' + shorten(reply, 46), 9000);
-      if (active !== 'throne') toast('소신이 어명에 회신을 올렸습니다');
+      showReply('📜 우의정 제미나이 · ' + shorten(reply, 40), 9000);
+      if (active !== 'throne') toast('우의정 제미나이가 어명에 회신을 올렸습니다');
     } catch (err) {
       clearTimeout(progress);
       const msg = (err && err.message) ? err.message : 'AI 응답을 받지 못했습니다';
       lastReply = { title: title, text: '', state: 'error', ts: nowMs(), error: msg };
-      showReply('아뢰오, 답을 얻지 못했사옵니다', 6000);
+      showReply('우의정의 답을 얻지 못했사옵니다', 6000);
       toast(msg);
     } finally {
       orderBusy = false;
@@ -2003,13 +2030,13 @@ const App = (function () {
     if (rb) {
       if (!lastReply) rb.innerHTML = '';
       else if (lastReply.state === 'waiting') {
-        rb.innerHTML = '<div class="reply-card"><div class="reply-head">소신 · 회신 준비 중</div>' +
+        rb.innerHTML = '<div class="reply-card"><div class="reply-head">우의정 제미나이 · 회신 준비 중</div>' +
           '<div class="reply-body dim">아뢰오, 살피는 중이옵니다…</div></div>';
       } else if (lastReply.state === 'error') {
-        rb.innerHTML = '<div class="reply-card err"><div class="reply-head">소신 · 회신 실패</div>' +
+        rb.innerHTML = '<div class="reply-card err"><div class="reply-head">우의정 제미나이 · 회신 실패</div>' +
           '<div class="reply-body">' + esc(lastReply.error) + '</div></div>';
       } else {
-        rb.innerHTML = '<div class="reply-card"><div class="reply-head">소신의 회신 · ' + timeOf(lastReply.ts) + '</div>' +
+        rb.innerHTML = '<div class="reply-card"><div class="reply-head">우의정 제미나이의 회신 · ' + timeOf(lastReply.ts) + '</div>' +
           '<div class="reply-body">' + esc(lastReply.text) + '</div>' +
           '<div class="reply-foot">어명 · ' + esc(shorten(lastReply.title, 40)) + '</div></div>';
       }
@@ -2163,7 +2190,7 @@ const App = (function () {
         t.classList.toggle('on', !on);
         try { localStorage.setItem(AI_TOGGLE_KEY, on ? '0' : '1'); } catch (err) { /* 무시 */ }
         if (!on && !readAI().key) {
-          toast('⚙️ 설정 → AI 비서에 키를 넣으면 소신이 답합니다');
+          toast('⚙️ 설정 → AI 비서에 키를 넣으면 우의정 제미나이가 답합니다');
         }
         return;
       }
