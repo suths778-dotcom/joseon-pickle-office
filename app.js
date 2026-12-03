@@ -35,7 +35,7 @@ const AI_KEY = 'josen.ai.v1';
 const MAX_CHAT = 120;
 
 const AI_DEFAULTS = {
-  gemini: 'gemini-2.5-flash',
+  gemini: 'gemini-3.5-flash-lite',
   openai: 'gpt-4o-mini',
   openrouter: 'openai/gpt-4o-mini',
   anthropic: 'claude-sonnet-4-5'
