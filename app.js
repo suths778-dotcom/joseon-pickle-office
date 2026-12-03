@@ -24,6 +24,8 @@ const PICKLE_DEFAULTS = [
   { id: 'claude', name: '좌의정 클로드', mark: '좌', color: '#6d28d9', role: '좌의정 · 즉답·전략',   home: 'secretariat', status: 'idle', post: { u: 0.535, w: 0.865 } },
   { id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '우의정 · 즉답·요약', home: 'secretariat', status: 'idle', post: { u: 0.865, w: 0.535 } }
 ];
+const PICKLE_DEFAULT_MAP = {};
+PICKLE_DEFAULTS.forEach(function (d) { PICKLE_DEFAULT_MAP[d.id] = d; });
 /* 내쫓은 옛 게스트 — 명부에서 지우고, 옛 회의록·보드에는 이름만 남겨 읽는다 */
 const RETIRED_PICKLES = ['jaei', 'guest1', 'guest2'];
 const RETIRED_INFO = {
@@ -1852,6 +1854,7 @@ const App = (function () {
     }];
     pickles().forEach(function (p) {
       const fig = figureCached(p);
+      const def = PICKLE_DEFAULT_MAP[p.id] || {};
       list.push({
         id: p.id,
         name: p.name,
@@ -1859,6 +1862,7 @@ const App = (function () {
         room: ROOM_MAP[p.home] ? p.home : 'hall',
         sig: fig.sig,
         svg: fig.svg,
+        post: def.post || null,
         task: p.status === 'working' ? taskText(p.id) : ''
       });
     });
