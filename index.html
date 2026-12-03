@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>피클 비서실 · 조선 궁궐 웹 오피스</title>
-<meta name="description" content="조선 궁궐 버전 피클 합동 웹 오피스(비서실) — 하나의 어전에서 아바타가 거닐고, 어명·대청마루·홍문관·비서실을 탭으로 오갑니다.">
+<meta name="description" content="조선 궁궐 버전 피클 합동 웹 오피스(비서실) — 어전·집현전·홍문관 세 탭에서 삼정승과 대화하고 회의하고 일감을 쌓습니다. 극장판 애니 · 트렌디 웹툰 두 화풍을 한 번에 전환합니다.">
 <meta name="theme-color" content="#2f1d0e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -68,9 +68,12 @@
     .tagline,.clock{display:none}
     .mode-badge{font-size:.6rem;padding:2px 6px}
     .btn-settings{font-size:.72rem;padding:5px 8px}
+    .theme-label{display:none}
+    #themeBtn{padding:5px 7px}
   }
   @media (max-width:380px){
     .mode-badge{display:none}
+    .brand h1{font-size:.88rem}
   }
 
   /* ---------- 본문 ---------- */
@@ -418,6 +421,89 @@
   .site-footer{max-width:1180px;margin:0 auto;padding:0 16px 34px;font-size:.72rem;color:rgba(106,88,67,.8);display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;line-height:1.7}
   .site-footer a{color:var(--green);text-decoration:none;border-bottom:1px dotted rgba(31,111,102,.5)}
 
+  /* ---------- 집현전 · 회의 ---------- */
+  .jiph{padding-bottom:10px}
+  .jiph .composer{border-top:none;border-bottom:1px dashed var(--line);padding-top:14px}
+  #meetNow{padding:0 14px}
+  .meet{margin:12px 0 0;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,#fffdf7,#faf0dc);
+    box-shadow:0 2px 10px rgba(74,47,22,.07);padding:11px 12px 12px}
+  .meet-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:9px}
+  .meet-head h4{margin:0;font-size:.9rem;color:var(--wood-dk);line-height:1.4;flex:1;min-width:0;word-break:break-word}
+  .meet-badge{flex:0 0 auto;font-size:.66rem;letter-spacing:.1em;color:#fff6e3;background:linear-gradient(180deg,#b8362b,#8d1f17);border-radius:5px;padding:2px 7px}
+  .meet-time{font-size:.68rem;color:var(--ink-2);white-space:nowrap}
+  .meet-note{margin:0 0 9px;font-size:.72rem;color:#8a5a1e;background:rgba(201,162,39,.12);border-radius:7px;padding:6px 9px;line-height:1.55}
+  .meet-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .op{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fffdf7;min-width:0}
+  .op.gemini{border-left:3px solid #2563eb}
+  .op.claude{border-left:3px solid #6d28d9}
+  .op-head{display:flex;align-items:center;gap:5px;font-size:.74rem;font-weight:700;color:var(--wood-dk);margin-bottom:4px;letter-spacing:.02em}
+  .op-head small{font-weight:400;font-size:.66rem;color:var(--ink-2);margin-left:2px}
+  .op-mark{width:17px;height:17px;border-radius:5px;display:grid;place-items:center;font-style:normal;font-size:.62rem;color:#fff;background:#5b3f29}
+  .op.gemini .op-mark{background:#2563eb}
+  .op.claude .op-mark{background:#6d28d9}
+  .op-body{font-size:.8rem;line-height:1.62;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+  .op-body.dim{color:var(--ink-2)}
+  .op-body.err{color:var(--red-dk)}
+  .op-body.typing{display:flex;gap:4px;align-items:center;padding:8px 2px}
+  .op-body.typing i{width:5px;height:5px;border-radius:50%;background:rgba(163,38,29,.55);animation:blink 1.2s infinite}
+  .op-body.typing i:nth-child(2){animation-delay:.18s}.op-body.typing i:nth-child(3){animation-delay:.36s}
+  .meet-final{margin-top:9px;border:1px solid rgba(201,162,39,.5);border-left:3px solid var(--red);border-radius:10px;
+    padding:9px 11px;background:linear-gradient(180deg,#fffdf5,#fdf2d8)}
+  .meet-final.err{border-left-color:#8a4a1e;background:#fdf1e6}
+  .meet-final.pending{opacity:.85}
+  .final-row{margin-top:5px}
+  .final-row b{display:block;font-size:.68rem;letter-spacing:.1em;color:var(--red-dk);margin-bottom:2px}
+  .final-row p{margin:0;font-size:.84rem;line-height:1.62;white-space:pre-wrap;word-break:break-word}
+  .meet-actions{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
+  .meet-list{padding:0 14px 8px;display:flex;flex-direction:column;gap:2px;max-height:min(60vh,620px);overflow-y:auto}
+  .meet-list .meet{margin-top:0}
+  @media (max-width:640px){
+    .meet-grid{grid-template-columns:1fr}
+    .meet-head h4{font-size:.86rem;flex:1 1 100%;order:3}
+  }
+
+  /* ---------- 홍문관 · 명부 바 ---------- */
+  .roster-bar{display:flex;gap:7px;padding:10px 14px;overflow-x:auto;border-bottom:1px dashed var(--line);scrollbar-width:none}
+  .roster-bar::-webkit-scrollbar{display:none}
+  .rb{flex:0 0 auto;display:flex;align-items:center;gap:7px;background:#fffdf7;border:1px solid var(--line);border-radius:10px;padding:5px 8px}
+  .rb-img{width:24px;height:34px;object-fit:contain;object-position:50% 100%;flex:0 0 auto}
+  .rb-main{min-width:0}
+  .rb-name{display:block;font-size:.76rem;font-weight:700;line-height:1.2;white-space:nowrap;color:var(--wood-dk)}
+  .rb-status{display:inline-flex;align-items:center;gap:4px;margin-top:2px;font-family:inherit;font-size:.66rem;padding:1px 6px 2px;
+    border-radius:999px;border:1px solid rgba(91,63,41,.26);background:rgba(91,63,41,.06);color:var(--ink-2);cursor:pointer;white-space:nowrap}
+  .rb-status.on{background:rgba(31,157,85,.14);border-color:rgba(31,157,85,.42);color:#0f6b3a}
+  .rb-dot{width:5px;height:5px;border-radius:50%;background:#8a7a63;display:inline-block}
+  .rb-dot.working{background:#1f9d55}
+  .rb-dot.away{background:#c9a227}
+  .rb-copy{flex:0 0 auto;font-family:inherit;font-size:.64rem;padding:3px 6px;border-radius:6px;border:1px dashed rgba(31,111,102,.45);
+    background:rgba(31,111,102,.06);color:var(--green);cursor:pointer;white-space:nowrap}
+  .rb-copy:hover{background:rgba(31,111,102,.14)}
+
+  /* ---------- 일감 진행판 3열 ---------- */
+  .board-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:10px 14px 4px}
+  @media (max-width:700px){ .board-cols{grid-template-columns:1fr;gap:8px} }
+  .bcol{background:rgba(255,253,247,.62);border:1px dashed rgba(91,63,41,.28);border-radius:11px;padding:8px;min-width:0}
+  .bcol.open{border-color:rgba(163,38,29,.3)}
+  .bcol.doing{border-color:rgba(31,111,102,.34)}
+  .bcol.done{border-color:rgba(38,69,107,.26)}
+  .bcol h4{display:flex;align-items:center;gap:5px;margin:0 0 7px;font-size:.76rem;letter-spacing:.06em;color:var(--wood)}
+  .bcol h4 span{font-size:.64rem;padding:0 5px;border-radius:999px;background:rgba(91,63,41,.16);color:#6b4a1e;font-variant-numeric:tabular-nums}
+  .bcol h4 small{margin-left:auto;font-weight:400;font-size:.62rem;color:rgba(106,88,67,.7)}
+  .bcard{background:#fffdf7;border:1px solid var(--line);border-left:3px solid rgba(163,38,29,.5);border-radius:8px;
+    padding:7px 8px;margin-bottom:7px}
+  .bcol.doing .bcard{border-left-color:rgba(31,111,102,.6)}
+  .bcol.done .bcard{border-left-color:rgba(38,69,107,.5);opacity:.82}
+  .bcard-title{font-size:.8rem;line-height:1.45;word-break:break-word;margin-bottom:5px}
+  .bcol.done .bcard-title{text-decoration:line-through;color:var(--ink-2)}
+  .bcard-meta{display:flex;align-items:center;gap:5px;font-size:.66rem;color:var(--ink-2)}
+  .bcard-meta .icon-btn{margin-left:auto;font-size:.72rem;padding:0 3px}
+  .bcard-move{margin-top:6px;width:100%;font-family:inherit;font-size:.68rem;padding:3px 6px;border-radius:6px;cursor:pointer;
+    border:1px solid rgba(91,63,41,.26);background:rgba(91,63,41,.06);color:var(--ink-2)}
+  .bcard-move:hover{border-color:rgba(201,162,39,.8);color:var(--wood-dk)}
+  .bcard-move.done{border-color:rgba(31,111,102,.3);color:#14574f}
+  .memo-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .memo-more{font-style:normal;color:rgba(106,88,67,.6)}
+
   @media (prefers-reduced-motion: reduce){
     .actor .fig{animation:none !important}
   }
@@ -443,6 +529,7 @@
     <div class="header-right">
       <span class="clock" id="clock">--:-- 경</span>
       <span class="mode-badge local" id="modeBadge">한지 모드 · 로컬</span>
+      <button class="btn-settings" id="themeBtn" type="button">🎨 극장판 애니</button>
       <button class="btn-settings" id="openSettings" type="button">⚙️ 설정</button>
     </div>
   </div>
@@ -451,12 +538,12 @@
 <main>
   <section aria-label="어전">
     <div class="stage-top">
-      <h2>御殿 · 어전 <i id="stageRoom">大廳 대청마루</i></h2>
+      <h2>御殿 · 어전 <i id="stageRoom">전하 · 삼정승</i></h2>
       <p id="stageHint">마루를 누르면 전하가 그리로 거동하오 · 인물을 누르면 반응하오</p>
     </div>
     <div class="palace" id="palace" role="application" aria-label="어전 무대">
       <div class="hall-art" aria-hidden="true">
-        <img class="hall-img" src="assets/ejeon-room.jpg" alt="" width="1600" height="900" decoding="async" fetchpriority="high">
+        <img class="hall-img" src="assets/themes/anime/room.jpg" alt="" width="1600" height="900" decoding="async" fetchpriority="high">
         <span class="hall-rays"></span>
         <span class="hall-fx"></span>
       </div>
@@ -480,8 +567,8 @@
   <section class="panel" id="panel" aria-live="polite">
     <header class="panel-head">
       <div>
-        <h2 id="panelTitle">大廳 · 대청마루</h2>
-        <p id="panelSub">실시간 대화</p>
+        <h2 id="panelTitle">御殿 · 어전</h2>
+        <p id="panelSub">전하 ↔ 삼정승 · 어명</p>
       </div>
       <div id="panelTools"></div>
     </header>
@@ -524,7 +611,7 @@
 
       <section class="block">
         <h3>2. AI 비서 · 삼정승 (선택)</h3>
-        <p class="block-hint">우의정 제미나이와 좌의정 클로드의 열쇠를 <b>각각 따로</b> 넣어 둘 수 있습니다. 대청마루에서 <b>@제미나이</b> · <b>@클로드</b> · <b>@삼정승</b>(회의) 으로 부르거나 ⚑ AI 비서를 켜면 답합니다. 열쇠는 이 브라우저에만 머뭅니다.</p>
+        <p class="block-hint">우의정 제미나이와 좌의정 클로드의 열쇠를 <b>각각 따로</b> 넣어 둘 수 있습니다. 어전에서 <b>@제미나이</b> · <b>@클로드</b> · <b>@삼정승</b>(회의) 으로 부르거나 ⚑ AI 비서를 켜면 답합니다. 열쇠는 이 브라우저에만 머뭅니다.</p>
 
         <div class="ai-seat" id="seat_gemini" style="--seat:#2563eb">
           <div class="ai-seat-head">
@@ -581,6 +668,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=20261203al"></script>
+<script src="app.js?v=20261203t1"></script>
 </body>
 </html>

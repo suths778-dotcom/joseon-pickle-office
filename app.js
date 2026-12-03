@@ -8,11 +8,11 @@
 
 /* ------------------------------ 기본 정의 ------------------------------ */
 
+/* 세 탭 — 어전(대화·어명) · 집현전(삼정승 회의) · 홍문관(비서실·일감·상소문) */
 const ROOMS = [
-  { id: 'throne',      hanja: '御殿',   name: '어전',        sub: '전하 집무실',         note: '어명이 내려지는 곳' },
-  { id: 'secretariat', hanja: '秘書室', name: '비서실',      sub: '영의정 소신의 자리',   note: '피클들이 출근하는 곳' },
-  { id: 'hall',        hanja: '大廳',   name: '대청마루',    sub: '실시간 회의실',       note: '이야기를 나누는 곳' },
-  { id: 'library',     hanja: '弘文館', name: '홍문관 서고', short: '홍문관', sub: '어명 작업 보드 · 메모', note: '일과 기록을 쌓는 곳' }
+  { id: 'throne',       hanja: '御殿',   name: '어전',   sub: '전하 ↔ 삼정승 · 어명',        note: '어명과 대화가 오가는 곳' },
+  { id: 'jiphyeonjeon', hanja: '集賢殿', name: '집현전', sub: '삼정승 회의 · 통합 의견',     note: '세 정승이 머리를 맞대는 곳' },
+  { id: 'library',      hanja: '弘文館', name: '홍문관', sub: '비서실 · 일감 · 상소문',      note: '일과 기록을 쌓는 곳' }
 ];
 const ROOM_MAP = {};
 ROOMS.forEach(function (r) { ROOM_MAP[r.id] = r; });
@@ -20,9 +20,9 @@ ROOMS.forEach(function (r) { ROOM_MAP[r.id] = r; });
 /* 삼정승 체제 — 영의정 소신 · 좌의정 클로드 · 우의정 제미나이.
    post 는 어좌 앞 마루에 나란히 서는 자리(마루 plan 좌표). */
 const PICKLE_DEFAULTS = [
-  { id: 'sosin',  name: '영의정 소신',   mark: 'ㄱ', color: '#a3261d', role: '영의정 · 전담 비서',   home: 'secretariat', status: 'idle', post: { u: 0.624, w: 0.598 } },
-  { id: 'claude', name: '좌의정 클로드', mark: '좌', color: '#6d28d9', role: '좌의정 · 즉답·전략',   home: 'secretariat', status: 'idle', post: { u: 0.476, w: 0.746 } },
-  { id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '우의정 · 즉답·요약', home: 'secretariat', status: 'idle', post: { u: 0.773, w: 0.449 } }
+  { id: 'sosin',  name: '영의정 소신',   mark: 'ㄱ', color: '#a3261d', role: '영의정 · 전담 비서',   home: 'secretariat', status: 'idle', post: { u: 0.50, w: 0.76 } },
+  { id: 'claude', name: '좌의정 클로드', mark: '좌', color: '#6d28d9', role: '좌의정 · 즉답·전략',   home: 'secretariat', status: 'idle', post: { u: 0.65, w: 0.58 } },
+  { id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '우의정 · 즉답·요약', home: 'secretariat', status: 'idle', post: { u: 0.80, w: 0.40 } }
 ];
 const PICKLE_DEFAULT_MAP = {};
 PICKLE_DEFAULTS.forEach(function (d) { PICKLE_DEFAULT_MAP[d.id] = d; });
@@ -44,7 +44,7 @@ const STATUS_LABEL = { working: '집무 중', idle: '대기', away: '외출' };
 const BOARD_LABEL = { open: '어명', doing: '진행', done: '완료' };
 
 const LS_PREFIX = 'josen.office.v1.';
-const COLLS = ['chat', 'board', 'memos', 'pickles', 'tokens'];
+const COLLS = ['chat', 'board', 'memos', 'meetings', 'pickles', 'tokens'];
 const CFG_KEY = 'josen.db.v1';
 const DEFAULT_DB_URL = 'https://joseon-pickle-office-default-rtdb.firebaseio.com';
 const AI_KEY = 'josen.ai.v1';
@@ -111,7 +111,7 @@ function loadActive() {
     const v = localStorage.getItem('josen.room.v1');
     if (v && ROOM_MAP[v]) return v;
   } catch (e) { /* 무시 */ }
-  return 'hall';
+  return 'throne';
 }
 
 /* ------------------------------ 저장소 ------------------------------ */
@@ -126,7 +126,7 @@ const Store = (function () {
   let poll = null;
   let sseOk = false;
 
-  function emptyState() { return { chat: {}, board: {}, memos: {}, pickles: {}, tokens: {} }; }
+  function emptyState() { return { chat: {}, board: {}, memos: {}, meetings: {}, pickles: {}, tokens: {} }; }
   function snapshot() { return state; }
   function emit() {
     subs.forEach(function (fn) {
@@ -419,6 +419,25 @@ const Store = (function () {
       return item;
     },
     delMemo: function (id) { del('memos', id); },
+    addMeeting: function (data) {
+      const item = {
+        id: data.id || uid(),
+        ts: data.ts || nowMs(),
+        query: String(data.query || ''),
+        status: data.status || 'open',
+        opinions: data.opinions || {},
+        final: data.final || null,
+        missing: data.missing || []
+      };
+      put('meetings', item.id, item);
+      return item;
+    },
+    setMeeting: function (id, patch) {
+      const cur = state.meetings[id];
+      if (!cur) return;
+      put('meetings', id, Object.assign({}, cur, patch));
+    },
+    delMeeting: function (id) { del('meetings', id); },
     rerollToken: function (id) { put('tokens', id, { token: makeToken(), ts: nowMs() }); }
   };
 })();
@@ -507,12 +526,14 @@ function pickResponder(prefer) {
   return '';
 }
 
-async function callAI(history, seatId) {
+async function callAI(history, seatId, opts) {
+  opts = opts || {};
   const seat = AI_SEATS[seatId] || AI_SEATS.gemini;
   const ai = readAI()[seat.id] || { key: '', model: '' };
   if (!ai.key) throw new Error(seat.name + '의 열쇠가 없습니다. ⚙️ 설정 → AI 비서에 키를 넣으시오.');
   const model = ai.model || seat.model;
-  const sys = seat.sys;
+  const sys = opts.sys || seat.sys;
+  const maxTok = opts.maxTokens || 600;
 
   if (seat.id === 'gemini') {
     const body = {
@@ -520,7 +541,7 @@ async function callAI(history, seatId) {
         return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] };
       }),
       systemInstruction: { parts: [{ text: sys }] },
-      generationConfig: { maxOutputTokens: 600, temperature: 0.8 }
+      generationConfig: { maxOutputTokens: maxTok, temperature: 0.8 }
     };
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(ai.key), {
       method: 'POST',
@@ -544,7 +565,7 @@ async function callAI(history, seatId) {
       'anthropic-version': '2023-06-01',
       'anthropic-dangerous-direct-browser-access': 'true'
     },
-    body: JSON.stringify({ model: model, max_tokens: 600, system: sys, messages: history })
+    body: JSON.stringify({ model: model, max_tokens: maxTok, system: sys, messages: history })
   });
   const d = await r.json().catch(function () { return {}; });
   if (!r.ok) throw new Error(errText(d) || ('Anthropic HTTP ' + r.status));
@@ -553,21 +574,38 @@ async function callAI(history, seatId) {
 }
 
 /* =====================================================================
-   궁궐 그림 · 아바타 (웹툰풍 캐릭터 스프라이트)
-   ===================================================================== */
-/* images 로 그린 근육조선 웹툰풍 전신 캐릭터. 흰 배경은 가장자리에서 연결된 부분만
-   투명화해 두었다(tools/sprite_cutout.py) — 학 흉배·눈 흰자 같은 내부 흰색은 그대로 남는다. */
-var SPRITE_VER = '20261203a1';
-var SPRITES = {
-  master: 'assets/char-king-stand.png',
-  seat:   'assets/char-king-sit.png',
-  sosin:  'assets/char-sosin.png',
-  claude: 'assets/char-claude.png',
-  gemini: 'assets/char-gemini.png'
+   궁궐 그림 · 아바타 (화풍 테마 두 벌)
+   =====================================================================
+   전하가 고른 두 화풍을 한 화면에서 갈아입는다.
+   - anime   : 극장판 애니메이션풍 (밝은 색감 · 셀화)
+   - webtoon : 트렌디 웹툰풍 (검붉은 금장 · 광택)
+   각 테마 폴더에 room.jpg 와 캐릭터 5종(투명 PNG·높이 440px)을 둔다. */
+var THEME_KEY = 'josen.theme.v1';
+var SPRITE_VER = '20261203t1';
+var THEMES = {
+  anime: {
+    id: 'anime', label: '극장판 애니', short: '애니', dir: 'assets/themes/anime/',
+    geom: { AX: 610, AY: 445, BW: 430, BD: 105, seatX: 320, seatY: 335, seatFrac: 0.56, standU: 0.72, standW: 0.72, dais: 0.30 }
+  },
+  webtoon: {
+    id: 'webtoon', label: '트렌디 웹툰', short: '웹툰', dir: 'assets/themes/webtoon/',
+    geom: { AX: 640, AY: 400, BW: 420, BD: 110, seatX: 350, seatY: 258, seatFrac: 0.56, standU: 0.72, standW: 0.72, dais: 0.30 }
+  }
 };
+var THEME_ORDER = ['anime', 'webtoon'];
+function readTheme() {
+  try {
+    var v = localStorage.getItem(THEME_KEY);
+    if (v && THEMES[v]) return v;
+  } catch (e) { /* 무시 */ }
+  return 'anime';
+}
+var CUR_THEME = readTheme();
+function themeCfg() { return THEMES[CUR_THEME] || THEMES.anime; }
+function roomSrc() { return themeCfg().dir + 'room.jpg?v=' + SPRITE_VER; }
 function spriteSrc(id, seated) {
-  var key = (id === 'master' && seated) ? 'seat' : id;
-  return (SPRITES[key] || SPRITES.gemini) + '?v=' + SPRITE_VER;
+  var key = (id === 'master') ? (seated ? 'king-sit' : 'king-stand') : id;
+  return themeCfg().dir + key + '.png?v=' + SPRITE_VER;
 }
 function spriteImg(src, cls) {
   return '<img class="' + (cls || 'fig-img') + '" src="' + esc(src) + '" alt="" draggable="false" decoding="async">';
@@ -586,21 +624,33 @@ var Stage = (function () {
      마루는 plan(바닥 평면) u·w 두 축으로 깔리고, 화면에는 마름모로 투영된다.
      AX·AY = 마루 뒤 모서리, BW = 가로 반지름, BD = 세로 반지름(부감 압축). */
   var ART_W = 1200, ART_H = 675;   // 배경 이미지와 같은 16:9 (object-fit:cover 와 좌표 일치)
-  /* 어전 배경(assets/ejeon-room.jpg)의 단상 앞마루에 맞춘 좌표계.
+  /* 화풍 테마별 배경 좌표 — applyGeom() 이 테마를 따라 갈아 끼운다.
      AX·AY = 마루 뒤 모서리(단상 계단 바로 앞), BW = 가로 반지름, BD = 부감 압축 */
-  var AX = 600, AY = 453, BW = 500, BD = 125;
+  var AX = 610, AY = 445, BW = 430, BD = 105;
   var CHAR_H = 168;                                  // 캐릭터 키(그림 단위)
-  var SEAT = { x: 613, y: 382 };                     // 어좌 착석 기준점(그림 좌표)
-  var SEAT_FRAC = 0.833;
-  var STAND_SPOT = { x: 0.845, y: 0.695 };           // 어좌에서 내려와 마루 앞(삼정승 사이)에 서는 자리
-  var DAIS_LIMIT = 0.38;                             // 단상 앞 경계(plan)
+  var SEAT = { x: 320, y: 335 };                     // 어좌 착석 기준점(그림 좌표)
+  var SEAT_FRAC = 0.56;
+  var STAND_SPOT = { x: 0.72, y: 0.72 };             // 어좌에서 내려와 마루 앞에 서는 자리
+  var DAIS_LIMIT = 0.30;                             // 단상 앞 경계(plan)
   var PROPS = [];                                    // 밟고 지나가지 못할 소품(배경에 포함)
   var ZONES = {
-    throne:      { x: [0.40, 0.54], y: [0.40, 0.54] },
-    secretariat: { x: [0.40, 0.60], y: [0.58, 0.80] },
-    hall:        { x: [0.58, 0.80], y: [0.40, 0.60] },
-    library:     { x: [0.62, 0.84], y: [0.62, 0.84] }
+    throne:       { x: [0.40, 0.54], y: [0.42, 0.56] },
+    secretariat:  { x: [0.40, 0.60], y: [0.58, 0.80] },
+    hall:         { x: [0.58, 0.80], y: [0.42, 0.62] },
+    jiphyeonjeon: { x: [0.38, 0.54], y: [0.70, 0.86] },
+    library:      { x: [0.60, 0.86], y: [0.70, 0.90] }
   };
+
+  function applyGeom() {
+    var g = themeCfg().geom;
+    AX = g.AX; AY = g.AY; BW = g.BW; BD = g.BD;
+    SEAT = { x: g.seatX, y: g.seatY };
+    SEAT_FRAC = g.seatFrac;
+    STAND_SPOT = { x: g.standU, y: g.standW };
+    DAIS_LIMIT = g.dais;
+    var img = document.querySelector('.hall-img');
+    if (img) img.src = roomSrc();
+  }
   var LINES = {
     master: ['으음…', '어명을 살펴보자', '차 한 잔 오너라', '누구 없느냐?', '허허, 좋구나', '오늘도 바쁘도다'],
     working: ['열일 중이옵니다', '어명 살피는 중…', '곧 올리겠사옵니다', '잠시만 기다리시옵소서'],
@@ -616,13 +666,18 @@ var Stage = (function () {
     if (!root) return;
     W = root.clientWidth || 0;
     H = root.clientHeight || 0;
+    var img = document.querySelector('.hall-img');
+    if (img) img.style.objectPosition = (focusX() * 100).toFixed(1) + '% 50%';
   }
 
-  /* 무대 그림 좌표 → 화면 좌표 (preserveAspectRatio xMidYMid slice) */
+  /* 무대 그림 좌표 → 화면 좌표 (preserveAspectRatio slice, 세로 화면은 왼쪽으로 쏠아 어좌를 담는다) */
+  function focusX() {
+    return (W && H && W < H * 1.05) ? 0.30 : 0.5;
+  }
   function fit() {
     var sc = (W && H) ? Math.max(W / ART_W, H / ART_H) : 1;
     if (!sc) sc = 1;
-    return { sc: sc, ox: (W - ART_W * sc) / 2, oy: (H - ART_H * sc) / 2 };
+    return { sc: sc, ox: (W - ART_W * sc) * focusX(), oy: (H - ART_H * sc) * 0.5 };
   }
   /* slice 로 잘려도 실제로 보이는 그림 영역(그림 좌표) */
   function visibleArt() {
@@ -711,6 +766,7 @@ var Stage = (function () {
     root = document.getElementById('palace');
     layer = document.getElementById('stageActors');
     if (!root || !layer) return;
+    applyGeom();
     measure();
     try { reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { reduce = false; }
     root.addEventListener('click', onRootClick);
@@ -828,6 +884,8 @@ var Stage = (function () {
           standImg.src = d.img;
           a.el.setAttribute('data-sprite', d.img);
         }
+        var seatImg = a.el.querySelector('.fig-seat img');
+        if (seatImg && d.imgSeat) seatImg.src = d.imgSeat;
       }
       a.el.setAttribute('aria-label', d.name + ' · ' + (a.seated ? '어좌에 앉음' : statusLabel(d.status)));
       a.el.title = d.name + ' · ' + (a.seated ? '어좌에 앉음' : statusLabel(d.status));
@@ -1248,6 +1306,24 @@ var Stage = (function () {
     boot: boot,
     measure: measure,
     sync: sync,
+    applyGeom: applyGeom,
+    setTheme: function (name) {
+      if (!THEMES[name] || name === CUR_THEME) return false;
+      CUR_THEME = name;
+      try { localStorage.setItem(THEME_KEY, name); } catch (e) { /* 무시 */ }
+      applyGeom();
+      /* 무대의 모든 인물을 새 화풍 그림으로 갈아입힌다 */
+      Object.keys(actors).forEach(function (id) {
+        var a = actors[id];
+        var standImg = a.el.querySelector('.fig-stand img');
+        if (standImg) standImg.src = spriteSrc(id === 'master' ? 'master' : id);
+        var seatImg = a.el.querySelector('.fig-seat img');
+        if (seatImg) seatImg.src = spriteSrc('master', true);
+        a.sig = undefined;
+      });
+      measure();
+      return true;
+    },
     kingGoTo: kingGoTo,
     react: react,
     say: say,
@@ -1262,7 +1338,7 @@ var Stage = (function () {
 /* ------------------------------ 화면 ------------------------------ */
 
 const App = (function () {
-  let state = { chat: {}, board: {}, memos: {}, pickles: {}, tokens: {} };
+  let state = { chat: {}, board: {}, memos: {}, meetings: {}, pickles: {}, tokens: {} };
   let mode = 'local';
   let active = loadActive();
   let aiBusy = {};
@@ -1274,6 +1350,7 @@ const App = (function () {
     bindGlobal();
     bindPanel();
     bindSettings();
+    renderThemeBtn();
 
     const saved = loadCfg();
     Store.subscribe(function (s, m) { state = s; mode = m; render(); });
@@ -1368,7 +1445,6 @@ const App = (function () {
     renderBadge();
     renderPanelData();
   }
-
   function renderBadge() {
     const b = $('#modeBadge');
     if (!b) return;
@@ -1482,8 +1558,7 @@ const App = (function () {
   function roomCount(id) {
     const boards = boardList();
     if (id === 'throne') return boards.filter(function (b) { return b.status === 'open'; }).length;
-    if (id === 'secretariat') return pickles().filter(function (p) { return p.status === 'working'; }).length;
-    if (id === 'hall') return chatList().length;
+    if (id === 'jiphyeonjeon') return Object.keys(state.meetings).length;
     return boards.filter(function (b) { return b.status !== 'done'; }).length;
   }
 
@@ -1511,9 +1586,8 @@ const App = (function () {
   }
 
   function renderPanelData() {
-    if (active === 'hall') renderChat();
-    if (active === 'throne') renderDesk();
-    if (active === 'secretariat') renderRoster();
+    if (active === 'throne') { renderDesk(); renderChat(); }
+    if (active === 'jiphyeonjeon') renderMeeting();
     if (active === 'library') renderLibrary();
   }
 
@@ -1525,22 +1599,9 @@ const App = (function () {
     if (c) return '⚑ AI 비서가 켜져 있으면 좌의정 클로드가 답합니다. @클로드로 부를 수 있습니다 — 우의정 제미나이는 ⚙️ 설정에서 열쇠를 넣으면 합류합니다.';
     return 'AI 열쇠가 없습니다 — ⚙️ 설정 → AI 비서에 제미나이 또는 클로드 키를 넣으면 정승이 답합니다. ‘@’로 시작해도 됩니다.';
   }
-
   function template(id) {
-    if (id === 'hall') {
-      const aiOn = aiToggleDefault();
-      return '' +
-        '<div class="chat-wrap">' +
-        '<div class="chat-list" id="chatList"></div>' +
-        '<form class="composer" id="chatForm" autocomplete="off">' +
-        '<input id="chatInput" type="text" maxlength="1000" placeholder="대청마루에 말씀을 올리시오… (@클로드 · @제미나이 · @삼정승)">' +
-        '<button type="button" class="chip' + (aiOn ? ' on' : '') + '" id="aiToggle" aria-pressed="' + (aiOn ? 'true' : 'false') + '">⚑ AI 비서</button>' +
-        '<button type="submit" class="btn btn-primary">올리기</button>' +
-        '</form>' +
-        '<p class="hint" id="hallHint">' + hallHint() + '</p>' +
-        '</div>';
-    }
     if (id === 'throne') {
+      const aiOn = aiToggleDefault();
       return '' +
         '<div class="desk">' +
         '<form class="composer" id="orderForm" autocomplete="off">' +
@@ -1548,31 +1609,44 @@ const App = (function () {
         '<button type="submit" class="btn btn-primary">어명 내리기</button>' +
         '</form>' +
         '<div id="orderReply"></div>' +
-        '<div class="stats" id="deskStats"></div>' +
-        '<h3 class="sec-title">근래의 어명</h3>' +
-        '<ul class="slips" id="orderList"></ul>' +
+        '</div>' +
+        '<div class="chat-wrap">' +
+        '<div class="chat-list" id="chatList"></div>' +
+        '<form class="composer" id="chatForm" autocomplete="off">' +
+        '<input id="chatInput" type="text" maxlength="1000" placeholder="삼정승에게 말씀을 올리시오… (@클로드 · @제미나이 · @삼정승)">' +
+        '<button type="button" class="chip' + (aiOn ? ' on' : '') + '" id="aiToggle" aria-pressed="' + (aiOn ? 'true' : 'false') + '">⚑ AI 비서</button>' +
+        '<button type="submit" class="btn btn-primary">올리기</button>' +
+        '</form>' +
+        '<p class="hint" id="hallHint">' + hallHint() + '</p>' +
         '</div>';
     }
-    if (id === 'secretariat') {
+    if (id === 'jiphyeonjeon') {
       return '' +
-        '<div class="staff-wrap">' +
-        '<p class="hint">이름을 눌러 고치고, 상태를 눌러 집무/대기로 바꾸시오. 토큰은 AI 전용 페이지 주소에 쓰입니다.</p>' +
-        '<div class="roster" id="roster"></div>' +
+        '<div class="jiph">' +
+        '<form class="composer" id="meetForm" autocomplete="off">' +
+        '<input id="meetInput" type="text" maxlength="300" placeholder="안건을 적으시오 — 예) 12월 고객 상담 카드 정리 자동화">' +
+        '<button type="submit" class="btn btn-primary">🏛️ 삼정승 회의 소집</button>' +
+        '</form>' +
+        '<p class="hint">우의정 제미나이(속도·실용)와 좌의정 클로드(전략·검토)가 각각 의견을 올리고, 이어 한 정승이 두 의견과 영의정 소신의 실행 역할을 묶어 <b>📜 최종 통합 의견</b>을 정리합니다. 회의는 실시간으로 저장·동기화됩니다.</p>' +
+        '<div id="meetNow"></div>' +
+        '<h3 class="sec-title">근래의 회의록</h3>' +
+        '<div class="meet-list" id="meetList"></div>' +
         '</div>';
     }
     return '' +
       '<div class="library">' +
+      '<div class="roster-bar" id="rosterBar"></div>' +
       '<form class="composer" id="taskForm" autocomplete="off">' +
-      '<input id="taskTitle" type="text" maxlength="200" placeholder="새 작업을 적으시오">' +
+      '<input id="taskTitle" type="text" maxlength="200" placeholder="새 일감을 적으시오">' +
       '<select id="taskOwner" class="owner-select"></select>' +
-      '<button type="submit" class="btn btn-primary">보드에 올리기</button>' +
+      '<button type="submit" class="btn btn-primary">일감 올리기</button>' +
       '</form>' +
-      '<h3 class="sec-title">어명 작업 보드</h3>' +
-      '<ul class="slips" id="boardList"></ul>' +
-      '<h3 class="sec-title">서고 메모</h3>' +
+      '<h3 class="sec-title">일감 진행판</h3>' +
+      '<div class="board-cols" id="boardCols"></div>' +
+      '<h3 class="sec-title">상소문 보관함</h3>' +
       '<form class="composer" id="memoForm" autocomplete="off">' +
-      '<input id="memoInput" type="text" maxlength="300" placeholder="짧은 메모를 남기시오">' +
-      '<button type="submit" class="btn">기록</button>' +
+      '<input id="memoInput" type="text" maxlength="300" placeholder="상소문을 남기시오">' +
+      '<button type="submit" class="btn">보관</button>' +
       '</form>' +
       '<ul class="memos" id="memoList"></ul>' +
       '</div>';
@@ -1802,69 +1876,246 @@ const App = (function () {
     }
   }
 
-  /* --- 비서실 --- */
-  function renderRoster() {
-    const box = $('#roster');
+  /* --- 홍문관: 삼정승 명부·상태 바 --- */
+  function renderRosterBar() {
+    const box = $('#rosterBar');
     if (!box) return;
-    if (document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('staff-name-input')) {
-      /* 이름 고치는 중에는 목록을 새로 그리지 않는다 */
-      return;
-    }
+    if (document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('staff-name-input')) return;
     box.innerHTML = pickles().map(function (p) {
-      const tok = state.tokens[p.id] ? state.tokens[p.id].token : '—';
-      const home = ROOM_MAP[p.home || 'hall'] ? ROOM_MAP[p.home || 'hall'].name : '—';
-      const opts = ROOMS.map(function (r) {
-        return '<option value="' + r.id + '"' + ((p.home || 'hall') === r.id ? ' selected' : '') + '>' + r.name + '</option>';
-      }).join('');
+      const working = p.status === 'working';
       return '' +
-        '<div class="staff">' +
-        '<span class="staff-fig">' + spriteImg(spriteSrc(p.id), 'staff-img') + '<i class="dot ' + esc(p.status) + '"></i></span>' +
-        '<div class="staff-main">' +
-        '<div class="staff-name"><input class="staff-name-input" data-name="' + esc(p.id) + '" value="' + esc(p.name) + '" maxlength="12" aria-label="이름"></div>' +
-        '<div class="staff-meta">' + esc(p.role || '') + ' · ' + home + ' · <code class="tok">' + esc(tok) + '</code></div>' +
+        '<div class="rb">' +
+        '<img src="' + esc(spriteSrc(p.id)) + '" alt="" class="rb-img">' +
+        '<div class="rb-main">' +
+        '<b class="rb-name">' + esc(p.name) + '</b>' +
+        '<button class="rb-status ' + (working ? 'on' : '') + '" type="button" data-action="status" data-pickle="' + esc(p.id) + '" aria-pressed="' + (working ? 'true' : 'false') + '">' +
+        '<i class="rb-dot ' + esc(p.status || 'idle') + '"></i>' + (working ? '집무' : '대기') + '</button>' +
         '</div>' +
-        '<div class="staff-tools">' +
-        '<button class="btn btn-mini" data-action="status" data-pickle="' + esc(p.id) + '">' + (p.status === 'working' ? '대기로' : '집무로') + '</button>' +
-        '<select class="room-select" data-move="' + esc(p.id) + '" aria-label="자리 옮기기">' + opts + '</select>' +
-        '<button class="btn btn-mini btn-ghost" data-action="aitoken" data-pickle="' + esc(p.id) + '">AI 주소</button>' +
-        '</div>' +
+        '<button class="rb-copy" type="button" data-action="aitoken" data-pickle="' + esc(p.id) + '" title="AI 전용 주소 복사">AI 주소</button>' +
         '</div>';
     }).join('');
   }
 
-  /* --- 홍문관 --- */
+  /* --- 홍문관: 일감 진행판 + 상소문 보관함 --- */
   function renderLibrary() {
+    renderRosterBar();
     const sel = $('#taskOwner');
     if (sel && !sel.options.length) {
       sel.innerHTML = pickles().map(function (p) {
         return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>';
       }).join('');
     }
-    const ul = $('#boardList');
-    if (ul) {
+    const cols = $('#boardCols');
+    if (cols) {
       const items = boardList();
-      ul.innerHTML = items.length ? items.map(function (b) {
-        const owner = pickleInfo(b.owner);
-        const ownerOpts = pickles().map(function (p) {
-          return '<option value="' + esc(p.id) + '"' + (p.id === b.owner ? ' selected' : '') + '>' + esc(p.name) + '</option>';
-        }).join('');
-        return '<li class="slip' + (b.status === 'done' ? ' done' : '') + '">' +
-          '<button class="slip-state ' + esc(b.status) + '" data-action="cycle" data-item="' + esc(b.id) + '">' + BOARD_LABEL[b.status] + '</button>' +
-          '<span class="slip-title">' + esc(b.title) + '</span>' +
-          '<select class="slip-owner" data-owner="' + esc(b.id) + '" aria-label="담당 신하">' + ownerOpts + '</select>' +
-          '<span class="slip-meta">' + esc(owner.name) + ' · ' + dateOf(b.ts) + '</span>' +
-          '<button class="icon-btn" data-action="del-board" data-item="' + esc(b.id) + '" aria-label="지우기">✕</button>' +
-          '</li>';
-      }).join('') : '<li class="empty small">보드가 비어 있습니다.</li>';
+      const groups = [
+        { key: 'open', label: '할 일', hint: '어명·안건' },
+        { key: 'doing', label: '진행 중', hint: '집무 중' },
+        { key: 'done', label: '완료', hint: '아뢴 일' }
+      ];
+      cols.innerHTML = groups.map(function (g) {
+        const list = items.filter(function (b) { return b.status === g.key; });
+        const cards = list.length ? list.map(function (b) {
+          const owner = pickleInfo(b.owner);
+          const ownerOpts = pickles().map(function (p) {
+            return '<option value="' + esc(p.id) + '"' + (p.id === b.owner ? ' selected' : '') + '>' + esc(p.name) + '</option>';
+          }).join('');
+          return '<div class="bcard">' +
+            '<div class="bcard-title">' + esc(b.title) + '</div>' +
+            '<div class="bcard-meta">' +
+            '<select class="slip-owner" data-owner="' + esc(b.id) + '" aria-label="담당 정승">' + ownerOpts + '</select>' +
+            '<span>' + dateOf(b.ts) + '</span>' +
+            '<button class="icon-btn" data-action="del-board" data-item="' + esc(b.id) + '" aria-label="지우기">✕</button>' +
+            '</div>' +
+            '<button class="bcard-move ' + esc(b.status) + '" type="button" data-action="cycle" data-item="' + esc(b.id) + '">' +
+            (b.status === 'open' ? '▶ 진행으로' : (b.status === 'doing' ? '✓ 완료로' : '↺ 되돌리기')) + '</button>' +
+            '</div>';
+        }).join('') : '<p class="empty small">없습니다.</p>';
+        return '<section class="bcol ' + g.key + '"><h4>' + g.label + '<span>' + list.length + '</span><small>' + g.hint + '</small></h4>' + cards + '</section>';
+      }).join('');
     }
     const ml = $('#memoList');
     if (ml) {
       const items = memoList();
       ml.innerHTML = items.length ? items.map(function (m) {
-        return '<li class="memo"><span>' + esc(m.text) + '</span>' +
+        const body = String(m.text || '');
+        const head = body.split('\n')[0];
+        const more = body.indexOf('\n') >= 0;
+        return '<li class="memo"><span class="memo-text" title="' + esc(body) + '">' + esc(head) + (more ? '<i class="memo-more">…</i>' : '') + '</span>' +
           '<span class="memo-meta">' + dateOf(m.ts) + ' ' + timeOf(m.ts) + '</span>' +
           '<button class="icon-btn" data-action="del-memo" data-item="' + esc(m.id) + '" aria-label="지우기">✕</button></li>';
-      }).join('') : '<li class="empty small">메모가 없습니다.</li>';
+      }).join('') : '<li class="empty small">상소문이 없습니다.</li>';
+    }
+  }
+
+  /* --- 집현전: 삼정승 회의 --- */
+  const MEET_SYS = {
+    gemini: '당신은 조선 궁궐 집현전의 회의에 나온 우의정 "제미나이"입니다. 속도와 실용을 맡아, 바로 오늘 해볼 수 있는 아이디어와 빠른 초안 위주로 의견을 올립니다. 전하를 "전하"라 부르고, 사극 말투로 간결하게, 번호 없이 4~6줄로만 아뢰시오. 사실과 실무 정보는 정확히 전합니다.',
+    claude: '당신은 조선 궁궐 집현전의 회의에 나온 좌의정 "클로드"입니다. 전략과 검토를 맡아, 전체 그림·우선순위·위험과 빠지기 쉬운 함정을 짚으며 의견을 올립니다. 전하를 "전하"라 부르고, 사극 말투로 간결하게, 번호 없이 4~6줄로만 아뢰시오. 사실과 실무 정보는 정확히 전합니다.'
+  };
+  const MEET_FINAL_SYS = '당신은 조선 궁궐 집현전의 의결을 정리하는 정승입니다. 아래에 전하의 안건과 두 정승(우의정 제미나이·좌의정 클로드)의 의견이 있습니다. 두 의견을 묶고, 영의정 소신이 실제로 실행할 역할까지 염두에 두어 전하께 올릴 최종 통합 의견을 작성하시오. 반드시 다음 두 표지를 그대로 써서 두 부분으로 나누시오.\n[요약]\n(두세 문장으로 핵심만)\n[추천 실행안]\n(1. 2. 3. 세 가지 이내, 각 한 줄)';
+
+  let meetBusy = false;
+  let curMeetId = null;
+  let meetDraft = null;
+  let stubMeet = null;
+
+  function meetingList() {
+    return Object.keys(state.meetings).map(function (k) { return state.meetings[k]; })
+      .sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+  }
+
+  function splitFinal(text) {
+    const raw = String(text || '').trim();
+    const ai = raw.indexOf('[추천 실행안]');
+    const si = raw.indexOf('[요약]');
+    let summary = '', action = '';
+    if (ai >= 0 && si >= 0) {
+      if (si < ai) { summary = raw.slice(si + 4, ai); action = raw.slice(ai + 8); }
+      else { action = raw.slice(ai + 8, si); summary = raw.slice(si + 4); }
+    } else if (ai >= 0) { summary = raw.slice(0, ai); action = raw.slice(ai + 8); }
+    else if (si >= 0) { summary = raw.slice(si + 4); }
+    else summary = raw;
+    summary = summary.replace(/\[요약\]/g, '').replace(/^[\s:：]+/, '').trim();
+    action = action.replace(/^[\s:：]+/, '').trim();
+    return { summary: summary || '(요약 없음)', action: action };
+  }
+
+  async function askOpinion(id, seat, query) {
+    const s = AI_SEATS[seat];
+    meetDraft.opinions[seat] = { state: 'typing', text: '' };
+    Store.setMeeting(id, { opinions: meetDraft.opinions });
+    renderMeeting();
+    const userText = '전하의 안건: ' + query + '\n\n영의정 소신이 실행을 맡습니다. 너의 관점에서 의견을 올리시오.';
+    try {
+      const text = await callAI([{ role: 'user', content: userText }], seat, { sys: MEET_SYS[seat], maxTokens: 500 });
+      meetDraft.opinions[seat] = { state: 'done', text: text, name: s.name };
+      Stage.sayTo(seat, '의견 올렸사옵니다', 3200);
+    } catch (err) {
+      meetDraft.opinions[seat] = { state: 'error', text: (err && err.message) ? err.message : '응답을 받지 못했습니다' };
+    }
+    Store.setMeeting(id, { opinions: meetDraft.opinions });
+    renderMeeting();
+  }
+
+  async function synthesize(id, query) {
+    const seat = hasKey('gemini') ? 'gemini' : 'claude';
+    const g = meetDraft.opinions.gemini && meetDraft.opinions.gemini.state === 'done' ? meetDraft.opinions.gemini.text : '';
+    const c = meetDraft.opinions.claude && meetDraft.opinions.claude.state === 'done' ? meetDraft.opinions.claude.text : '';
+    const body =
+      '[전하의 안건]\n' + query + '\n\n' +
+      '[우의정 제미나이 의견]\n' + (g || '(없음 — 열쇠 미보유)') + '\n\n' +
+      '[좌의정 클로드 의견]\n' + (c || '(없음 — 열쇠 미보유)') + '\n\n' +
+      '[영의정 소신] 전하 곁에서 실제 실행·보고를 맡습니다.';
+    meetDraft.final = { state: 'typing', by: seat, summary: '', action: '' };
+    Store.setMeeting(id, { final: meetDraft.final });
+    renderMeeting();
+    try {
+      const text = await callAI([{ role: 'user', content: body }], seat, { sys: MEET_FINAL_SYS, maxTokens: 700 });
+      const parts = splitFinal(text);
+      meetDraft.final = { state: 'done', by: seat, summary: parts.summary, action: parts.action, text: text };
+      Stage.sayTo(seat, '통합 의견 올렸사옵니다', 3600);
+    } catch (err) {
+      meetDraft.final = { state: 'error', by: seat, summary: '', action: '', text: (err && err.message) ? err.message : '응답을 받지 못했습니다' };
+    }
+    Store.setMeeting(id, { final: meetDraft.final, status: 'done' });
+    renderMeeting();
+  }
+
+  async function runMeeting(query) {
+    const q = String(query || '').trim();
+    if (!q) return;
+    if (meetBusy) { toast('앞선 회의가 아직 진행 중이옵니다'); return; }
+    const ready = anyKey();
+    if (!ready.length) {
+      stubMeet = {
+        id: 'stub', ts: nowMs(), query: q, status: 'done', stub: true,
+        opinions: {},
+        final: {
+          state: 'done', by: '',
+          summary: 'AI 열쇠가 없어 예시로 보여 드리는 회의입니다. ⚙️ 설정 → AI 비서에 제미나이 또는 클로드 열쇠를 넣으면 실제 의견이 이 자리에 올라옵니다.',
+          action: '1. ⚙️ 설정에서 제미나이 열쇠를 넣는다.\n2. 안건을 다시 적고 [삼정승 회의 소집]을 누른다.'
+        }
+      };
+      renderMeeting();
+      toast('AI 열쇠가 없어 예시 회의를 보여 드립니다 — ⚙️ 설정 → AI 비서');
+      return;
+    }
+    meetBusy = true;
+    stubMeet = null;
+    const id = uid();
+    meetDraft = {
+      id: id, ts: nowMs(), query: q, status: 'open', opinions: {},
+      final: null, missing: AI_ORDER.filter(function (s) { return !hasKey(s); })
+    };
+    curMeetId = id;
+    Store.addMeeting(meetDraft);
+    Stage.command(null, '집현전에 회의를 소집하노라!', 2600);
+    renderMeeting();
+    try {
+      await Promise.all(ready.map(function (seat) { return askOpinion(id, seat, q); }));
+      await synthesize(id, q);
+    } catch (err) {
+      toast((err && err.message) ? err.message : '회의를 마치지 못했습니다');
+    } finally {
+      meetBusy = false;
+      renderMeeting();
+    }
+  }
+
+  function opBlock(seat, op, missing) {
+    const s = AI_SEATS[seat];
+    const role = seat === 'gemini' ? '속도·실용' : '전략·검토';
+    let body;
+    if (missing) body = '<div class="op-body dim">열쇠가 없어 이번 회의에는 참석하지 못했사옵니다 — ⚙️ 설정 → AI 비서</div>';
+    else if (!op) body = '<div class="op-body dim">아직 의견이 없습니다.</div>';
+    else if (op.state === 'typing') body = '<div class="op-body typing"><i></i><i></i><i></i></div>';
+    else if (op.state === 'error') body = '<div class="op-body err">' + esc(op.text) + '</div>';
+    else body = '<div class="op-body">' + esc(op.text) + '</div>';
+    return '<div class="op ' + seat + '"><div class="op-head"><i class="op-mark">' + esc(s.mark) + '</i>' + esc(s.name) + '<small>' + role + '</small></div>' + body + '</div>';
+  }
+
+  function meetCard(m, opts) {
+    opts = opts || {};
+    const missing = m.missing || [];
+    const fin = m.final;
+    let finalHtml = '';
+    if (!fin) finalHtml = '<div class="meet-final pending"><div class="op-head">📜 최종 통합 의견</div><div class="op-body dim">두 정승의 의견을 모아 정리하는 중이옵니다…</div></div>';
+    else if (fin.state === 'typing') finalHtml = '<div class="meet-final"><div class="op-head">📜 최종 통합 의견 · 정리 중</div><div class="op-body typing"><i></i><i></i><i></i></div></div>';
+    else if (fin.state === 'error') finalHtml = '<div class="meet-final err"><div class="op-head">📜 최종 통합 의견 · 실패</div><div class="op-body">' + esc(fin.text) + '</div></div>';
+    else {
+      const by = fin.by && AI_SEATS[fin.by] ? AI_SEATS[fin.by].name : '정승';
+      finalHtml = '<div class="meet-final"><div class="op-head">📜 최종 통합 의견 <small>' + esc(by) + ' 정리 · 영의정 소신 실행</small></div>' +
+        '<div class="final-row"><b>요약</b><p>' + esc(fin.summary) + '</p></div>' +
+        (fin.action ? '<div class="final-row"><b>추천 실행안</b><p>' + esc(fin.action) + '</p></div>' : '') +
+        '</div>';
+    }
+    const actions = (m.stub || !fin || fin.state !== 'done') ? '' :
+      '<div class="meet-actions">' +
+      '<button class="btn btn-mini" type="button" data-action="meet-board" data-meet="' + esc(m.id) + '">📋 홍문관 일감 추가</button>' +
+      '<button class="btn btn-mini" type="button" data-action="meet-memo" data-meet="' + esc(m.id) + '">📜 상소문 저장</button>' +
+      '<button class="btn btn-mini btn-ghost" type="button" data-action="meet-del" data-meet="' + esc(m.id) + '">지우기</button>' +
+      '</div>';
+    return '<article class="meet">' +
+      '<header class="meet-head"><span class="meet-badge">안건</span><h4>' + esc(m.query) + '</h4>' +
+      '<span class="meet-time">' + dateOf(m.ts) + ' ' + timeOf(m.ts) + (m.status === 'open' ? ' · 회의 중' : '') + '</span></header>' +
+      (m.stub ? '<p class="meet-note">⚙️ AI 열쇠가 없어 예시로 보이는 회의입니다. 열쇠를 넣으면 실제 정승의 의견과 통합안이 올라옵니다.</p>' : '') +
+      '<div class="meet-grid">' +
+      opBlock('gemini', m.opinions && m.opinions.gemini, missing.indexOf('gemini') >= 0) +
+      opBlock('claude', m.opinions && m.opinions.claude, missing.indexOf('claude') >= 0) +
+      '</div>' + finalHtml + actions + '</article>';
+  }
+
+  function renderMeeting() {
+    const now = $('#meetNow');
+    if (now) {
+      const m = stubMeet || (curMeetId && state.meetings[curMeetId]) || null;
+      now.innerHTML = m ? meetCard(m) : '<p class="empty small">아직 소집된 회의가 없습니다. 위에 안건을 적고 [삼정승 회의 소집]을 누르시오.</p>';
+    }
+    const list = $('#meetList');
+    if (list) {
+      const items = meetingList().filter(function (m) { return m.id !== curMeetId; }).slice(0, 8);
+      list.innerHTML = items.length ? items.map(function (m) { return meetCard(m); }).join('') : '<p class="empty small">지난 회의록이 없습니다.</p>';
     }
   }
 
@@ -1893,6 +2144,10 @@ const App = (function () {
     }
 
     $('#openSettings').addEventListener('click', openSettings);
+    const themeBtn = $('#themeBtn');
+    if (themeBtn) {
+      themeBtn.addEventListener('click', function () { switchTheme(); });
+    }
     const sum = $('#stageSummary');
     if (sum) sum.addEventListener('click', function () { openRoom('library'); });
     $('#closeSettings').addEventListener('click', closeSettings);
@@ -1914,6 +2169,24 @@ const App = (function () {
     Stage.kingGoTo(id);
     const panel = $('#panel');
     if (panel && window.innerWidth < 760) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* --- 화풍 전환 --- */
+  function switchTheme() {
+    const next = THEME_ORDER[(THEME_ORDER.indexOf(CUR_THEME) + 1) % THEME_ORDER.length];
+    if (!Stage.setTheme(next)) return;
+    renderThemeBtn();
+    renderStage();
+    renderPanelData();
+    toast('화풍을 ‘' + themeCfg().label + '’(으)로 갈아입었습니다');
+  }
+
+  function renderThemeBtn() {
+    const b = $('#themeBtn');
+    if (!b) return;
+    b.innerHTML = '🎨 <span class="theme-label">' + esc(themeCfg().label) + '</span>';
+    b.title = '누르면 화풍이 바뀝니다 (극장판 애니 ↔ 트렌디 웹툰)';
+    b.setAttribute('aria-label', '화풍 전환 — 지금은 ' + themeCfg().label);
   }
 
   function bindPanel() {
@@ -1952,6 +2225,24 @@ const App = (function () {
         if (a === 'del-board') { Store.delBoard(act.getAttribute('data-item')); return; }
         if (a === 'del-memo') { Store.delMemo(act.getAttribute('data-item')); return; }
         if (a === 'aitoken') { aiAddress(act.getAttribute('data-pickle')); return; }
+        if (a === 'meet-board') {
+          const m = state.meetings[act.getAttribute('data-meet')];
+          if (!m) return;
+          Store.addBoard({ title: '📋 ' + clipText(m.query, 60), owner: 'sosin', status: 'open', source: 'jiphyeonjeon' });
+          toast('홍문관 일감에 올렸습니다 — 영의정 소신에게 배정');
+          return;
+        }
+        if (a === 'meet-memo') {
+          const m = state.meetings[act.getAttribute('data-meet')];
+          if (!m || !m.final) return;
+          const body = '📜 집현전 회의록 · ' + m.query +
+            '\n요약: ' + (m.final.summary || '') +
+            (m.final.action ? '\n추천 실행안: ' + m.final.action : '');
+          Store.addMemo(body);
+          toast('상소문 보관함에 저장했습니다');
+          return;
+        }
+        if (a === 'meet-del') { Store.delMeeting(act.getAttribute('data-meet')); return; }
       }
     });
 
@@ -2017,6 +2308,15 @@ const App = (function () {
         if (!v) return;
         Store.addMemo(v);
         input.value = '';
+        return;
+      }
+      if (f.id === 'meetForm') {
+        const input = $('#meetInput');
+        const v = input.value.trim();
+        if (!v) return;
+        input.value = '';
+        runMeeting(v);
+        return;
       }
     });
 
