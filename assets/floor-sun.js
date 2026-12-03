@@ -37,8 +37,8 @@
   var LOOK = {
     anime: {
       pitch: 150,
-      hue: [25, 30], sat: [34, 46], lum: [22, 26],
-      seam: 'rgba(44,22,7,0.28)',
+      hue: [25, 30], sat: [34, 46], lum: [22, 27],
+      seam: 'rgba(44,22,7,0.32)',
       grainDark: 'rgba(40,20,6,0.09)',
       grainLite: 'rgba(255,214,156,0.075)',
       topShade: 'rgba(30,13,3,0.58)',
@@ -307,8 +307,8 @@
       /* 빛기둥 몸통 — 창호에서 마루로 내려앉는 대각선 */
       var g = ctx.createLinearGradient(q[0][0], q[0][1], q[2][0], q[2][1]);
       g.addColorStop(0, 'rgba(' + lc.join(',') + ',0.02)');
-      g.addColorStop(0.22, 'rgba(' + lc.join(',') + ',' + (0.09 + i * 0.006).toFixed(3) + ')');
-      g.addColorStop(0.62, 'rgba(' + lc.join(',') + ',' + (0.16 + i * 0.008).toFixed(3) + ')');
+      g.addColorStop(0.22, 'rgba(' + lc.join(',') + ',' + (0.11 + i * 0.007).toFixed(3) + ')');
+      g.addColorStop(0.62, 'rgba(' + lc.join(',') + ',' + (0.19 + i * 0.009).toFixed(3) + ')');
       g.addColorStop(0.88, 'rgba(' + lc.join(',') + ',0.08)');
       g.addColorStop(1, 'rgba(' + lc.join(',') + ',0.01)');
       ctx.filter = 'blur(14px)';
@@ -321,7 +321,7 @@
       var bx0 = q[3][0] * 0.66 + q[2][0] * 0.34, bx1 = q[3][0] * 0.34 + q[2][0] * 0.66;
       var g2 = ctx.createLinearGradient(0, q[0][1], 0, ART_H);
       g2.addColorStop(0, 'rgba(' + lc.join(',') + ',0.015)');
-      g2.addColorStop(0.5, 'rgba(' + lc.join(',') + ',0.14)');
+      g2.addColorStop(0.5, 'rgba(' + lc.join(',') + ',0.17)');
       g2.addColorStop(0.85, 'rgba(' + lc.join(',') + ',0.05)');
       g2.addColorStop(1, 'rgba(' + lc.join(',') + ',0)');
       ctx.filter = 'blur(7px)';
