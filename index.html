@@ -485,7 +485,7 @@
   .rb-copy:hover{background:rgba(31,111,102,.14)}
 
   /* ---------- 일감 진행판 3열 ---------- */
-  .board-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:10px 14px 4px}
+  .board-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding:10px 14px 4px;align-items:start}
   @media (max-width:700px){ .board-cols{grid-template-columns:1fr;gap:8px} }
   .bcol{background:rgba(255,253,247,.62);border:1px dashed rgba(91,63,41,.28);border-radius:11px;padding:8px;min-width:0}
   .bcol.open{border-color:rgba(163,38,29,.3)}
@@ -673,6 +673,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=20261203t5"></script>
+<script src="app.js?v=20261203t6"></script>
 </body>
 </html>

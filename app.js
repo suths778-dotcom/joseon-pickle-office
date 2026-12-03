@@ -1945,9 +1945,10 @@ const App = (function () {
     if (ml) {
       const items = memoList();
       ml.innerHTML = items.length ? items.map(function (m) {
-        const body = String(m.text || '');
-        const head = body.split('\n')[0];
-        const more = body.indexOf('\n') >= 0;
+        const body = String(m.text || '').trim();
+        const lines = body.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+        const head = lines[0] || '(빈 상소문)';
+        const more = lines.length > 1;
         return '<li class="memo"><span class="memo-text" title="' + esc(body) + '">' + esc(head) + (more ? '<i class="memo-more">…</i>' : '') + '</span>' +
           '<span class="memo-meta">' + dateOf(m.ts) + ' ' + timeOf(m.ts) + '</span>' +
           '<button class="icon-btn" data-action="del-memo" data-item="' + esc(m.id) + '" aria-label="지우기">✕</button></li>';
