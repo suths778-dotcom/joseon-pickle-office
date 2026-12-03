@@ -596,8 +596,8 @@ var THEMES = {
   anime: {
     id: 'anime', label: '극장판 애니', short: '애니', dir: 'assets/themes/anime/',
     geom: {
-      floor: [[250, 556], [540, 624], [762, 572], [1012, 556], [1088, 648], [250, 664]],
-      yFar: 556, yNear: 660,
+      floor: [[250, 552], [540, 620], [762, 568], [1012, 552], [1088, 652], [250, 660]],
+      yFar: 552, yNear: 660,
       seatHead: { x: 283, y: 152 },
       kingStand: { x: 630, y: 604 }
     }
@@ -605,8 +605,8 @@ var THEMES = {
   webtoon: {
     id: 'webtoon', label: '트렌디 웹툰', short: '웹툰', dir: 'assets/themes/webtoon/',
     geom: {
-      floor: [[268, 516], [600, 618], [902, 632], [1160, 610], [1160, 672], [268, 672]],
-      yFar: 516, yNear: 672,
+      floor: [[280, 510], [620, 600], [930, 600], [1170, 550], [1170, 656], [280, 656]],
+      yFar: 510, yNear: 656,
       seatHead: { x: 318, y: 116 },
       kingStand: { x: 648, y: 624 }
     }
@@ -797,7 +797,7 @@ var Stage = (function () {
     var head = (base * 1.16) / f.sc;
     var rect = {
       x0: v.x0 + mx, x1: v.x1 - mx,
-      y0: v.y0 + head, y1: v.y1 - 10 / f.sc
+      y0: v.y0 + head, y1: v.y1 - 34 / f.sc
     };
     if (rect.x0 >= rect.x1 || rect.y0 >= rect.y1) { FLOOR_CLIP = []; return; }
     FLOOR_CLIP = clipPoly(FLOOR.poly, rect);
