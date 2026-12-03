@@ -673,6 +673,10 @@ function faceArt(id, o) {
     '<path d="M50 33.6 q-1.2 3.8 .2 5" fill="none" stroke="#bc7850" stroke-width="1.2" stroke-linecap="round"/>' +
     '<path d="M36 37.6 Q39.2 40.4 42.6 39" fill="none" stroke="rgba(150,80,40,.22)" stroke-width="1.4" stroke-linecap="round"/>' +
     '<path d="M64 37.6 Q60.8 40.4 57.4 39" fill="none" stroke="rgba(150,80,40,.22)" stroke-width="1.4" stroke-linecap="round"/>' +
+    /* 웹툰식 얼굴 음영 — 오른쪽 볼·턱 그늘, 코 그늘 */
+    '<path d="M62.6 24 Q64.6 30 62.8 35 Q60.8 40 56.6 42.4 Q59.4 36 59.2 30.6 Z" fill="rgba(112,54,28,.22)"/>' +
+    '<path d="M45.4 44.6 Q50 46.6 54.6 44.6 Q52 48.6 50 48.6 Q48 48.6 45.4 44.6 Z" fill="rgba(112,54,28,.2)"/>' +
+    '<path d="M50 34.4 q1.4 3.8 .4 5.4" fill="none" stroke="rgba(112,54,28,.28)" stroke-width="1.3" stroke-linecap="round"/>' +
     chin;
 }
 
