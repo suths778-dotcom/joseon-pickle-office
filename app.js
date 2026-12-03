@@ -659,7 +659,7 @@ var Stage = (function () {
      배경(room.jpg 1600×900)과 같은 16:9 를 그림 좌표 1200×675 로 쓴다.
      발은 마루 폴리곤(테마별 floor) 위에만 디디고, y 가 클수록 앞(가깝다). */
   var ART_W = 1200, ART_H = 675;   // 배경 이미지와 같은 16:9 (object-fit:cover 와 좌표 일치)
-  var CHAR_H = 135;                                  // 캐릭터 키(그림 단위) — 넓힌 어전에 맞춰 아담하게
+  var CHAR_H = 130;                                  // 캐릭터 키(그림 단위) — 넓힌 어전에 맞춰 아담하게
   var DEPTH_MIN = 0.62, DEPTH_MAX = 1.05;            // 뒤(어좌 쪽) ~ 앞(마루 끝) 원근 크기
   var FLOOR = { poly: [], yFar: 0, yNear: 1 };       // 테마별 마루(그림 좌표)
   var SEAT_HEAD = { x: 283, y: 152 };                // 어좌에 앉은 전하의 관(그림 좌표)
