@@ -20,9 +20,9 @@ ROOMS.forEach(function (r) { ROOM_MAP[r.id] = r; });
 /* 삼정승 체제 — 영의정 소신 · 좌의정 클로드 · 우의정 제미나이.
    post 는 어좌 앞 마루에 나란히 서는 자리(마루 plan 좌표). */
 const PICKLE_DEFAULTS = [
-  { id: 'sosin',  name: '영의정 소신',   mark: 'ㄱ', color: '#a3261d', role: '영의정 · 전담 비서',   home: 'secretariat', status: 'idle', post: { u: 0.700, w: 0.700 } },
-  { id: 'claude', name: '좌의정 클로드', mark: '좌', color: '#6d28d9', role: '좌의정 · 즉답·전략',   home: 'secretariat', status: 'idle', post: { u: 0.535, w: 0.865 } },
-  { id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '우의정 · 즉답·요약', home: 'secretariat', status: 'idle', post: { u: 0.865, w: 0.535 } }
+  { id: 'sosin',  name: '영의정 소신',   mark: 'ㄱ', color: '#a3261d', role: '영의정 · 전담 비서',   home: 'secretariat', status: 'idle', post: { u: 0.610, w: 0.582 } },
+  { id: 'claude', name: '좌의정 클로드', mark: '좌', color: '#6d28d9', role: '좌의정 · 즉답·전략',   home: 'secretariat', status: 'idle', post: { u: 0.471, w: 0.721 } },
+  { id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '우의정 · 즉답·요약', home: 'secretariat', status: 'idle', post: { u: 0.748, w: 0.444 } }
 ];
 const PICKLE_DEFAULT_MAP = {};
 PICKLE_DEFAULTS.forEach(function (d) { PICKLE_DEFAULT_MAP[d.id] = d; });
@@ -592,385 +592,428 @@ function brushArt(x, y, rot) {
     '</g>';
 }
 
-/* --- 2등신(SD) 캐릭터 · 현수 전하 --- */
-function kingSvg() {
-  var id = artId('kg');
-  return svgOpen(100, 132) +
-    '<defs>' +
-      '<linearGradient id="' + id + 'robe" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" stop-color="#d94b36"/><stop offset=".45" stop-color="#b02d22"/><stop offset="1" stop-color="#7d1a13"/>' +
-      '</linearGradient>' +
-      '<linearGradient id="' + id + 'skin" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" stop-color="#ffe9d3"/><stop offset="1" stop-color="#f7d2ad"/>' +
-      '</linearGradient>' +
-      '<linearGradient id="' + id + 'hat" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" stop-color="#5a5a68"/><stop offset="1" stop-color="#161620"/>' +
-      '</linearGradient>' +
-      '<radialGradient id="' + id + 'gold" cx=".35" cy=".3" r=".8">' +
-        '<stop offset="0" stop-color="#ffeaa8"/><stop offset="1" stop-color="#c28f16"/>' +
-      '</radialGradient>' +
-    '</defs>' +
-    '<g class="body-grp">' +
-      '<ellipse class="foot foot-l" cx="40" cy="123" rx="9" ry="4.6" fill="#2b1a0c"/>' +
-      '<ellipse class="foot foot-r" cx="61" cy="123" rx="9" ry="4.6" fill="#2b1a0c"/>' +
-      '<path d="M50 54 C 66 54 76 65 79 82 L 85 109 Q 87 117 79 117 L 21 117 Q 13 117 15 109 L 21 82 C 24 65 34 54 50 54 Z" fill="url(#' + id + 'robe)" stroke="rgba(105,25,15,.45)" stroke-width="1.4"/>' +
-      '<path d="M79 82 L 85 109 Q 87 117 79 117 L 68 117 C 74 104 78 92 79 82 Z" fill="rgba(0,0,0,.13)"/>' +
-      '<path d="M15 107 H85 L86 113.5 H14 Z" fill="#c9a227" opacity=".92"/>' +
-      '<path d="M15 107 H85" stroke="#f4dc90" stroke-width="1" opacity=".75"/>' +
-      '<path d="M50 63 V 111" stroke="#8d1f17" stroke-width="2" opacity=".8"/>' +
-      '<path d="M40 55 Q50 66 60 55 L 64 60 Q50 74 36 60 Z" fill="#fdf6e6"/>' +
-      '<path d="M40 55 Q50 66 60 55" fill="none" stroke="#e3cfa8" stroke-width="1.1"/>' +
-      '<circle cx="50" cy="90" r="10.5" fill="url(#' + id + 'gold)"/>' +
-      '<circle cx="50" cy="90" r="10.5" fill="none" stroke="#8d1f17" stroke-width="1" opacity=".4"/>' +
-      '<path d="M44 92 q3 -6 6 -2 q3 4 6 -1" fill="none" stroke="#8d1f17" stroke-width="1.4" stroke-linecap="round"/>' +
-      '<circle cx="47" cy="86.4" r="1.2" fill="#8d1f17"/>' +
-      '<g class="arm-rest">' +
-        '<path d="M25 70 q-9 7 -7 18 q1 5 7 3 q6 -3 5 -13 z" fill="#a8281e"/>' +
-        '<path d="M75 70 q9 7 7 18 q-1 5 -7 3 q-6 -3 -5 -13 z" fill="#a8281e"/>' +
-        '<circle cx="21.5" cy="93.5" r="5.6" fill="url(#' + id + 'skin)"/>' +
-        '<circle cx="78.5" cy="93.5" r="5.6" fill="url(#' + id + 'skin)"/>' +
-      '</g>' +
-      '<g class="arm-point">' +
-        '<path d="M74 76 Q 85 72 90 64" fill="none" stroke="#a8281e" stroke-width="11.5" stroke-linecap="round"/>' +
-        '<circle cx="95" cy="60" r="11" fill="url(#' + id + 'gold)" opacity=".28"/>' +
-        '<circle cx="92" cy="62" r="6" fill="url(#' + id + 'skin)"/>' +
-        '<path d="M95 60 L 101 55" stroke="#f9d9b9" stroke-width="4.4" stroke-linecap="round"/>' +
-        '<path d="M89 57 q4 -2 6 1" fill="none" stroke="#e8b994" stroke-width="1.2" stroke-linecap="round"/>' +
-        '<g class="point-fx">' +
-          '<circle cx="100" cy="52" r="9" fill="none" stroke="#f2c94c" stroke-width="2.4" opacity=".95"/>' +
-          '<path d="M94 45 l 1 -6 M100 62 l 6 1 M89 47 l -5 -3" stroke="#f2c94c" stroke-width="2.2" stroke-linecap="round"/>' +
-        '</g>' +
-      '</g>' +
-      '<circle cx="50" cy="41" r="30" fill="url(#' + id + 'skin)"/>' +
-      '<ellipse cx="20.4" cy="43" rx="4.4" ry="5.4" fill="#f9d9b9"/>' +
-      '<ellipse cx="79.6" cy="43" rx="4.4" ry="5.4" fill="#f9d9b9"/>' +
-      '<path d="M22 31 Q26 16 50 15 Q74 16 78 31 Q66 22 50 24 Q34 22 22 31 Z" fill="#3a2517"/>' +
-      '<g>' +
-        '<path d="M30 22 Q30 4 50 3 Q70 4 70 22 Z" fill="url(#' + id + 'hat)"/>' +
-        '<rect x="27" y="19" width="46" height="6" rx="3" fill="#12121a"/>' +
-        '<path d="M27 22 H 14" stroke="#12121a" stroke-width="4" stroke-linecap="round"/>' +
-        '<path d="M73 22 H 86" stroke="#12121a" stroke-width="4" stroke-linecap="round"/>' +
-        '<path d="M32 12 Q50 4 68 12" fill="none" stroke="#c9a227" stroke-width="1.3" opacity=".85"/>' +
-        '<circle cx="50" cy="9" r="2.2" fill="#c9a227"/>' +
-        '<path d="M32 6 Q50 -1 68 6" fill="none" stroke="#c9a227" stroke-width="1" opacity=".45"/>' +
-      '</g>' +
-      '<g class="eyes">' +
-        '<ellipse cx="38.5" cy="43" rx="9.4" ry="10.8" fill="#fffdf8"/>' +
-        '<ellipse cx="61.5" cy="43" rx="9.4" ry="10.8" fill="#fffdf8"/>' +
-        '<circle cx="39.4" cy="44.4" r="6.4" fill="#2b2b3e"/>' +
-        '<circle cx="62.4" cy="44.4" r="6.4" fill="#2b2b3e"/>' +
-        '<circle cx="36.8" cy="41" r="2.7" fill="#fff"/>' +
-        '<circle cx="59.8" cy="41" r="2.7" fill="#fff"/>' +
-        '<circle cx="41.8" cy="47.6" r="1.35" fill="#d8ecff"/>' +
-        '<circle cx="64.8" cy="47.6" r="1.35" fill="#d8ecff"/>' +
-      '</g>' +
-      '<ellipse cx="24.6" cy="55.5" rx="6.6" ry="4" fill="#f28b78" opacity=".55"/>' +
-      '<ellipse cx="75.4" cy="55.5" rx="6.6" ry="4" fill="#f28b78" opacity=".55"/>' +
-      '<path d="M48.8 49.4 q1.6 1.4 -1.2 1.8" fill="none" stroke="#e2ab88" stroke-width="1.2" stroke-linecap="round"/>' +
-      '<path d="M45.6 57 q2.2 2.7 4.4 0 q2.2 2.7 4.4 0" fill="none" stroke="#a8543c" stroke-width="1.7" stroke-linecap="round"/>' +
-    '</g>' +
-    '<g class="work-tool">' + sparkArt(78, 26, 4.6) + sparkArt(23, 21, 3.4) + sparkArt(87, 47, 2.8) + '</g>' +
-    '</svg>';
+/* --- 웹툰(근육조선)풍 조선 캐릭터 · 공통 부품 ---
+   3~3.5등신 · 떡 벌어진 어깨 · 굵은 잉크 선 · 강한 명암 */
+var FIG_INK = '#1b0f08';
+var FIG_LINE = '#241408';
+
+function figDefs(id, rb) {
+  return '<defs>' +
+    '<linearGradient id="' + id + 'robe" x1=".1" y1="0" x2=".7" y2="1">' +
+      '<stop offset="0" stop-color="' + shade(rb[0], .08) + '"/>' +
+      '<stop offset=".34" stop-color="' + rb[0] + '"/>' +
+      '<stop offset=".62" stop-color="' + rb[1] + '"/>' +
+      '<stop offset="1" stop-color="' + rb[2] + '"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="' + id + 'sleeve" x1="0" y1="0" x2=".45" y2="1">' +
+      '<stop offset="0" stop-color="' + shade(rb[0], -.1) + '"/>' +
+      '<stop offset=".5" stop-color="' + rb[1] + '"/>' +
+      '<stop offset="1" stop-color="' + shade(rb[2], -.26) + '"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="' + id + 'skin" x1=".28" y1="0" x2=".78" y2="1">' +
+      '<stop offset="0" stop-color="#ffeedd"/><stop offset=".45" stop-color="#f9d6b2"/><stop offset="1" stop-color="#dfa87c"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="' + id + 'hair" x1=".2" y1="0" x2=".8" y2="1">' +
+      '<stop offset="0" stop-color="#5a3c28"/><stop offset=".35" stop-color="#2b1a10"/><stop offset="1" stop-color="#120a05"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="' + id + 'hat" x1=".18" y1="0" x2=".8" y2="1">' +
+      '<stop offset="0" stop-color="#5d5d70"/><stop offset=".42" stop-color="#282833"/><stop offset="1" stop-color="#0b0b11"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="' + id + 'gold" x1="0" y1="0" x2=".45" y2="1">' +
+      '<stop offset="0" stop-color="#fff5cc"/><stop offset=".4" stop-color="#eccd67"/><stop offset="1" stop-color="#9c6d15"/>' +
+    '</linearGradient>' +
+    '<radialGradient id="' + id + 'iris" cx=".4" cy=".28" r=".85">' +
+      '<stop offset="0" stop-color="#7e9dc4"/><stop offset=".38" stop-color="#2d3d58"/><stop offset="1" stop-color="#0c1017"/>' +
+    '</radialGradient>' +
+    '<radialGradient id="' + id + 'floor" cx=".5" cy=".5" r=".5">' +
+      '<stop offset="0" stop-color="#190d02" stop-opacity=".55"/><stop offset=".55" stop-color="#190d02" stop-opacity=".24"/><stop offset="1" stop-color="#190d02" stop-opacity="0"/>' +
+    '</radialGradient>' +
+  '</defs>';
 }
 
-/* --- 현수 전하 · 어좌에 앉은 모습 --- */
-function kingSeatedSvg() {
-  var id = artId('ks');
-  return svgOpen(100, 132) +
-    '<defs>' +
-      '<linearGradient id="' + id + 'robe" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" stop-color="#d94b36"/><stop offset=".45" stop-color="#b02d22"/><stop offset="1" stop-color="#7d1a13"/>' +
-      '</linearGradient>' +
-      '<linearGradient id="' + id + 'skin" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" stop-color="#ffe9d3"/><stop offset="1" stop-color="#f7d2ad"/>' +
-      '</linearGradient>' +
-      '<linearGradient id="' + id + 'hat" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" stop-color="#5a5a68"/><stop offset="1" stop-color="#161620"/>' +
-      '</linearGradient>' +
-      '<radialGradient id="' + id + 'gold" cx=".35" cy=".3" r=".8">' +
-        '<stop offset="0" stop-color="#ffeaa8"/><stop offset="1" stop-color="#c28f16"/>' +
-      '</radialGradient>' +
-    '</defs>' +
-    '<g class="body-grp">' +
-      /* 의자에 앉은 몸통 둥근 그림자 */
-      '<ellipse cx="50" cy="110" rx="26" ry="5" fill="rgba(60,20,6,.28)"/>' +
-      /* 늘어뜨린 다리 */
-      '<rect x="37" y="100" width="11" height="20" rx="5" fill="#4a2013"/>' +
-      '<rect x="52" y="100" width="11" height="20" rx="5" fill="#4a2013"/>' +
-      '<ellipse cx="40" cy="123" rx="8.4" ry="4.4" fill="#2b1a0c"/>' +
-      '<ellipse cx="60" cy="123" rx="8.4" ry="4.4" fill="#2b1a0c"/>' +
-      /* 곤룡포 */
-      '<path d="M50 54 C 63 54 71 63 72 78 L 74 96 L 26 96 C 27 63 35 54 50 54 Z" fill="url(#' + id + 'robe)" stroke="rgba(105,25,15,.45)" stroke-width="1.4"/>' +
-      /* 무릎 (옷자락) */
-      '<path d="M27 88 Q 50 84 73 88 L 75 104 Q 50 112 25 104 Z" fill="url(#' + id + 'robe)" stroke="rgba(105,25,15,.45)" stroke-width="1.2"/>' +
-      '<path d="M25.6 102 Q 50 110 74.4 102 L 75 106.5 Q 50 114.5 25 106.5 Z" fill="#c9a227" opacity=".92"/>' +
-      '<path d="M50 62 V 96" stroke="#8d1f17" stroke-width="2" opacity=".75"/>' +
-      /* 동정 */
-      '<path d="M40 55 Q50 66 60 55 L 64 60 Q50 74 36 60 Z" fill="#fdf6e6"/>' +
-      '<path d="M40 55 Q50 66 60 55" fill="none" stroke="#e3cfa8" stroke-width="1.1"/>' +
-      /* 가슴 용보 */
-      '<circle cx="50" cy="80" r="9.6" fill="url(#' + id + 'gold)"/>' +
-      '<circle cx="50" cy="80" r="9.6" fill="none" stroke="#8d1f17" stroke-width="1" opacity=".4"/>' +
-      '<path d="M44.6 82 q2.8 -5.6 5.6 -1.8 q2.8 3.8 5.6 -1" fill="none" stroke="#8d1f17" stroke-width="1.3" stroke-linecap="round"/>' +
-      /* 팔 (쉬는 자세) */
-      '<g class="arm-rest">' +
-        '<path d="M26 68 q-8 8 -6 18" fill="none" stroke="#a8281e" stroke-width="11" stroke-linecap="round"/>' +
-        '<path d="M74 68 q8 8 6 18" fill="none" stroke="#a8281e" stroke-width="11" stroke-linecap="round"/>' +
-        '<ellipse cx="27" cy="93" rx="5.6" ry="4.6" fill="url(#' + id + 'skin)"/>' +
-        '<ellipse cx="73" cy="93" rx="5.6" ry="4.6" fill="url(#' + id + 'skin)"/>' +
-      '</g>' +
-      /* 팔 (지시 자세) */
-      '<g class="arm-point">' +
-        '<path d="M73 74 Q 84 70 90 62" fill="none" stroke="#a8281e" stroke-width="11.5" stroke-linecap="round"/>' +
-        '<circle cx="95" cy="58" r="11" fill="url(#' + id + 'gold)" opacity=".28"/>' +
-        '<circle cx="92" cy="60" r="6" fill="url(#' + id + 'skin)"/>' +
-        '<path d="M95 58 L 101 53" stroke="#f9d9b9" stroke-width="4.4" stroke-linecap="round"/>' +
-        '<path d="M89 55 q4 -2 6 1" fill="none" stroke="#e8b994" stroke-width="1.2" stroke-linecap="round"/>' +
-        '<g class="point-fx">' +
-          '<circle cx="100" cy="50" r="9" fill="none" stroke="#f2c94c" stroke-width="2.4" opacity=".95"/>' +
-          '<path d="M94 43 l 1 -6 M100 60 l 6 1 M89 45 l -5 -3" stroke="#f2c94c" stroke-width="2.2" stroke-linecap="round"/>' +
-        '</g>' +
-      '</g>' +
-      /* 머리 */
-      '<circle cx="50" cy="38" r="30" fill="url(#' + id + 'skin)"/>' +
-      '<ellipse cx="20.4" cy="40" rx="4.4" ry="5.4" fill="#f9d9b9"/>' +
-      '<ellipse cx="79.6" cy="40" rx="4.4" ry="5.4" fill="#f9d9b9"/>' +
-      '<path d="M22 28 Q26 13 50 12 Q74 13 78 28 Q66 19 50 21 Q34 19 22 28 Z" fill="#3a2517"/>' +
-      '<g>' +
-        '<path d="M30 19 Q30 1 50 0 Q70 1 70 19 Z" fill="url(#' + id + 'hat)"/>' +
-        '<rect x="27" y="16" width="46" height="6" rx="3" fill="#12121a"/>' +
-        '<path d="M27 19 H 14" stroke="#12121a" stroke-width="4" stroke-linecap="round"/>' +
-        '<path d="M73 19 H 86" stroke="#12121a" stroke-width="4" stroke-linecap="round"/>' +
-        '<path d="M32 9 Q50 1 68 9" fill="none" stroke="#c9a227" stroke-width="1.3" opacity=".85"/>' +
-        '<circle cx="50" cy="6" r="2.2" fill="#c9a227"/>' +
-      '</g>' +
-      '<g class="eyes">' +
-        '<ellipse cx="38.5" cy="40" rx="9.4" ry="10.8" fill="#fffdf8"/>' +
-        '<ellipse cx="61.5" cy="40" rx="9.4" ry="10.8" fill="#fffdf8"/>' +
-        '<circle cx="39.4" cy="41.4" r="6.4" fill="#2b2b3e"/>' +
-        '<circle cx="62.4" cy="41.4" r="6.4" fill="#2b2b3e"/>' +
-        '<circle cx="36.8" cy="38" r="2.7" fill="#fff"/>' +
-        '<circle cx="59.8" cy="38" r="2.7" fill="#fff"/>' +
-        '<circle cx="41.8" cy="44.6" r="1.35" fill="#d8ecff"/>' +
-        '<circle cx="64.8" cy="44.6" r="1.35" fill="#d8ecff"/>' +
-      '</g>' +
-      '<ellipse cx="24.6" cy="52" rx="6.6" ry="4" fill="#f28b78" opacity=".55"/>' +
-      '<ellipse cx="75.4" cy="52" rx="6.6" ry="4" fill="#f28b78" opacity=".55"/>' +
-      '<path d="M48.8 46.4 q1.6 1.4 -1.2 1.8" fill="none" stroke="#e2ab88" stroke-width="1.2" stroke-linecap="round"/>' +
-      '<path d="M45.6 54 q2.2 2.7 4.4 0 q2.2 2.7 4.4 0" fill="none" stroke="#a8543c" stroke-width="1.7" stroke-linecap="round"/>' +
-    '</g>' +
-    '<g class="work-tool">' + sparkArt(78, 22, 4.4) + sparkArt(22, 18, 3.2) + '</g>' +
-    '</svg>';
+/* 웹툰 눈 — 굵은 윗눈꺼풀 선 · 단단한 눈매 */
+function eyeArt(id, cx, cy) {
+  return '<g>' +
+    '<path d="M' + (cx - 5.9) + ' ' + (cy - .6) + ' Q' + (cx - 4.4) + ' ' + (cy - 6.2) + ' ' + (cx + 1.2) + ' ' + (cy - 6) +
+      ' Q' + (cx + 5.4) + ' ' + (cy - 5.6) + ' ' + (cx + 6) + ' ' + (cy + 1) + ' Q' + (cx + 2.6) + ' ' + (cy + 5.8) + ' ' + (cx - 3) + ' ' + (cy + 4.6) +
+      ' Q' + (cx - 5.8) + ' ' + (cy + 3.4) + ' ' + (cx - 5.9) + ' ' + (cy - .6) + ' Z" fill="#fffdf6"/>' +
+    '<ellipse cx="' + (cx + .3) + '" cy="' + (cy - .2) + '" rx="3.5" ry="4.5" fill="url(#' + id + 'iris)"/>' +
+    '<ellipse cx="' + (cx + .3) + '" cy="' + (cy - 1) + '" rx="1.7" ry="2.3" fill="#0b0f16"/>' +
+    '<circle cx="' + (cx - 1.2) + '" cy="' + (cy - 2.4) + '" r="1.6" fill="#ffffff"/>' +
+    '<circle cx="' + (cx + 1.9) + '" cy="' + (cy + 2.1) + '" r=".85" fill="#c8e8ff" opacity=".95"/>' +
+    '<path d="M' + (cx - 6.4) + ' ' + (cy - 1.4) + ' Q' + (cx - 5) + ' ' + (cy - 7) + ' ' + (cx + 1.2) + ' ' + (cy - 6.8) +
+      ' Q' + (cx + 5.6) + ' ' + (cy - 6.4) + ' ' + (cx + 6.6) + ' ' + (cy - 1) + '" fill="none" stroke="' + FIG_INK + '" stroke-width="2.1" stroke-linecap="round"/>' +
+  '</g>';
 }
 
-/* --- 2등신(SD) 조선 신하 캐릭터 · 공통 부품 --- */
-var SD_LOOK = {
-  sosin:  { robe: ['#63c0d0', '#2d829a', '#17566b'], hat: 'samo', prop: 'brush',  patch: 'ㄱ' },   /* 영의정 · 청록 단령 */
-  claude: { robe: ['#c4b5fd', '#7c3aed', '#4c1d95'], hat: 'samo2', prop: 'fan',    patch: '좌' },   /* 좌의정 · 보라 단령 */
-  gemini: { robe: ['#8fb6f2', '#3f6fc8', '#183a78'], hat: 'samo2', prop: 'scroll', patch: '우' }    /* 우의정 · 파란 단령 */
-};
+/* 웹툰 얼굴 — 굵은 눈썹 · 곧은 코 · 단단한 입 · 턱선 음영 / 수염 */
+function faceArt(id, o) {
+  o = o || {};
+  var brow = o.brow || 'firm';
+  var browArt = brow === 'angry'
+    ? '<path d="M36.6 19.6 L45.6 21.6 M63.4 19.6 L54.4 21.6" fill="none" stroke="' + FIG_INK + '" stroke-width="2.4" stroke-linecap="round"/>'
+    : '<path d="M36.4 20.6 Q41.4 17.8 46.2 19.6 M63.6 20.6 Q58.6 17.8 53.8 19.6" fill="none" stroke="' + FIG_INK + '" stroke-width="2.3" stroke-linecap="round"/>';
+  var mouth;
+  if (o.mouth === 'o') {
+    mouth = '<path d="M46.4 41.6 q3.6 -1.4 7.2 0 q-1.4 4.6 -3.6 4.6 q-2.2 0 -3.6 -4.6 Z" fill="#8e3a2c" stroke="' + FIG_INK + '" stroke-width="1.2" stroke-linejoin="round"/>';
+  } else if (o.mouth === 'smirk') {
+    mouth = '<path d="M46.2 41.8 q4.4 2.6 8.4 -.8" fill="none" stroke="' + FIG_INK + '" stroke-width="1.8" stroke-linecap="round"/>';
+  } else {
+    mouth = '<path d="M46.2 41.6 q3.8 2.4 7.6 0" fill="none" stroke="' + FIG_INK + '" stroke-width="1.8" stroke-linecap="round"/>';
+  }
+  var beard = o.beard
+    ? '<path d="M38.8 36.4 Q38.4 44 44 48.4 Q47 50.6 50 50.6 Q53 50.6 56 48.4 Q61.6 44 61.2 36.4 Q58 41.4 54.4 42.6 Q52 43.4 50 43.4 Q48 43.4 45.6 42.6 Q42 41.4 38.8 36.4 Z" fill="url(#' + id + 'hair)" opacity=".92"/>' +
+      '<path d="M45.4 38.6 q4.6 1.4 9.2 0 q-1 2.2 -4.6 2.2 q-3.6 0 -4.6 -2.2 Z" fill="#2b1a10"/>' +
+      '<path d="M46.2 41.6 q3.8 2.4 7.6 0" fill="none" stroke="#8e3a2c" stroke-width="1.4" stroke-linecap="round"/>'
+    : mouth;
+  return '' +
+    '<g class="eyes">' + eyeArt(id, 43, 28.4) + eyeArt(id, 57, 28.4) + '</g>' +
+    browArt +
+    '<path d="M50 31.4 q-1 4.4 .4 5.8" fill="none" stroke="#c98a62" stroke-width="1.2" stroke-linecap="round" opacity=".9"/>' +
+    '<ellipse cx="34.8" cy="33.6" rx="4.2" ry="2.4" fill="#e07a5f" opacity=".3"/>' +
+    '<ellipse cx="65.2" cy="33.6" rx="4.2" ry="2.4" fill="#e07a5f" opacity=".3"/>' +
+    beard;
+}
+
+/* 뒤머리 · 앞머리 · 귀 */
+function hairArt(id) {
+  return '<path d="M50 8.2 C62.6 8.2 72.2 16.4 72.2 28.8 C72.2 38.4 68.6 45.8 62.4 49.6 C59.4 51.4 55.6 52.2 50 52.2 C44.4 52.2 40.6 51.4 37.6 49.6 C31.4 45.8 27.8 38.4 27.8 28.8 C27.8 16.4 37.4 8.2 50 8.2 Z" fill="url(#' + id + 'hair)"/>' +
+    '<ellipse cx="31.6" cy="32.6" rx="2.9" ry="4.1" fill="#f6d0ac" stroke="#c99a72" stroke-width=".7"/>' +
+    '<ellipse cx="68.4" cy="32.6" rx="2.9" ry="4.1" fill="#f6d0ac" stroke="#c99a72" stroke-width=".7"/>' +
+    '<path d="M50 9.8 C60.8 9.8 68.6 16.8 68.6 27.6 C68.6 33.2 66.8 37.6 63.4 41.2 L57.6 47.8 C55.2 50.2 52.6 51.4 50 51.4 C47.4 51.4 44.8 50.2 42.4 47.8 L36.6 41.2 C33.2 37.6 31.4 33.2 31.4 27.6 C31.4 16.8 39.2 9.8 50 9.8 Z" fill="url(#' + id + 'skin)" stroke="#c79a72" stroke-width="1.3"/>' +
+    '<path d="M31 27.4 C30 15.4 39 8 50 8 C61 8 70 15.4 69 27.4 C66.4 21.6 63 18.6 59 17.4 C55.4 21 53 21.2 50.4 19.4 C48 21.8 45 22 42.6 19.4 C38.8 20.6 35.2 23 31 27.4 Z" fill="url(#' + id + 'hair)" stroke="' + FIG_LINE + '" stroke-width="1.1"/>' +
+    '<path d="M31.4 27.6 Q29 36 30.2 45.4 Q30.8 49.2 33.2 50.4 Q32.4 39.6 35.2 30.6 Z" fill="url(#' + id + 'hair)"/>' +
+    '<path d="M68.6 27.6 Q71 36 69.8 45.4 Q69.2 49.2 66.8 50.4 Q67.6 39.6 64.8 30.6 Z" fill="url(#' + id + 'hair)"/>' +
+    '<path d="M36.4 14.6 Q45 10.2 55.4 11.4" fill="none" stroke="rgba(255,255,255,.24)" stroke-width="2.2" stroke-linecap="round"/>' +
+    '<path d="M31.2 12.4 Q43 5.6 58 7.8" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="1.5" stroke-linecap="round"/>';
+}
+
+/* 익선관 — 전하 */
+function ikseonArt(id) {
+  return '<g class="hat">' +
+    '<ellipse cx="34.2" cy="14.2" rx="6" ry="6.6" fill="url(#' + id + 'hat)" stroke="#08080d" stroke-width="1.2"/>' +
+    '<ellipse cx="65.8" cy="14.2" rx="6" ry="6.6" fill="url(#' + id + 'hat)" stroke="#08080d" stroke-width="1.2"/>' +
+    '<ellipse cx="32.6" cy="11.8" rx="2" ry="1.5" fill="rgba(255,255,255,.2)"/>' +
+    '<path d="M36.4 23.6 Q36.4 4.2 50 4.2 Q63.6 4.2 63.6 23.6 Z" fill="url(#' + id + 'hat)" stroke="#08080d" stroke-width="1.4"/>' +
+    '<path d="M39.4 10 Q50 5.6 60.6 10" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="1.6"/>' +
+    '<rect x="31.8" y="19.8" width="36.4" height="6.6" rx="3.3" fill="#08080e" stroke="#000" stroke-width=".8"/>' +
+    '<rect x="31.8" y="19.8" width="36.4" height="2" rx="1" fill="url(#' + id + 'gold)"/>' +
+    '<circle cx="50" cy="10.4" r="2.2" fill="url(#' + id + 'gold)" stroke="#7d5a12" stroke-width=".5"/>' +
+    '</g>';
+}
+
+/* 사모 — 정승 (양쪽 뿔) */
+function samoArt(id, gold) {
+  return '<g class="hat">' +
+    '<path d="M32 22.4 L10.6 15 Q9 14.6 9.8 16.4 L30.6 26 Z" fill="#141419" stroke="#000" stroke-width=".9"/>' +
+    '<path d="M68 22.4 L89.4 15 Q91 14.6 90.2 16.4 L69.4 26 Z" fill="#141419" stroke="#000" stroke-width=".9"/>' +
+    '<path d="M35 24.6 Q35 4.6 50 4.6 Q65 4.6 65 24.6 Z" fill="url(#' + id + 'hat)" stroke="#08080d" stroke-width="1.4"/>' +
+    '<path d="M39.2 10.4 Q50 5.8 60.8 10.4" fill="none" stroke="rgba(255,255,255,.17)" stroke-width="1.5"/>' +
+    '<rect x="31.4" y="20.6" width="37.2" height="6.2" rx="3.1" fill="#0b0b10" stroke="#000" stroke-width=".8"/>' +
+    (gold ? '<rect x="31.4" y="20.6" width="37.2" height="1.8" rx=".9" fill="url(#' + id + 'gold)"/>' : '') +
+    '</g>';
+}
+
+/* 학 한 마리 (금수 흉배용) */
+function craneArt(x, y, s, col) {
+  return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')">' +
+    '<path d="M-3 1.6 Q-2.4 -2 .2 -1.7 Q2.8 -1.4 2.8 1.3 Q0 2.9 -3 1.6 Z" fill="' + col + '" stroke="rgba(0,0,0,.45)" stroke-width=".35"/>' +
+    '<path d="M-2.4 -.5 L-4.8 -3.8" fill="none" stroke="' + col + '" stroke-width=".95" stroke-linecap="round"/>' +
+    '<circle cx="-5.1" cy="-4.1" r=".7" fill="#c0392b"/>' +
+    '<path d="M-5.8 -4.3 L-7.2 -3.9" fill="none" stroke="' + col + '" stroke-width=".55" stroke-linecap="round"/>' +
+    '<path d="M-1.5 2 L-1.5 4 M1.2 2 L1.2 4" fill="none" stroke="' + col + '" stroke-width=".5"/>' +
+    '<path d="M.6 -1.4 Q2 -3.2 4 -2.4" fill="none" stroke="' + col + '" stroke-width=".8" stroke-linecap="round"/>' +
+    '</g>';
+}
+
+/* 정1품 쌍학 흉배 */
+function hyungbaeArt(id) {
+  return '<g class="hyungbae">' +
+    '<path d="M40.8 66.4 h18.4 a1.9 1.9 0 0 1 1.9 1.9 v13 a1.9 1.9 0 0 1 -1.9 1.9 h-18.4 a1.9 1.9 0 0 1 -1.9 -1.9 v-13 a1.9 1.9 0 0 1 1.9 -1.9 z" fill="#10243a" stroke="url(#' + id + 'gold)" stroke-width="1.8"/>' +
+    '<path d="M40.4 68.2 h19.2 v12 h-19.2 z" fill="#091c2e" opacity=".65"/>' +
+    '<path d="M43.4 83.8 q3.4 -2.6 6.6 0 q3.4 -2.6 6.6 0" fill="none" stroke="url(#' + id + 'gold)" stroke-width=".7" opacity=".6"/>' +
+    '<circle cx="50" cy="67.4" r="1.1" fill="url(#' + id + 'gold)"/>' +
+    craneArt(45.9, 75.4, .92, '#fdf3da') +
+    craneArt(54.1, 75.4, .92, '#fdf3da') +
+    '</g>';
+}
 
 /* 손에 드는 물건 */
 function sdPropArt(kind) {
   if (kind === 'brush') {
-    return '<g transform="translate(75,93.6) rotate(20)">' +
-      '<rect x="-1.6" y="-25" width="3.2" height="18.6" rx="1.6" fill="#8a5a2c"/>' +
-      '<rect x="-1.8" y="-8.4" width="3.6" height="3.2" rx=".6" fill="#c9a227"/>' +
-      '<path d="M-2.6 -25 h5.2 l1.4 -8 h-8 z" fill="#33333c"/>' +
-    '</g>';
+    return '<g transform="translate(70.2,96.4) rotate(15)">' +
+      '<rect x="-1.7" y="-25" width="3.4" height="18" rx="1.7" fill="#8a5a2c" stroke="#3a2410" stroke-width=".6"/>' +
+      '<rect x="-1.9" y="-8.6" width="3.8" height="3.2" rx=".6" fill="#c9a227"/>' +
+      '<path d="M-2.8 -25 h5.6 l1.5 -8.4 h-8.6 z" fill="#26262e" stroke="#0e0e14" stroke-width=".5"/>' +
+      '</g>';
   }
   if (kind === 'fan') {
-    return '<g transform="translate(24,96) rotate(-16)">' +
-      '<path d="M0 0 L -15 -12 A 19.5 19.5 0 0 1 13.5 -8 Z" fill="#f7ead0" stroke="#8a6a48" stroke-width="1.1"/>' +
-      '<path d="M0 0 L -9 -8 M0 0 L -3 -12 M0 0 L 4 -10.5 M0 0 L 10.5 -8.5" stroke="#b39a70" stroke-width=".9"/>' +
-      '<path d="M0 0 L -1.6 -12.6" stroke="#a3261d" stroke-width="1.3"/>' +
-      '<circle cx="0" cy="0" r="1.9" fill="#c9a227"/>' +
-    '</g>';
+    return '<g transform="translate(27,97.8) rotate(-17)">' +
+      '<path d="M0 0 L -17 -13.4 A 21.4 21.4 0 0 1 15 -9 Z" fill="#f8eed6" stroke="#3a2410" stroke-width="1.3"/>' +
+      '<path d="M0 0 L -10 -9 M0 0 L -3.4 -13.2 M0 0 L 4.6 -11.4 M0 0 L 11.6 -9.2" stroke="#bda67c" stroke-width=".85"/>' +
+      '<path d="M0 0 L -1.8 -13.8" stroke="#a3261d" stroke-width="1.3"/>' +
+      '<circle cx="0" cy="0" r="1.9" fill="#c9a227" stroke="#3a2410" stroke-width=".5"/>' +
+      '</g>';
   }
   if (kind === 'scroll') {
-    return '<g transform="translate(77,95) rotate(-10)">' +
-      '<rect x="-5.8" y="-21" width="11.6" height="21" rx="2.4" fill="#fbf3df" stroke="#8a6a48" stroke-width=".9"/>' +
-      '<rect x="-7" y="-24.4" width="14" height="5" rx="2.5" fill="#e7d3ac" stroke="#8a6a48" stroke-width=".9"/>' +
-      '<rect x="-7" y="-0.6" width="14" height="5" rx="2.5" fill="#e7d3ac" stroke="#8a6a48" stroke-width=".9"/>' +
-      '<path d="M-5.4 -13.4 H 5.4" stroke="#c9a227" stroke-width="1.4"/>' +
+    return '<g transform="translate(72,95.8) rotate(-9)">' +
+      '<rect x="-6" y="-21" width="12" height="21" rx="2.2" fill="#fbf3df" stroke="#3a2410" stroke-width="1.1"/>' +
+      '<rect x="-7.2" y="-24.2" width="14.4" height="5.2" rx="2.6" fill="#e9d6ad" stroke="#3a2410" stroke-width="1"/>' +
+      '<rect x="-7.2" y="-0.6" width="14.4" height="5.2" rx="2.6" fill="#e9d6ad" stroke="#3a2410" stroke-width="1"/>' +
+      '<path d="M-5.2 -13 H 5.2" stroke="#c9a227" stroke-width="1.4"/>' +
       '<path d="M-3 -8.4 H 3" stroke="#c9a227" stroke-width=".9" opacity=".7"/>' +
-    '</g>';
+      '</g>';
   }
   return '';
 }
 
-/* 관모: 사모(관리) · 유건(선비) */
-function sdHatArt(id, kind) {
-  if (kind === 'samo' || kind === 'samo2') {
-    var gold = kind === 'samo';
-    return '<g class="hat">' +
-      '<rect x="26.8" y="6.2" width="7.4" height="17.4" rx="3.2" transform="rotate(-11 30.5 14.9)" fill="#2f2f3c"/>' +
-      '<rect x="65.8" y="6.2" width="7.4" height="17.4" rx="3.2" transform="rotate(11 69.5 14.9)" fill="#2f2f3c"/>' +
-      '<path d="M31 26 Q 31 5 50 5 Q 69 5 69 26 Z" fill="url(#' + id + 'hat)"/>' +
-      '<rect x="29" y="21" width="42" height="6" rx="3" fill="#12121a"/>' +
-      (gold
-        ? '<path d="M35 13.5 Q 50 4.4 65 13.5" fill="none" stroke="#c9a227" stroke-width="1.1" opacity=".85"/>' +
-          '<circle cx="50" cy="8.6" r="1.7" fill="#c9a227"/>'
-        : '<path d="M36 14.5 Q 50 6.6 64 14.5" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1.1"/>') +
-    '</g>';
-  }
-  if (kind === 'yugeon' || kind === 'yugeon2') {
-    return '<g class="hat">' +
-      (kind === 'yugeon2' ? '<ellipse cx="50" cy="9.6" rx="6.4" ry="3.4" fill="#2b3347"/>' : '') +
-      '<path d="M23 28 Q 23 9 50 9 Q 77 9 77 28 Z" fill="url(#' + id + 'hat)"/>' +
-      '<rect x="21.5" y="23.4" width="57" height="6" rx="3" fill="#12121a"/>' +
-      '<path d="M27 16 Q 50 7.4 73 16" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1.4"/>' +
-      '<path d="M35 24.6 Q 50 20.6 65 24.6" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="1.1"/>' +
-    '</g>';
-  }
-  return '';
-}
+/* ============ 현수 전하 · 곤룡포(금실 오조룡 보 · 금대 · 익선관) ============ */
+var KING_ROBE = ['#f0603f', '#c22f1c', '#731209'];
 
-/* 머리 · 얼굴 (둥근 살구빛 얼굴, 큰 눈, 발그레한 볼) */
-function sdFaceArt(id, o) {
-  var mouth = o.mouth === 'o'
-    ? '<ellipse cx="50" cy="58" rx="2.6" ry="3" fill="#a8543c"/>'
-    : '<path d="M46.6 56.6 q3.4 3.4 6.8 0" fill="none" stroke="#a8543c" stroke-width="1.8" stroke-linecap="round"/>';
-  return '<g class="eyes">' +
-      '<ellipse cx="37.6" cy="45" rx="9.6" ry="11" fill="#fffdf8"/>' +
-      '<ellipse cx="62.4" cy="45" rx="9.6" ry="11" fill="#fffdf8"/>' +
-      '<ellipse cx="38.4" cy="46.4" rx="6.5" ry="7.3" fill="#2b2436"/>' +
-      '<ellipse cx="63.2" cy="46.4" rx="6.5" ry="7.3" fill="#2b2436"/>' +
-      '<circle cx="35.9" cy="42.6" r="2.8" fill="#fff"/>' +
-      '<circle cx="60.7" cy="42.6" r="2.8" fill="#fff"/>' +
-      '<circle cx="41.2" cy="49.6" r="1.4" fill="#d8ecff"/>' +
-      '<circle cx="66" cy="49.6" r="1.4" fill="#d8ecff"/>' +
+function kingStanding() {
+  var id = artId('kg');
+  return svgOpen(100, 136) +
+    figDefs(id, KING_ROBE) +
+    '<g class="body-grp">' +
+      '<ellipse class="floor-sh" cx="50" cy="131" rx="23" ry="4.6" fill="url(#' + id + 'floor)"/>' +
+      /* 다리 · 목화 */
+      '<g class="foot foot-l">' +
+        '<rect x="39.6" y="96" width="8" height="27" rx="4" fill="#3d1a10" stroke="#170b05" stroke-width="1"/>' +
+        '<path d="M38.4 120.4 q-1.6 1.2 -1.2 3.6 q.4 2.8 3.4 2.8 h8 q2.8 0 2.8 -2.6 q0 -2.4 -1.8 -3.8 Z" fill="#150c06" stroke="#000" stroke-width="1.1"/>' +
+      '</g>' +
+      '<g class="foot foot-r">' +
+        '<rect x="52.4" y="96" width="8" height="27" rx="4" fill="#3d1a10" stroke="#170b05" stroke-width="1"/>' +
+        '<path d="M51.2 120.4 q-1.6 1.2 -1.2 3.6 q.4 2.8 3.4 2.8 h8 q2.8 0 2.8 -2.6 q0 -2.4 -1.8 -3.8 Z" fill="#150c06" stroke="#000" stroke-width="1.1"/>' +
+      '</g>' +
+      /* 곤룡포 — 넓은 어깨 · 좁은 허리 · 퍼지는 자락 */
+      '<path d="M50 50.4 C41 50.4 32.4 52.4 29.6 57.6 C26.4 63.6 26.8 72 27.6 80 C28.4 88 28 94 27.2 98 L21.6 112.6 C20.4 118.4 23.6 122 29.6 122 L70.4 122 C76.4 122 79.6 118.4 78.4 112.6 L72.8 98 C72 94 71.6 88 72.4 80 C73.2 72 73.6 63.6 70.4 57.6 C67.6 52.4 59 50.4 50 50.4 Z" fill="url(#' + id + 'robe)" stroke="' + FIG_LINE + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      /* 명암 — 오른쪽 그늘 */
+      '<path d="M61 51.6 C67 53.6 71 57 72 63 C73 70 73 76 72.4 82 C71.6 90 72 96 72.8 100 L78.4 113 C79.6 118 76.8 121.4 71.6 121.4 L66 121.4 C70 118 70.6 113 69.4 107 L64 88 C62.6 81 62.6 70 62.4 61 Z" fill="rgba(40,6,2,.34)"/>' +
+      /* 왼쪽 림라이트 */
+      '<path d="M33.6 55.6 C30.4 61 30.6 70 31.2 78 C31.8 86 31.4 92 30.6 96.4 L25.4 111.6" fill="none" stroke="rgba(255,214,170,.5)" stroke-width="2" stroke-linecap="round"/>' +
+      /* 옷 주름 */
+      '<g stroke="rgba(40,6,2,.35)" stroke-width="1.8" fill="none" stroke-linecap="round">' +
+        '<path d="M32.6 84 Q34.4 96 32.6 106"/>' +
+        '<path d="M41.6 90 Q40.4 102 41.8 114"/>' +
+        '<path d="M58.4 90 Q59.6 102 58.2 114"/>' +
+        '<path d="M67.4 84 Q65.6 96 67.4 106"/>' +
+      '</g>' +
+      '<g stroke="rgba(255,205,160,.22)" stroke-width="2" fill="none" stroke-linecap="round">' +
+        '<path d="M37 60 Q34 70 34.4 82"/>' +
+        '<path d="M44 92 Q43.4 100 44.4 108"/>' +
+      '</g>' +
+      /* 동정 · 옷깃 */
+      '<path d="M39.4 51 Q50 64.4 60.6 51 L64.8 53.8 Q50 72 35.2 53.8 Z" fill="' + shade(KING_ROBE[1], -.08) + '" stroke="' + FIG_LINE + '" stroke-width="1.7" stroke-linejoin="round"/>' +
+      '<path d="M43.6 51.4 Q50 58.8 56.4 51.4 L58.6 52.8 Q50 62.6 41.4 52.8 Z" fill="#fdf6e6" stroke="#c9ab7c" stroke-width=".9"/>' +
+      /* 오조룡 보 (금실) */
+      '<g>' +
+        '<circle cx="50" cy="72" r="10.4" fill="url(#' + id + 'gold)" stroke="#7d1a13" stroke-width="1.3"/>' +
+        '<circle cx="50" cy="72" r="8.2" fill="none" stroke="#8d1f17" stroke-width=".8" opacity=".45"/>' +
+        '<path d="M45.4 68.6 q3.6 -4 6 .2 q2.4 4.2 4.6 .4 q1.6 -2.4 -1 -4" fill="none" stroke="#7d1a13" stroke-width="1.7" stroke-linecap="round"/>' +
+        '<path d="M44.8 74.4 q2.8 -4.4 5.4 -1 q2.6 3.2 5.2 -1" fill="none" stroke="#7d1a13" stroke-width="1.4" stroke-linecap="round"/>' +
+        '<circle cx="58.4" cy="67.4" r="1.1" fill="#7d1a13"/>' +
+        '<path d="M42.4 70 q-1.8 -1.6 -2.8 .6 M57.4 77 q1.8 1.6 2.8 -.6" fill="none" stroke="#7d1a13" stroke-width="1.1" stroke-linecap="round"/>' +
+      '</g>' +
+      /* 금대 */
+      '<path d="M27.4 88.4 Q50 93.4 72.6 88.4 L73.4 95.6 Q50 101 26.6 95.6 Z" fill="#b8860f" stroke="#6b4a0c" stroke-width="1.2"/>' +
+      '<path d="M27.6 89 Q50 94 72.4 89" fill="none" stroke="#ffe9a6" stroke-width="1.2" opacity=".9"/>' +
+      '<rect x="43" y="87.6" width="14" height="10" rx="2.6" fill="url(#' + id + 'gold)" stroke="#6b4a0c" stroke-width="1"/>' +
+      '<circle cx="50" cy="92.6" r="2.6" fill="#1f6f66" stroke="#ffe9a6" stroke-width=".8"/>' +
+      /* 소매 (쉬는 자세) */
+      '<g class="arm-rest">' +
+        '<path d="M31.4 54.4 C24 57 20.6 66 19.6 77 C18.8 86.6 19 95.4 20.2 100.8 C21 104.8 24.8 106.4 28.6 104.6 C32.4 102.8 33.2 98.8 33.2 93.4 C33.2 82 35.4 62 38.6 55 Z" fill="url(#' + id + 'sleeve)" stroke="' + FIG_LINE + '" stroke-width="2"/>' +
+        '<path d="M68.6 54.4 C76 57 79.4 66 80.4 77 C81.2 86.6 81 95.4 79.8 100.8 C79 104.8 75.2 106.4 71.4 104.6 C67.6 102.8 66.8 98.8 66.8 93.4 C66.8 82 64.6 62 61.4 55 Z" fill="url(#' + id + 'sleeve)" stroke="' + FIG_LINE + '" stroke-width="2"/>' +
+        '<path d="M25 64 Q22.4 82 23.6 98" fill="none" stroke="rgba(255,205,160,.26)" stroke-width="2" stroke-linecap="round"/>' +
+        '<path d="M75 64 Q77.6 82 76.4 98" fill="none" stroke="rgba(40,6,2,.4)" stroke-width="2" stroke-linecap="round"/>' +
+        '<ellipse cx="26.4" cy="101.4" rx="5.2" ry="4.8" fill="url(#' + id + 'skin)" stroke="#b8845c" stroke-width="1.1"/>' +
+        '<ellipse cx="73.6" cy="101.4" rx="5.2" ry="4.8" fill="url(#' + id + 'skin)" stroke="#b8845c" stroke-width="1.1"/>' +
+      '</g>' +
+      /* 지시하는 팔 */
+      '<g class="arm-point">' +
+        '<path d="M64.4 70.6 Q78 67 85.6 56.4" fill="none" stroke="url(#' + id + 'sleeve)" stroke-width="13.6" stroke-linecap="round"/>' +
+        '<path d="M64.4 70.6 Q78 67 85.6 56.4" fill="none" stroke="' + FIG_LINE + '" stroke-width="15.6" stroke-linecap="round" opacity=".9"/>' +
+        '<path d="M64.4 70.6 Q78 67 85.6 56.4" fill="none" stroke="url(#' + id + 'sleeve)" stroke-width="13.2" stroke-linecap="round"/>' +
+        '<ellipse cx="88.6" cy="52.6" rx="5.6" ry="5.2" fill="url(#' + id + 'skin)" stroke="#b8845c" stroke-width="1.1"/>' +
+        '<path d="M91.4 50.2 L96.6 46.4" stroke="#fbd9b7" stroke-width="4.2" stroke-linecap="round"/>' +
+        '<g class="point-fx">' +
+          '<circle cx="93.4" cy="41.2" r="8.6" fill="none" stroke="#f2c94c" stroke-width="2.4"/>' +
+          '<path d="M86.6 35.6 l 1 -5.4 M99.4 47.6 l 5.2 .8 M83 38 l -4.8 -2.6" stroke="#f2c94c" stroke-width="2.2" stroke-linecap="round"/>' +
+        '</g>' +
+      '</g>' +
+      /* 목 · 머리 */
+      '<path d="M44.4 44 h11.2 v11.6 a5.6 5.6 0 0 1 -11.2 0 Z" fill="#efbf98" stroke="#c08a60" stroke-width="1"/>' +
+      '<ellipse cx="50" cy="56.6" rx="12" ry="3.4" fill="rgba(80,30,6,.22)"/>' +
+      hairArt(id) +
+      ikseonArt(id) +
+      faceArt(id, { mouth: 'smirk', beard: true, brow: 'firm' }) +
+      '<g class="work-tool">' + sparkArt(78, 22, 4.6) + sparkArt(21, 17, 3.4) + sparkArt(86, 42, 2.8) + '</g>' +
     '</g>' +
-    '<ellipse cx="24.4" cy="54.5" rx="6.4" ry="3.8" fill="#f28b78" opacity=".5"/>' +
-    '<ellipse cx="75.6" cy="54.5" rx="6.4" ry="3.8" fill="#f28b78" opacity=".5"/>' +
-    '<path d="M49.4 51.6 q1.6 1.3 -1.1 1.7" fill="none" stroke="#e2ab88" stroke-width="1.2" stroke-linecap="round"/>' +
-    mouth;
+    '</svg>';
 }
 
-/* 신하 한 사람 전체 (2등신 SD) */
+/* 전하 · 어좌에 앉은 모습 */
+function kingSeated() {
+  var id = artId('ks');
+  return svgOpen(100, 136) +
+    figDefs(id, KING_ROBE) +
+    '<g class="body-grp">' +
+      '<ellipse cx="50" cy="120" rx="32" ry="6" fill="rgba(30,6,2,.34)"/>' +
+      /* 의자에 걸터앉아 늘어뜨린 다리 */
+      '<g class="foot foot-l">' +
+        '<path d="M37.4 104 q-6.4 8.4 -6.8 14.6 q-.4 5.4 5.4 5.4 h9 q4.2 0 3.8 -5 l-1.2 -15 Z" fill="#3d1a10" stroke="#170b05" stroke-width="1"/>' +
+        '<path d="M32.6 120.6 q-1.8 1.6 -.8 3.8 q1 2.2 4 2.2 h8.6 q2.8 0 2.6 -2.8 q-.2 -2.2 -2 -3.2 Z" fill="#150c06" stroke="#000" stroke-width="1.1"/>' +
+      '</g>' +
+      '<g class="foot foot-r">' +
+        '<path d="M62.6 104 q6.4 8.4 6.8 14.6 q.4 5.4 -5.4 5.4 h-9 q-4.2 0 -3.8 -5 l1.2 -15 Z" fill="#3d1a10" stroke="#170b05" stroke-width="1"/>' +
+        '<path d="M67.4 120.6 q1.8 1.6 .8 3.8 q-1 2.2 -4 2.2 h-8.6 q-2.8 0 -2.6 -2.8 q.2 -2.2 2 -3.2 Z" fill="#150c06" stroke="#000" stroke-width="1.1"/>' +
+      '</g>' +
+      /* 무릎 위로 퍼진 곤룡포 */
+      '<path d="M50 50.4 C41 50.4 32.4 52.4 29.6 57.6 C26.4 63.6 26.8 72 27.6 80 C28.2 86 28 90 26.6 94 L21.8 106 q-2.6 9 5 11.4 q10.4 3.4 23.2 3.4 q12.8 0 23.2 -3.4 q7.6 -2.4 5 -11.4 L73.4 94 C72 90 71.8 86 72.4 80 C73.2 72 73.6 63.6 70.4 57.6 C67.6 52.4 59 50.4 50 50.4 Z" fill="url(#' + id + 'robe)" stroke="' + FIG_LINE + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M61 51.6 C67 53.6 71 57 72 63 C73 70 73 76 72.4 82 C72 87 72.4 91 73.4 95 L77.6 106 q.6 6 -5 8 L66 117 q4 -4 3.4 -10 L64 88 C62.6 81 62.6 70 62.4 61 Z" fill="rgba(40,6,2,.34)"/>' +
+      '<path d="M33.6 55.6 C30.4 61 30.6 70 31.2 78" fill="none" stroke="rgba(255,214,170,.45)" stroke-width="2" stroke-linecap="round"/>' +
+      /* 무릎 주름 */
+      '<g stroke="rgba(40,6,2,.36)" stroke-width="1.8" fill="none" stroke-linecap="round">' +
+        '<path d="M31.6 84 Q34.6 96 33 108"/>' +
+        '<path d="M41.4 92 Q40 104 41.6 116"/>' +
+        '<path d="M58.6 92 Q60 104 58.4 116"/>' +
+        '<path d="M68.4 84 Q65.4 96 67 108"/>' +
+      '</g>' +
+      /* 금대 */
+      '<path d="M27.6 86.4 Q50 91.4 72.4 86.4 L73.6 94.4 Q50 100 26.4 94.4 Z" fill="#b8860f" stroke="#6b4a0c" stroke-width="1.2"/>' +
+      '<path d="M27.8 87 Q50 92 72.2 87" fill="none" stroke="#ffe9a6" stroke-width="1.2" opacity=".9"/>' +
+      '<rect x="43" y="85.6" width="14" height="10" rx="2.6" fill="url(#' + id + 'gold)" stroke="#6b4a0c" stroke-width="1"/>' +
+      '<circle cx="50" cy="90.6" r="2.6" fill="#1f6f66" stroke="#ffe9a6" stroke-width=".8"/>' +
+      /* 옷깃 */
+      '<path d="M39.4 51 Q50 64.4 60.6 51 L64.8 53.8 Q50 72 35.2 53.8 Z" fill="' + shade(KING_ROBE[1], -.08) + '" stroke="' + FIG_LINE + '" stroke-width="1.7" stroke-linejoin="round"/>' +
+      '<path d="M43.6 51.4 Q50 58.8 56.4 51.4 L58.6 52.8 Q50 62.6 41.4 52.8 Z" fill="#fdf6e6" stroke="#c9ab7c" stroke-width=".9"/>' +
+      '<g>' +
+        '<circle cx="50" cy="70.4" r="9.8" fill="url(#' + id + 'gold)" stroke="#7d1a13" stroke-width="1.3"/>' +
+        '<path d="M45.6 67.4 q3.4 -3.8 5.8 .2 q2.4 4 4.4 .4 q1.4 -2.2 -1 -3.8" fill="none" stroke="#7d1a13" stroke-width="1.6" stroke-linecap="round"/>' +
+        '<path d="M45 73 q2.8 -4.2 5.2 -1 q2.4 3 5 -1" fill="none" stroke="#7d1a13" stroke-width="1.3" stroke-linecap="round"/>' +
+        '<circle cx="58" cy="66.4" r="1" fill="#7d1a13"/>' +
+      '</g>' +
+      /* 팔 — 무릎에 얹은 손 */
+      '<g class="arm-rest">' +
+        '<path d="M31.6 55.4 C23.6 58.4 20.4 68 21.8 80 C22.8 88 25.4 93.6 29.4 96.4" fill="none" stroke="url(#' + id + 'sleeve)" stroke-width="14.4" stroke-linecap="round"/>' +
+        '<path d="M31.6 55.4 C23.6 58.4 20.4 68 21.8 80 C22.8 88 25.4 93.6 29.4 96.4" fill="none" stroke="' + FIG_LINE + '" stroke-width="15.8" stroke-linecap="round" opacity=".55"/>' +
+        '<path d="M31.6 55.4 C23.6 58.4 20.4 68 21.8 80 C22.8 88 25.4 93.6 29.4 96.4" fill="none" stroke="url(#' + id + 'sleeve)" stroke-width="13.6" stroke-linecap="round"/>' +
+        '<path d="M68.4 55.4 C76.4 58.4 79.6 68 78.2 80 C77.2 88 74.6 93.6 70.6 96.4" fill="none" stroke="url(#' + id + 'sleeve)" stroke-width="14.4" stroke-linecap="round"/>' +
+        '<path d="M68.4 55.4 C76.4 58.4 79.6 68 78.2 80 C77.2 88 74.6 93.6 70.6 96.4" fill="none" stroke="' + FIG_LINE + '" stroke-width="15.8" stroke-linecap="round" opacity=".55"/>' +
+        '<path d="M68.4 55.4 C76.4 58.4 79.6 68 78.2 80 C77.2 88 74.6 93.6 70.6 96.4" fill="none" stroke="url(#' + id + 'sleeve)" stroke-width="13.6" stroke-linecap="round"/>' +
+        '<ellipse cx="30.6" cy="99.4" rx="5.6" ry="5" fill="url(#' + id + 'skin)" stroke="#b8845c" stroke-width="1.1"/>' +
+        '<ellipse cx="69.4" cy="99.4" rx="5.6" ry="5" fill="url(#' + id + 'skin)" stroke="#b8845c" stroke-width="1.1"/>' +
+      '</g>' +
+    '</g>' +
+    '<g class="arm-point">' +
+      '<path d="M64.4 69.6 Q79 65 86.6 55.4" fill="none" stroke="' + FIG_LINE + '" stroke-width="15.4" stroke-linecap="round" opacity=".8"/>' +
+      '<path d="M64.4 69.6 Q79 65 86.6 55.4" fill="none" stroke="url(#' + id + 'sleeve)" stroke-width="13.2" stroke-linecap="round"/>' +
+      '<ellipse cx="89.4" cy="51.6" rx="5.4" ry="5" fill="url(#' + id + 'skin)" stroke="#b8845c" stroke-width="1.1"/>' +
+      '<path d="M92.2 49.2 L97.4 45.4" stroke="#fbd9b7" stroke-width="4.2" stroke-linecap="round"/>' +
+      '<g class="point-fx">' +
+        '<circle cx="94" cy="40.2" r="8.4" fill="none" stroke="#f2c94c" stroke-width="2.4"/>' +
+        '<path d="M87.4 34.8 l 1 -5.4 M100 46.6 l 5.2 .8 M83.8 37.2 l -4.8 -2.6" stroke="#f2c94c" stroke-width="2.2" stroke-linecap="round"/>' +
+      '</g>' +
+    '</g>' +
+    '<path d="M44.4 44 h11.2 v11.6 a5.6 5.6 0 0 1 -11.2 0 Z" fill="#efbf98" stroke="#c08a60" stroke-width="1"/>' +
+    '<ellipse cx="50" cy="56.6" rx="12" ry="3.4" fill="rgba(80,30,6,.22)"/>' +
+    hairArt(id) +
+    ikseonArt(id) +
+    faceArt(id, { mouth: 'smirk', beard: true, brow: 'firm' }) +
+    '<g class="work-tool">' + sparkArt(78, 20, 4.4) + sparkArt(21, 16, 3.2) + '</g>' +
+    '</svg>';
+}
+
+function kingSvg() { return kingStanding(); }
+function kingSeatedSvg() { return kingSeated(); }
+
+/* ============ 삼정승 — 넓은 어깨 단령 · 쌍학 흉배 · 사모 ============ */
+var SD_LOOK = {
+  sosin:  { robe: ['#43b8a8', '#17605c', '#0a3532'], gold: true,  prop: 'brush',  mouth: 'firm', bezel: '#f2c94c' },
+  claude: { robe: ['#a688f2', '#6d28d9', '#3a1180'], gold: true,  prop: 'fan',    mouth: 'smirk', bezel: '#c4b5fd' },
+  gemini: { robe: ['#7fa9f4', '#2563eb', '#123079'], gold: false, prop: 'scroll', mouth: 'o', bezel: '#93c5fd' }
+};
+
 function sdFigure(p) {
   var id = artId('sd');
   var look = SD_LOOK[(p && p.id) || 'gemini'] || SD_LOOK.gemini;
   var rb = look.robe;
-  var dark = shade(rb[2], -0.35);
-  var robePath = 'M50 63 C 39 63 32 70 30 81 L 21 103 Q 18 109 26 109 L 74 109 Q 82 109 79 103 L 70 81 C 68 70 61 63 50 63 Z';
-  var sleeve = shade(rb[1], -0.17);
-  var collar = look.patch
-    ? '<path d="M37 66.5 Q 50 79 63 66.5 L 67 70 Q 50 86 33 70 Z" fill="#fbf4e2" stroke="#e3cfa8" stroke-width="1"/>' +
-      '<path d="M37.4 67.2 Q 50 79.4 62.6 67.2" fill="none" stroke="' + rb[2] + '" stroke-width="1.6" opacity=".3"/>'
-    : '<path d="M38.5 66 L 50 93 L 61.5 66 L 65 67.6 L 50 98 L 35 67.6 Z" fill="#fbf4e2" stroke="#e3cfa8" stroke-width=".9"/>' +
-      '<path d="M38.5 66.4 L 50 93" fill="none" stroke="' + dark + '" stroke-width="1" opacity=".28"/>' +
-      '<path d="M61.5 66.4 L 50 93" fill="none" stroke="' + dark + '" stroke-width="1" opacity=".28"/>';
-  var belt = look.patch
-    ? '<path d="M25.6 89.6 Q 50 93.6 74.4 89.6 L 75 97 Q 50 101 25.2 97 Z" fill="#15263a"/>' +
-      '<path d="M25.8 90.4 Q 50 94.4 74.2 90.4" fill="none" stroke="#c9a227" stroke-width=".9" opacity=".7"/>' +
-      '<path d="M25.4 96.4 Q 50 100.4 74.6 96.4" fill="none" stroke="#c9a227" stroke-width=".9" opacity=".7"/>' +
-      '<rect x="43.6" y="89.2" width="12.8" height="9.4" rx="2.2" fill="url(#' + id + 'gold)"/>' +
-      '<rect x="47" y="92.1" width="6" height="3.6" rx="1" fill="#7d5a12"/>'
-    : '<path d="M25.6 92 Q 50 96 74.4 92 L 75 98.4 Q 50 102.4 25.2 98.4 Z" fill="#6d211c"/>' +
-      '<path d="M25.8 92.6 Q 50 96.6 74.2 92.6" fill="none" stroke="#c9a227" stroke-width=".9" opacity=".6"/>';
-  var goreumCol = look.patch ? '#c0392b' : '#fbf4e2';
-  var goreum = '<path d="M41.4 86.6 q-3.2 6 -4.4 12.2" fill="none" stroke="' + goreumCol + '" stroke-width="2.5" stroke-linecap="round"/>' +
-    '<path d="M44.6 86.6 q1.4 6.2 -0.8 12.2" fill="none" stroke="' + goreumCol + '" stroke-width="2.5" stroke-linecap="round"/>' +
-    '<circle cx="43" cy="86" r="2.5" fill="' + goreumCol + '" stroke="' + (look.patch ? '#8d1f17' : '#dcc7a2') + '" stroke-width=".7"/>';
-  /* 흉배 — 관복 가슴에 정승의 표식(ㄱ·좌·우)을 금테로 새긴다 (목판깃·소매에 가리지 않는 자리) */
-  var patch = look.patch
-    ? '<g class="badge">' +
-        '<rect x="46.6" y="78.4" width="18.4" height="13.2" rx="2.2" fill="#17293c" stroke="#c9a227" stroke-width="1.3"/>' +
-        '<rect x="48.1" y="79.8" width="15.4" height="10.4" rx="1.4" fill="none" stroke="rgba(242,201,76,.42)" stroke-width=".65"/>' +
-        '<text x="55.8" y="85.6" text-anchor="middle" dominant-baseline="middle" font-family="\'Noto Serif KR\',serif" font-size="9.6" font-weight="700" fill="#f4d577">' + esc(look.patch) + '</text>' +
-      '</g>'
-    : '';
-  var hem = '<path d="M21.6 100.4 Q 50 105.4 78.4 100.4 L 79 105.2 Q 50 110.4 21 105.2 Z" fill="' + dark + '"/>' +
-    '<path d="M21.9 101 Q 50 106 78.1 101" fill="none" stroke="rgba(255,255,255,.18)" stroke-width=".9"/>';
-  return svgOpen(100, 132) +
-    '<defs>' +
-      '<linearGradient id="' + id + 'robe" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" stop-color="' + rb[0] + '"/>' +
-        '<stop offset=".5" stop-color="' + rb[1] + '"/>' +
-        '<stop offset="1" stop-color="' + rb[2] + '"/>' +
-      '</linearGradient>' +
-      '<linearGradient id="' + id + 'skin" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" stop-color="#ffe9d3"/><stop offset="1" stop-color="#f7d2ad"/>' +
-      '</linearGradient>' +
-      '<linearGradient id="' + id + 'hat" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" stop-color="#4b4b58"/><stop offset="1" stop-color="#14141d"/>' +
-      '</linearGradient>' +
-      '<linearGradient id="' + id + 'gold" x1="0" y1="0" x2="0" y2="1">' +
-        '<stop offset="0" stop-color="#ffeaa8"/><stop offset="1" stop-color="#c28f16"/>' +
-      '</linearGradient>' +
-      '<clipPath id="' + id + 'rbclip"><path d="' + robePath + '"/></clipPath>' +
-    '</defs>' +
+  var dark = shade(rb[2], -.4);
+  var robePath = 'M50 50.4 C41 50.4 32.4 52.4 29.6 57.6 C26.4 63.6 26.8 72 27.6 79 C28.4 86 28 91 27 95 L21.4 111.4 C20.2 117.4 23.4 121 29.4 121 L70.6 121 C76.6 121 79.8 117.4 78.6 111.4 L73 95 C72 91 71.6 86 72.4 79 C73.2 72 73.6 63.6 70.4 57.6 C67.6 52.4 59 50.4 50 50.4 Z';
+  return svgOpen(100, 136) +
+    figDefs(id, rb) +
+    '<defs><clipPath id="' + id + 'rbclip"><path d="' + robePath + '"/></clipPath></defs>' +
     '<g class="body-grp">' +
-      /* 다리 · 버선코(신발) */
+      '<ellipse class="floor-sh" cx="50" cy="130.4" rx="22" ry="4.4" fill="url(#' + id + 'floor)"/>' +
+      /* 다리 · 버선 · 신발 */
       '<g class="foot foot-l">' +
-        '<rect x="38.4" y="101" width="7.6" height="19.4" rx="3.8" fill="#4a3a2c"/>' +
-        '<ellipse cx="42.2" cy="120.4" rx="8.2" ry="4.3" fill="#2b1a0c"/>' +
+        '<rect x="39.4" y="97" width="7.6" height="26" rx="3.6" fill="#f6ecd8" stroke="#c9b48c" stroke-width="1"/>' +
+        '<path d="M38.2 121.4 q-1.8 1.4 -1.4 3.6 q.4 2.4 3.4 2.4 h8 q2.6 0 2.6 -2.4 q0 -2.2 -1.8 -3.6 Z" fill="#1b0f06" stroke="#000" stroke-width="1.1"/>' +
       '</g>' +
       '<g class="foot foot-r">' +
-        '<rect x="54" y="101" width="7.6" height="19.4" rx="3.8" fill="#4a3a2c"/>' +
-        '<ellipse cx="57.8" cy="120.4" rx="8.2" ry="4.3" fill="#2b1a0c"/>' +
+        '<rect x="53" y="97" width="7.6" height="26" rx="3.6" fill="#f6ecd8" stroke="#c9b48c" stroke-width="1"/>' +
+        '<path d="M51.8 121.4 q-1.8 1.4 -1.4 3.6 q.4 2.4 3.4 2.4 h8 q2.6 0 2.6 -2.4 q0 -2.2 -1.8 -3.6 Z" fill="#1b0f06" stroke="#000" stroke-width="1.1"/>' +
       '</g>' +
-      /* 도포/단령 몸통 */
-      '<path d="' + robePath + '" fill="url(#' + id + 'robe)" stroke="' + dark + '" stroke-width="1.2"/>' +
+      /* 단령 몸통 */
+      '<path d="' + robePath + '" fill="url(#' + id + 'robe)" stroke="' + FIG_LINE + '" stroke-width="2.2" stroke-linejoin="round"/>' +
       '<g clip-path="url(#' + id + 'rbclip)">' +
-        '<path d="M70 63 L 100 63 L 100 111 L 72 111 Z" fill="rgba(0,0,0,.12)"/>' +
-        '<path d="M32 64 Q 38 72 37 84" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3.2" stroke-linecap="round"/>' +
-        hem + belt + patch +
+        '<path d="M61 51.6 C67 53.6 71 57 72 63 C73 70 73 76 72.4 82 C72 88 72.4 93 73 96 L78.6 112 C79.8 117 77 120.4 71.8 120.4 L66 120.4 C70 117 70.6 112 69.4 106 L64 87 C62.6 80 62.6 69 62.4 60 Z" fill="rgba(4,10,18,.3)"/>' +
+        '<path d="' + robePath + '" fill="none"/>' +
+        '<g stroke="rgba(0,0,0,.26)" stroke-width="1.7" fill="none" stroke-linecap="round">' +
+          '<path d="M32.6 86 Q34.6 98 32.8 108"/>' +
+          '<path d="M42 92 Q40.6 104 42.2 116"/>' +
+          '<path d="M58 92 Q59.4 104 57.8 116"/>' +
+          '<path d="M67.4 86 Q65.4 98 67.2 108"/>' +
+        '</g>' +
+        '<g stroke="rgba(255,255,255,.2)" stroke-width="2" fill="none" stroke-linecap="round">' +
+          '<path d="M37 60 Q33.6 70 34.2 82"/>' +
+          '<path d="M45 94 Q44.4 102 45.4 110"/>' +
+        '</g>' +
+        hyungbaeArt(id) +
       '</g>' +
-      collar + goreum +
-      /* 팔 (쉬는 자세) */
+      '<path d="M33.4 55.4 C30.2 61 30.4 70 31 78" fill="none" stroke="rgba(255,255,255,.36)" stroke-width="1.8" stroke-linecap="round"/>' +
+      /* 목판깃 */
+      '<path d="M40 51.4 Q50 64 60 51.4 L63.8 54 Q50 70.4 36.2 54 Z" fill="#fbf5e4" stroke="' + FIG_LINE + '" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<path d="M42.4 54.6 Q50 62.4 57.6 54.6 L58.8 55.6 Q50 64.6 41.2 55.6 Z" fill="' + shade(rb[2], .28) + '" opacity=".45"/>' +
+      /* 세조대 */
+      '<path d="M26.8 86.6 Q50 91.4 73.2 86.6 L74 94.4 Q50 99.6 26 94.4 Z" fill="#132238" stroke="' + FIG_LINE + '" stroke-width="1.4"/>' +
+      '<path d="M27 87.4 Q50 92.2 73 87.4" fill="none" stroke="#c9a227" stroke-width="1" opacity=".8"/>' +
+      '<path d="M26.2 93.6 Q50 98.8 73.8 93.6" fill="none" stroke="#c9a227" stroke-width="1" opacity=".7"/>' +
+      '<rect x="43.6" y="86.4" width="12.8" height="8.6" rx="2.2" fill="url(#' + id + 'gold)" stroke="#5c4210" stroke-width=".9"/>' +
+      '<rect x="46.2" y="88.6" width="7.6" height="4.2" rx="1" fill="#1b2a3d"/>' +
+      /* 소매 (쉬는 자세) */
       '<g class="arm-rest">' +
-        '<path d="M33.5 66.5 Q 24 70 21.4 82 Q 20.4 91.6 27.4 90.6 Q 33.4 89.6 34.2 79 Q 34.6 71.6 37.6 69 Z" fill="' + sleeve + '" stroke="' + dark + '" stroke-width=".8"/>' +
-        '<path d="M66.5 66.5 Q 76 70 78.6 82 Q 79.6 91.6 72.6 90.6 Q 66.6 89.6 65.8 79 Q 65.4 71.6 62.4 69 Z" fill="' + sleeve + '" stroke="' + dark + '" stroke-width=".8"/>' +
-        '<path d="M21.8 85.4 Q 26.6 89.6 32.4 87.8" fill="none" stroke="' + dark + '" stroke-width="2.6" opacity=".55"/>' +
-        '<path d="M78.2 85.4 Q 73.4 89.6 67.6 87.8" fill="none" stroke="' + dark + '" stroke-width="2.6" opacity=".55"/>' +
-        '<path d="M25 88.6 h3.2" stroke="#f6c9a4" stroke-width="4.6" stroke-linecap="round"/>' +
-        '<path d="M71.8 88.6 h3.2" stroke="#f6c9a4" stroke-width="4.6" stroke-linecap="round"/>' +
-        '<ellipse cx="26.4" cy="92.6" rx="5.3" ry="4.8" fill="url(#' + id + 'skin)" stroke="#e6b892" stroke-width=".8"/>' +
-        '<ellipse cx="73.6" cy="92.6" rx="5.3" ry="4.8" fill="url(#' + id + 'skin)" stroke="#e6b892" stroke-width=".8"/>' +
-        '<path d="M23.4 90.2 q1.4 -1.4 2.6 -.4" fill="none" stroke="#e0ad86" stroke-width="1" stroke-linecap="round"/>' +
-        '<path d="M76.6 90.2 q-1.4 -1.4 -2.6 -.4" fill="none" stroke="#e0ad86" stroke-width="1" stroke-linecap="round"/>' +
+        '<path d="M31.8 54.6 C24.6 57.4 21.4 66 20.4 76.6 C19.6 86 19.8 94.4 21 99.4 C21.8 103.4 25.4 105 29.2 103.2 C33 101.4 33.8 97.6 33.8 92.4 C33.8 81.6 36 62.4 39.2 55.2 Z" fill="url(#' + id + 'sleeve)" stroke="' + FIG_LINE + '" stroke-width="2"/>' +
+        '<path d="M68.2 54.6 C75.4 57.4 78.6 66 79.6 76.6 C80.4 86 80.2 94.4 79 99.4 C78.2 103.4 74.6 105 70.8 103.2 C67 101.4 66.2 97.6 66.2 92.4 C66.2 81.6 64 62.4 60.8 55.2 Z" fill="url(#' + id + 'sleeve)" stroke="' + FIG_LINE + '" stroke-width="2"/>' +
+        '<path d="M25.6 64 Q23 82 24.2 98" fill="none" stroke="rgba(255,255,255,.24)" stroke-width="2" stroke-linecap="round"/>' +
+        '<path d="M74.4 64 Q77 82 75.8 98" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="2" stroke-linecap="round"/>' +
+        '<ellipse cx="27.2" cy="100" rx="5" ry="4.6" fill="url(#' + id + 'skin)" stroke="#b8845c" stroke-width="1.1"/>' +
+        '<ellipse cx="72.8" cy="100" rx="5" ry="4.6" fill="url(#' + id + 'skin)" stroke="#b8845c" stroke-width="1.1"/>' +
         sdPropArt(look.prop) +
       '</g>' +
       /* 목 · 머리 */
-      '<rect x="44.6" y="59" width="10.8" height="13" rx="4.6" fill="#f6c9a4"/>' +
-      '<ellipse cx="50" cy="71" rx="13" ry="4" fill="rgba(0,0,0,.1)"/>' +
-      '<circle cx="50" cy="40" r="27.5" fill="url(#' + id + 'skin)" stroke="#eec1a0" stroke-width=".8"/>' +
-      '<ellipse cx="22.4" cy="45" rx="4.2" ry="5.4" fill="#f9d9b9"/>' +
-      '<ellipse cx="77.6" cy="45" rx="4.2" ry="5.4" fill="#f9d9b9"/>' +
-      /* 앞머리 */
-      '<path d="M22.8 35 Q 23.6 17.5 50 15.6 Q 76.4 17.5 77.2 35 Q 68.4 24.4 60 27.4 Q 55.6 21.4 50 26.2 Q 44.4 21.4 40 27.4 Q 31.6 24.4 22.8 35 Z" fill="#33200f"/>' +
-      '<path d="M27 25.4 Q 50 16.6 73 25.4" fill="none" stroke="rgba(255,255,255,.13)" stroke-width="1.6"/>' +
-      '<path d="M23.6 34 Q 20.6 40 21.4 47.6" fill="none" stroke="#33200f" stroke-width="4" stroke-linecap="round"/>' +
-      '<path d="M76.4 34 Q 79.4 40 78.6 47.6" fill="none" stroke="#33200f" stroke-width="4" stroke-linecap="round"/>' +
-      sdHatArt(id, look.hat) +
-      '<path d="M24.8 30.2 Q 30.4 25.6 36.6 29.2 Q 42.4 24.8 50 28.2 Q 57.6 24.8 63.4 29.2 Q 69.6 25.6 75.2 30.2 Q 63 34.4 50 33.8 Q 37 34.4 24.8 30.2 Z" fill="#33200f"/>' +
-      sdFaceArt(id, { mouth: look.prop === 'scroll' ? 'o' : 'smile' }) +
-      /* 팔 (지시 자세) */
+      '<path d="M44.6 44 h10.8 v11.4 a5.4 5.4 0 0 1 -10.8 0 Z" fill="#efbf98" stroke="#c08a60" stroke-width="1"/>' +
+      '<ellipse cx="50" cy="56.2" rx="11.6" ry="3.2" fill="rgba(80,30,6,.2)"/>' +
+      hairArt(id) +
+      samoArt(id, look.gold) +
+      faceArt(id, { mouth: look.mouth, brow: 'firm' }) +
+      /* 지시하는 팔 */
       '<g class="arm-point">' +
-        '<path d="M70 72 Q 82 68 89 58" fill="none" stroke="' + sleeve + '" stroke-width="11.5" stroke-linecap="round"/>' +
-        '<ellipse cx="91.6" cy="55" rx="5.8" ry="5.2" fill="url(#' + id + 'skin)" stroke="#e6b892" stroke-width=".8"/>' +
-        '<path d="M94 52.6 L 99 48.8" stroke="#f9d9b9" stroke-width="4.2" stroke-linecap="round"/>' +
+        '<path d="M64.6 70 Q78 66.4 85.8 55.8" fill="none" stroke="' + FIG_LINE + '" stroke-width="15.4" stroke-linecap="round" opacity=".75"/>' +
+        '<path d="M64.6 70 Q78 66.4 85.8 55.8" fill="none" stroke="url(#' + id + 'sleeve)" stroke-width="13.2" stroke-linecap="round"/>' +
+        '<ellipse cx="88.8" cy="52" rx="5.4" ry="5" fill="url(#' + id + 'skin)" stroke="#b8845c" stroke-width="1.1"/>' +
+        '<path d="M91.6 49.6 L96.8 45.8" stroke="#fbd9b7" stroke-width="4.2" stroke-linecap="round"/>' +
         '<g class="point-fx">' +
-          '<circle cx="95" cy="44" r="8.4" fill="none" stroke="#f2c94c" stroke-width="2.2"/>' +
-          '<path d="M89 38 l 1 -5.4 M100 50 l 5 .8 M85 40 l -4.6 -2.4" stroke="#f2c94c" stroke-width="2" stroke-linecap="round"/>' +
+          '<circle cx="93.4" cy="40.6" r="8.4" fill="none" stroke="#f2c94c" stroke-width="2.4"/>' +
+          '<path d="M86.8 35.2 l 1 -5.4 M99.4 47 l 5.2 .8 M83.2 37.6 l -4.8 -2.6" stroke="#f2c94c" stroke-width="2.2" stroke-linecap="round"/>' +
         '</g>' +
       '</g>' +
     '</g>' +
-    '<g class="work-tool">' + sparkArt(80, 24, 4) + sparkArt(20, 30, 3.2) + '</g>' +
+    '<g class="work-tool">' + sparkArt(80, 20, 4.2) + sparkArt(20, 26, 3.4) + '</g>' +
     '</svg>';
 }
 
-/* --- 소신 · 전하 전속 비서 (청록 단령 · 금테 흉배 · 사모 · 붓) --- */
-function sosinSvg(p) {
-  return sdFigure({ id: 'sosin' });
-}
-
-/* --- 동료 피클 · 재이 · 시운 · 게스트 (2등신 SD 사람) --- */
-function pickleSvg(p) {
-  return sdFigure(p || { id: 'gemini' });
-}
+function sosinSvg(p) { return sdFigure({ id: 'sosin' }); }
+function pickleSvg(p) { return sdFigure(p || { id: 'gemini' }); }
 
 function figureSvg(p) {
   if (!p) return '';
@@ -1006,23 +1049,20 @@ var Stage = (function () {
      마루는 plan(바닥 평면) u·w 두 축으로 깔리고, 화면에는 마름모로 투영된다.
      AX·AY = 마루 뒤 모서리, BW = 가로 반지름, BD = 세로 반지름(부감 압축). */
   var ART_W = 1200, ART_H = 700;
-  var AX = 600, AY = 330, BW = 520, BD = 170;
+  /* 어전 배경(assets/ejeon-room.jpg)의 단상 앞마루에 맞춘 좌표계.
+     AX·AY = 마루 뒤 모서리(단상 계단 바로 앞), BW = 가로 반지름, BD = 부감 압축 */
+  var AX = 600, AY = 470, BW = 520, BD = 130;
   var CHAR_H = 158;                                  // 캐릭터 키(그림 단위)
-  var SEAT = { x: 600, y: 356 };                     // 어좌 착석 기준점(그림 좌표)
+  var SEAT = { x: 614, y: 386 };                     // 어좌 착석 기준점(그림 좌표)
   var SEAT_FRAC = 0.833;
-  var STAND_SPOT = { x: 0.40, y: 0.40 };             // 어좌 앞(계단 아래) 섬 자리
+  var STAND_SPOT = { x: 0.442, y: 0.442 };           // 어좌 앞(계단 아래) 섬 자리
   var DAIS_LIMIT = 0.38;                             // 단상 앞 경계(plan)
-  var PROPS = [                                      // 밟고 지나가지 못할 소품
-    { u: 0.125, w: 0.710, r: 0.135 },                // 서안
-    { u: 0.670, w: 0.170, r: 0.100 },                // 다과상
-    { u: 0.110, w: 0.920, r: 0.090 },                // 화분
-    { u: 0.400, w: 0.130, r: 0.070 }                 // 향로
-  ];
+  var PROPS = [];                                    // 밟고 지나가지 못할 소품(배경에 포함)
   var ZONES = {
-    throne:      { x: [0.42, 0.62], y: [0.42, 0.62] },
-    secretariat: { x: [0.26, 0.56], y: [0.58, 0.90] },
-    hall:        { x: [0.54, 0.86], y: [0.54, 0.86] },
-    library:     { x: [0.60, 0.88], y: [0.28, 0.54] }
+    throne:      { x: [0.40, 0.54], y: [0.40, 0.54] },
+    secretariat: { x: [0.40, 0.60], y: [0.58, 0.80] },
+    hall:        { x: [0.58, 0.80], y: [0.40, 0.60] },
+    library:     { x: [0.62, 0.84], y: [0.62, 0.84] }
   };
   var LINES = {
     master: ['으음…', '어명을 살펴보자', '차 한 잔 오너라', '누구 없느냐?', '허허, 좋구나', '오늘도 바쁘도다'],
@@ -1610,7 +1650,7 @@ var Stage = (function () {
     var el = a.el;
     if (a.seated) {
       var ap = artPoint(SEAT.x, SEAT.y);
-      var h = baseHeight() * 0.96;
+      var h = baseHeight() * 0.92;
       var w = h * 0.76;
       a.h = h; a.w = w;
       a._cx = ap.x;
@@ -2656,4 +2696,4 @@ const App = (function () {
   return { boot: boot, toast: toast };
 })();
 
-App.boot();
+if (!window.__NO_BOOT__) App.boot();
