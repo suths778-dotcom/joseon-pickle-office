@@ -55,8 +55,8 @@
       grainDark: 'rgba(32,12,3,0.13)',
       grainLite: 'rgba(255,198,138,0.060)',
       light: [255, 180, 100],
-      lightMax: 0.20,
-      lift: 0.062,
+      lightMax: 0.25,
+      lift: 0.090,
       liftC: [255, 178, 102],
       gloss: 0.06,
       beamK: 1.0,
@@ -393,7 +393,7 @@
       ctx.lineTo(pb[2][0] + 60, 640);
       ctx.lineTo(pb[3][0] - 60, 640);
       ctx.closePath();
-      ctx.fillStyle = rgba(lc, (0.11 + 0.03 * rand(pi, 3)) * cfg.beamK);
+      ctx.fillStyle = rgba(lc, (0.13 + 0.03 * rand(pi, 3)) * cfg.beamK);
       ctx.fill();
     }
     /* 창호 반사 — 오른쪽 마루에 길게 비친 창살 */
