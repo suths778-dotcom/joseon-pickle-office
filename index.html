@@ -287,6 +287,17 @@
   /* ---------- 어전(어명) 패널 ---------- */
   .desk{padding-bottom:6px}
   .desk .composer{border-top:none;border-bottom:1px dashed var(--line);padding-top:14px}
+  /* 어전 · 신하의 회신 */
+  .reply-card{margin:12px 14px 0;padding:10px 12px;background:linear-gradient(180deg,#fffdf5,#fdf3da);
+    border:1px solid rgba(201,162,39,.42);border-left:3px solid var(--red);border-radius:10px;
+    box-shadow:0 2px 8px rgba(74,47,22,.08)}
+  .reply-card.err{background:#fdf1e6;border-left-color:#8a4a1e}
+  .reply-head{font-size:.7rem;letter-spacing:.06em;font-weight:700;color:var(--red-dk);margin-bottom:5px}
+  .reply-card.err .reply-head{color:#8a4a1e}
+  .reply-body{font-size:.86rem;line-height:1.62;color:var(--ink);white-space:pre-wrap;word-break:break-word;
+    max-height:min(34vh,300px);overflow-y:auto}
+  .reply-body.dim{color:var(--ink-2)}
+  .reply-foot{margin-top:7px;padding-top:6px;border-top:1px dashed rgba(91,63,41,.2);font-size:.7rem;color:var(--ink-2)}
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px 14px 4px}
   .stat{background:linear-gradient(180deg,#fffdf7,#f6e9cf);border:1px solid var(--line);border-radius:11px;padding:9px 6px;text-align:center}
   .stat-n{display:block;font-size:1.16rem;font-weight:700;color:var(--red-dk);font-variant-numeric:tabular-nums;line-height:1.2}
@@ -849,6 +860,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=20261203q"></script>
+<script src="app.js?v=20261203r"></script>
 </body>
 </html>

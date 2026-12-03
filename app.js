@@ -32,6 +32,7 @@ const COLLS = ['chat', 'board', 'memos', 'pickles', 'tokens'];
 const CFG_KEY = 'josen.db.v1';
 const DEFAULT_DB_URL = 'https://joseon-pickle-office-default-rtdb.firebaseio.com';
 const AI_KEY = 'josen.ai.v1';
+const AI_TOGGLE_KEY = 'josen.ai.v1.toggle';
 const MAX_CHAT = 120;
 
 const AI_DEFAULTS = {
@@ -377,6 +378,19 @@ function writeAI(o) {
     key: o.key || '',
     model: o.model || ''
   }));
+}
+/* AI 비서 토글: 사용자가 직접 끈 적이 없으면 AI 열쇠가 있을 때 켜 둔다 */
+function aiTogglePref() {
+  try {
+    const v = localStorage.getItem(AI_TOGGLE_KEY);
+    if (v === '1') return true;
+    if (v === '0') return false;
+  } catch (e) { /* 무시 */ }
+  return null;
+}
+function aiToggleDefault() {
+  const p = aiTogglePref();
+  return p == null ? !!readAI().key : p;
 }
 function errText(d) {
   if (!d) return '';
@@ -1817,15 +1831,21 @@ const App = (function () {
   /* --- 서식(템플릿) --- */
   function template(id) {
     if (id === 'hall') {
+      const aiOn = aiToggleDefault();
+      const hasKey = !!readAI().key;
       return '' +
         '<div class="chat-wrap">' +
         '<div class="chat-list" id="chatList"></div>' +
         '<form class="composer" id="chatForm" autocomplete="off">' +
         '<input id="chatInput" type="text" maxlength="1000" placeholder="대청마루에 말씀을 올리시오…">' +
-        '<button type="button" class="chip" id="aiToggle" aria-pressed="false">⚑ AI 비서</button>' +
+        '<button type="button" class="chip' + (aiOn ? ' on' : '') + '" id="aiToggle" aria-pressed="' + (aiOn ? 'true' : 'false') + '">⚑ AI 비서</button>' +
         '<button type="submit" class="btn btn-primary">올리기</button>' +
         '</form>' +
-        '<p class="hint">‘@’로 시작하면 AI 비서 소신이 답합니다. AI 열쇠는 ⚙️ 설정에서 넣으시오.</p>' +
+        '<p class="hint">' +
+        (hasKey
+          ? '⚑ AI 비서가 켜져 있으면 말씀마다 소신이 답합니다. ‘@’로 시작해도 됩니다.'
+          : 'AI 열쇠가 없습니다 — ⚙️ 설정 → AI 비서에 키를 넣으면 소신이 답합니다. ‘@’로 시작해도 됩니다.') +
+        '</p>' +
         '</div>';
     }
     if (id === 'throne') {
@@ -1835,6 +1855,7 @@ const App = (function () {
         '<input id="orderInput" type="text" maxlength="200" placeholder="예) 12월 고객 상담 카드 정리하여 올리라">' +
         '<button type="submit" class="btn btn-primary">어명 내리기</button>' +
         '</form>' +
+        '<div id="orderReply"></div>' +
         '<div class="stats" id="deskStats"></div>' +
         '<h3 class="sec-title">근래의 어명</h3>' +
         '<ul class="slips" id="orderList"></ul>' +
@@ -1920,8 +1941,65 @@ const App = (function () {
     }
   }
 
+  /* --- 어전 어명에 대한 신하의 즉시 회신 --- */
+  let orderBusy = false;
+  let lastReply = null;
+
+  function shorten(s, n) {
+    const t = String(s || '').replace(/\s+/g, ' ').trim();
+    return t.length > n ? t.slice(0, n - 1) + '…' : t;
+  }
+
+  async function answerOrder(title) {
+    const ai = readAI();
+    if (!ai.key) {
+      /* 어명 등록은 그대로 두고, 열쇠 설정만 안내한다 */
+      toast('어명은 내려졌습니다 — ⚙️ 설정 → AI 비서에 키를 넣으면 신하가 바로 대답합니다');
+      return;
+    }
+    if (orderBusy) {
+      toast('앞선 어명에 답하는 중이옵니다. 회신이 오면 다시 내리시오.');
+      return;
+    }
+    orderBusy = true;
+    lastReply = { title: title, text: '', state: 'waiting', ts: nowMs(), error: '' };
+    renderDesk();
+    Stage.say('sosin', '아뢰오, 살피는 중이옵니다…', 120000, true);
+    try {
+      Store.addChat({ who: 'master', text: '📜 어명 · ' + title });
+      const reply = await callAI(collectHistory().slice(-6));
+      Store.addChat({ who: 'sosin', text: reply, ai: true });
+      lastReply = { title: title, text: reply, state: 'done', ts: nowMs(), error: '' };
+      Stage.say('sosin', '📜 ' + shorten(reply, 24), 9000, true);
+      if (active !== 'throne') toast('소신이 어명에 회신을 올렸습니다');
+    } catch (err) {
+      const msg = (err && err.message) ? err.message : 'AI 응답을 받지 못했습니다';
+      lastReply = { title: title, text: '', state: 'error', ts: nowMs(), error: msg };
+      Stage.say('sosin', '아뢰오, 답을 얻지 못했사옵니다', 6000, true);
+      toast(msg);
+    } finally {
+      orderBusy = false;
+      renderDesk();
+    }
+  }
+
   /* --- 어전 --- */
   function renderDesk() {
+    const rb = $('#orderReply');
+    if (rb) {
+      if (!lastReply) rb.innerHTML = '';
+      else if (lastReply.state === 'waiting') {
+        rb.innerHTML = '<div class="reply-card"><div class="reply-head">소신 · 회신 준비 중</div>' +
+          '<div class="reply-body dim">아뢰오, 살피는 중이옵니다…</div></div>';
+      } else if (lastReply.state === 'error') {
+        rb.innerHTML = '<div class="reply-card err"><div class="reply-head">소신 · 회신 실패</div>' +
+          '<div class="reply-body">' + esc(lastReply.error) + '</div></div>';
+      } else {
+        rb.innerHTML = '<div class="reply-card"><div class="reply-head">소신의 회신 · ' + timeOf(lastReply.ts) + '</div>' +
+          '<div class="reply-body">' + esc(lastReply.text) + '</div>' +
+          '<div class="reply-foot">어명 · ' + esc(shorten(lastReply.title, 40)) + '</div></div>';
+      }
+    }
     const box = $('#deskStats');
     if (box) {
       const open = boardList().filter(function (b) { return b.status === 'open'; }).length;
@@ -2069,6 +2147,10 @@ const App = (function () {
         const on = t.getAttribute('aria-pressed') === 'true';
         t.setAttribute('aria-pressed', on ? 'false' : 'true');
         t.classList.toggle('on', !on);
+        try { localStorage.setItem(AI_TOGGLE_KEY, on ? '0' : '1'); } catch (err) { /* 무시 */ }
+        if (!on && !readAI().key) {
+          toast('⚙️ 설정 → AI 비서에 키를 넣으면 소신이 답합니다');
+        }
         return;
       }
       const act = t.closest('[data-action]');
@@ -2138,8 +2220,9 @@ const App = (function () {
         if (!v) return;
         Store.addBoard({ title: v, owner: 'sosin', status: 'open', source: 'throne' });
         input.value = '';
-        toast('어명이 내려졌습니다. 비서실로 전달되었습니다.');
         Stage.order(v, 'sosin');
+        answerOrder(v);
+        renderDesk();
         return;
       }
       if (f.id === 'taskForm') {
@@ -2294,7 +2377,16 @@ const App = (function () {
         model: $('#aiModel').value.trim()
       });
       setStatus('aiStatus', '저장했습니다. 이 브라우저에만 보관됩니다.', 'ok');
-      toast('AI 설정을 저장했습니다');
+      toast(readAI().key ? 'AI 설정을 저장했습니다 — 이제 신하가 바로 답합니다' : 'AI 설정을 저장했습니다');
+      /* 토글을 직접 끈 적이 없으면, 대청마루 버튼도 새 설정을 따라가게 한다 */
+      if (aiTogglePref() == null) {
+        const tg = $('#aiToggle');
+        if (tg) {
+          const on = !!readAI().key;
+          tg.setAttribute('aria-pressed', on ? 'true' : 'false');
+          tg.classList.toggle('on', on);
+        }
+      }
     });
 
     $('#aiTest').addEventListener('click', async function () {
