@@ -846,7 +846,7 @@ function kingStanding() {
       '</g>' +
       neckArt() +
       '<ellipse cx="50" cy="52.6" rx="10.6" ry="2.8" fill="rgba(80,30,6,.3)"/>' +
-      '<g transform="translate(50 0) scale(.9 1.03) translate(-50 0)">' +
+      '<g transform="translate(50 2) scale(.86 .94) translate(-50 -2)">' +
         hairArt(id) + ikseonArt(id) + faceArt(id, { mouth: 'smirk', beard: true, brow: 'firm' }) +
       '</g>' +
       '<g class="work-tool">' + sparkArt(78, 16, 4.6) + sparkArt(21, 11, 3.4) + sparkArt(86, 36, 2.8) + '</g>' +
@@ -973,7 +973,7 @@ function sdFigure(p) {
       '</g>' +
       neckArt() +
       '<ellipse cx="50" cy="52.6" rx="10.6" ry="2.8" fill="rgba(80,30,6,.24)"/>' +
-      '<g transform="translate(50 0) scale(.9 1.03) translate(-50 0)">' +
+      '<g transform="translate(50 2) scale(.86 .94) translate(-50 -2)">' +
         hairArt(id) + samoArt(id, look.gold) + faceArt(id, { mouth: look.mouth, brow: 'firm' }) +
       '</g>' +
       '<g class="arm-point">' +
