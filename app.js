@@ -2250,14 +2250,16 @@ const App = (function () {
         if (a === 'del-memo') { Store.delMemo(act.getAttribute('data-item')); return; }
         if (a === 'aitoken') { aiAddress(act.getAttribute('data-pickle')); return; }
         if (a === 'meet-board') {
-          const m = state.meetings[act.getAttribute('data-meet')];
+          const mid = act.getAttribute('data-meet');
+          const m = state.meetings[mid] || (stubMeet && stubMeet.id === mid ? stubMeet : null);
           if (!m) return;
           Store.addBoard({ title: '📋 ' + clipText(m.query, 60), owner: 'sosin', status: 'open', source: 'jiphyeonjeon' });
           toast('홍문관 일감에 올렸습니다 — 영의정 소신에게 배정');
           return;
         }
         if (a === 'meet-memo') {
-          const m = state.meetings[act.getAttribute('data-meet')];
+          const mid = act.getAttribute('data-meet');
+          const m = state.meetings[mid] || (stubMeet && stubMeet.id === mid ? stubMeet : null);
           if (!m || !m.final) return;
           const body = '📜 집현전 회의록 · ' + m.query +
             '\n요약: ' + (m.final.summary || '') +
@@ -2266,7 +2268,12 @@ const App = (function () {
           toast('상소문 보관함에 저장했습니다');
           return;
         }
-        if (a === 'meet-del') { Store.delMeeting(act.getAttribute('data-meet')); return; }
+        if (a === 'meet-del') {
+          const mid = act.getAttribute('data-meet');
+          if (stubMeet && stubMeet.id === mid) { stubMeet = null; renderMeeting(); return; }
+          Store.delMeeting(mid);
+          return;
+        }
       }
     });
 
