@@ -1250,7 +1250,7 @@ var Stage = (function () {
     var t = String(title || '').replace(/\s+/g, ' ').trim();
     if (t.length > 18) t = t.slice(0, 18) + '…';
     startJump(a, true);
-    say(a, '\uC544\uBBA0\uC624!! ' + t + ' \uC644\uB8CC\uD588\uC0AC\uC625\uB2C8\uB2E4!', 5200, true);
+    say(a, '아뢰오!! ' + t + ' 완료했사옵니다!', 5200, true);
   }
 
   function nearest(a) {
