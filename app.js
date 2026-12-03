@@ -21,8 +21,8 @@ ROOMS.forEach(function (r) { ROOM_MAP[r.id] = r; });
    post 는 어좌 앞 마루에 나란히 서는 자리(마루 plan 좌표). */
 const PICKLE_DEFAULTS = [
   { id: 'sosin',  name: '영의정 소신',   mark: 'ㄱ', color: '#a3261d', role: '영의정 · 전담 비서',   home: 'secretariat', status: 'idle', post: { u: 0.610, w: 0.582 } },
-  { id: 'claude', name: '좌의정 클로드', mark: '좌', color: '#6d28d9', role: '좌의정 · 즉답·전략',   home: 'secretariat', status: 'idle', post: { u: 0.471, w: 0.721 } },
-  { id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '우의정 · 즉답·요약', home: 'secretariat', status: 'idle', post: { u: 0.748, w: 0.444 } }
+  { id: 'claude', name: '좌의정 클로드', mark: '좌', color: '#6d28d9', role: '좌의정 · 즉답·전략',   home: 'secretariat', status: 'idle', post: { u: 0.462, w: 0.730 } },
+  { id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '우의정 · 즉답·요약', home: 'secretariat', status: 'idle', post: { u: 0.757, w: 0.435 } }
 ];
 const PICKLE_DEFAULT_MAP = {};
 PICKLE_DEFAULTS.forEach(function (d) { PICKLE_DEFAULT_MAP[d.id] = d; });
@@ -1505,7 +1505,7 @@ var Stage = (function () {
 
     /* 서로 겹치지 않게 (앉은 전하는 제외) — 화면 좌표로 재고 마루 안쪽으로 밀어낸다 */
     if (!a.seated) {
-      for (var oid in actors) {
+      if (!a.post) for (var oid in actors) {
         if (oid === a.id) continue;
         var o = actors[oid];
         if (o.seated) continue;
@@ -1530,14 +1530,14 @@ var Stage = (function () {
           a.y += (sy >= 0 ? 1 : -1) * pushY;
         }
       }
-      var pc = clampFloor(a.x, a.y);
-      a.x = pc.u; a.y = pc.w;
+      var pcc = clampFloor(a.x, a.y);
+      a.x = pcc.u; a.y = pcc.w;
     }
 
     /* 전하가 지나가 밀려도 제 호위 자리로 돌아온다 (전하가 바로 옆에 있으면 조용히 기다린다) */
     if (a.post && !a.walking && !a.jumpT) {
       var pdu = a.x - a.post.u, pdw = a.y - a.post.w;
-      if (Math.sqrt(pdu * pdu + pdw * pdw) > 0.30) {
+      if (Math.sqrt(pdu * pdu + pdw * pdw) > 0.12) {
         var crowd = false;
         for (var cid in actors) {
           var co = actors[cid];
@@ -1682,7 +1682,9 @@ var Stage = (function () {
     if (a._seated !== a.seated) {
       el.classList.toggle('seated', a.seated);
       a._seated = a.seated;
-      el.setAttribute('aria-label', a.name + ' · ' + (a.seated ? '어좌에 앉음' : statusLabel(a.status)));
+      var lab = a.name + ' · ' + (a.seated ? '어좌에 앉음' : statusLabel(a.status));
+      el.setAttribute('aria-label', lab);
+      el.title = lab;
     }
     var working = a.status === 'working' && !a.seated;
     if (a._work !== working) { el.classList.toggle('working', working); a._work = working; }
