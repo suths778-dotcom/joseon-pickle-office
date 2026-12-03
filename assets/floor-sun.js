@@ -54,10 +54,10 @@
       seam: 'rgba(34,13,3,0.42)',
       grainDark: 'rgba(32,12,3,0.13)',
       grainLite: 'rgba(255,198,138,0.060)',
-      light: [255, 196, 118],
-      lightMax: 0.26,
-      lift: 0.075,
-      liftC: [255, 188, 116],
+      light: [255, 180, 100],
+      lightMax: 0.20,
+      lift: 0.062,
+      liftC: [255, 178, 102],
       gloss: 0.06,
       beamK: 1.0,
       bandH: 62,
@@ -81,12 +81,12 @@
       seam: 'rgba(6,3,1,0.52)',
       grainDark: 'rgba(4,2,0,0.26)',
       grainLite: 'rgba(255,186,112,0.045)',
-      light: [255, 178, 96],
-      lightMax: 0.20,
-      lift: 0.055,
-      liftC: [255, 176, 96],
+      light: [255, 170, 92],
+      lightMax: 0.15,
+      lift: 0.045,
+      liftC: [255, 170, 96],
       gloss: 0.05,
-      beamK: 0.46,
+      beamK: 0.36,
       bandH: 54,
       reflect: [
         { x: 34, w: 40, top: 430, len: 190, skew: 6, a: 0.20, c: [255, 168, 82], blur: 18 },
@@ -356,7 +356,7 @@
 
     /* 4) 창가에서 들어오는 빛 — 마루 오른쪽이 환하다 */
     var lc = cfg.light;
-    var lg = ctx.createRadialGradient(1560, 430, 40, 1560, 430, 790);
+    var lg = ctx.createRadialGradient(1400, 430, 40, 1400, 430, 820);
     lg.addColorStop(0, rgba(lc, cfg.lightMax.toFixed(2)));
     lg.addColorStop(0.45, rgba(lc, (cfg.lightMax * 0.38).toFixed(2)));
     lg.addColorStop(1, rgba(lc, 0));
@@ -393,7 +393,7 @@
       ctx.lineTo(pb[2][0] + 60, 640);
       ctx.lineTo(pb[3][0] - 60, 640);
       ctx.closePath();
-      ctx.fillStyle = rgba(lc, (0.14 + 0.04 * rand(pi, 3)) * cfg.beamK);
+      ctx.fillStyle = rgba(lc, (0.11 + 0.03 * rand(pi, 3)) * cfg.beamK);
       ctx.fill();
     }
     /* 창호 반사 — 오른쪽 마루에 길게 비친 창살 */
