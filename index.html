@@ -154,6 +154,9 @@
   .actor .bubble::after{content:"";position:absolute;left:calc(50% - var(--bx,0px));top:100%;margin-left:-4px;
     border:4px solid transparent;border-top-color:#fffdf7;filter:drop-shadow(0 1px 0 rgba(60,36,12,.5))}
   .actor .bubble.show{opacity:1;transform:translateX(-50%) scale(1)}
+  /* 두 줄까지 들어가는 말풍선 (AI 회신 등) */
+  .actor .bubble.multi{white-space:normal;width:max-content;max-width:min(212px,50vw);
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:center}
   .actor.master .bubble{background:linear-gradient(180deg,#fffdf5,#fdf0cf);border-color:rgba(201,162,39,.75)}
   /* 집무 중인 신하 머리 위 진행 말풍선 */
   .actor .bubble.task{bottom:calc(100% + 2px);width:max-content;max-width:min(152px,44vw);padding:2px 7px 3px;
@@ -860,6 +863,6 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="app.js?v=20261203s"></script>
+<script src="app.js?v=20261203t"></script>
 </body>
 </html>

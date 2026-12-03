@@ -1223,7 +1223,7 @@ var Stage = (function () {
     a.jumpDur = 0.56 + Math.random() * 0.08;
   }
 
-  function say(a, text, ms, force) {
+  function say(a, text, ms, force, multi) {
     if (!a || !a.bubble) return;
     if (!force) {
       var t0 = nowMs();
@@ -1232,6 +1232,7 @@ var Stage = (function () {
       }
     }
     a.bubble.textContent = text;
+    a.bubble.classList.toggle('multi', !!multi);
     a.bubble.classList.add('show');
     a.bubUntil = nowMs() + (ms || 2600);
   }
@@ -1567,7 +1568,7 @@ var Stage = (function () {
     kingGoTo: kingGoTo,
     react: react,
     say: say,
-    sayTo: function (id, text, ms) { say(actors[id], text, ms, true); },
+    sayTo: function (id, text, ms, multi) { say(actors[id], text, ms, true, multi); },
     command: command,
     order: order,
     done: done,
@@ -1973,7 +1974,7 @@ const App = (function () {
     /* 답이 연출보다 빨리 와도 말풍선이 덮이지 않게 최소 간격을 둔다 */
     function showReply(text, ms) {
       const wait = Math.max(0, 900 - (nowMs() - startedAt));
-      setTimeout(function () { Stage.sayTo('sosin', text, ms); }, wait);
+      setTimeout(function () { Stage.sayTo('sosin', text, ms, true); }, wait);
     }
     try {
       Store.addChat({ who: 'master', text: '📜 어명 · ' + title });
@@ -1981,7 +1982,7 @@ const App = (function () {
       clearTimeout(progress);
       Store.addChat({ who: 'sosin', text: reply, ai: true });
       lastReply = { title: title, text: reply, state: 'done', ts: nowMs(), error: '' };
-      showReply('📜 ' + shorten(reply, 24), 9000);
+      showReply('📜 ' + shorten(reply, 46), 9000);
       if (active !== 'throne') toast('소신이 어명에 회신을 올렸습니다');
     } catch (err) {
       clearTimeout(progress);
