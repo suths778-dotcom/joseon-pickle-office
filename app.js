@@ -1905,7 +1905,7 @@ const App = (function () {
   /* 발신자 표시: 전하 · 영의정 소신 · 우의정 제미나이를 회의록에서 분명히 가른다 */
   function whoOf(m) {
     if (m.who === 'master') return { name: '전하', mark: '殿', color: '#b78a1e' };
-    if (m.who === 'gemini') return { name: m.name || '우의정 제미나이', mark: m.mark || '우', color: m.color || '#2563eb' };
+    if (m.who === 'gemini') return { name: '우의정 제미나이', mark: '우', color: '#2563eb' };
     if (m.who === 'sosin') {
       const nm = (state.pickles.sosin && state.pickles.sosin.name) || '소신';
       return { name: /^영의정/.test(nm) ? nm : '영의정 ' + nm, mark: 'ㄱ', color: '#a3261d' };
