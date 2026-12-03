@@ -84,6 +84,10 @@ function esc(s) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
 }
+function shortName(name) {
+  var t = String(name || '').trim().split(/\s+/);
+  return t[0] || '';
+}
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function nowMs() { return Date.now(); }
 function makeToken() {
@@ -804,7 +808,8 @@ var Stage = (function () {
         '<span class="bubble"></span>' +
         '<span class="bubble task"></span>' +
       '</span>' +
-      '<span class="name-tag"><i class="dot"></i><b>' + esc(d.name) + '</b></span>';
+      '<span class="name-tag"><i class="dot"></i><b class="nm">' + esc(d.name) + '</b>' +
+      '<b class="nm-s">' + esc(shortName(d.name)) + '</b></span>';
     layer.appendChild(el);
     var z = ZONES[d.room] || ZONES.hall;
     var bestX = 0, bestY = 0, bestD = -1;
@@ -836,7 +841,8 @@ var Stage = (function () {
       taskText: '',
       shadow: el.querySelector('.shadow'),
       dot: el.querySelector('.name-tag .dot'),
-      nameEl: el.querySelector('.name-tag b'),
+      nameEl: el.querySelector('.name-tag .nm'),
+      nameElS: el.querySelector('.name-tag .nm-s'),
       pointTimer: null
     };
     if (a.seated) { a.x = STAND_SPOT.x; a.y = STAND_SPOT.y; }
@@ -868,6 +874,7 @@ var Stage = (function () {
       if (a.name !== d.name) {
         a.name = d.name;
         if (a.nameEl) a.nameEl.textContent = d.name;
+        if (a.nameElS) a.nameElS.textContent = shortName(d.name);
       }
       a.status = d.status;
       if (d.post && (!a.post || a.post.u !== d.post.u || a.post.w !== d.post.w)) a.post = d.post;
