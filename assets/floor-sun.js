@@ -199,11 +199,11 @@
       farW: 1.80,
       tilt: -0.18,
       light: [200, 212, 246],   /* 등잔·달빛이 창살을 통과한 옅은 푸른 빛 */
-      cellA: 0.21,
+      cellA: 0.18,
       bayA: 0.18,
       soft: 1.00,
       glow: 6.5,
-      glowA: 0.22,
+      glowA: 0.18,
       mull: 'rgba(4,2,1,',
       mullA: 0.52,
       pillar: 'rgba(3,1,1,',
@@ -530,6 +530,8 @@
         for (j = 0; j < cols; j++) {
           var u0 = (j + inU) / cols, u1 = (j + 1 - inU) / cols;
           var a = cfg.cellA * p.s * fade * (0.86 + 0.28 * rand(i * 13 + ri, j * 29 + 5));
+          /* 맨 앞 줄은 살그머니 옅어져 빛이 끊긴 자리가 칼로 자른 듯 보이지 않게 */
+          if (tm > 0.80) a *= 1 - ((tm - 0.80) / 0.20) * 0.55;
           /* 폰처럼 창가가 화면 밖일 때는 앞마루 끝에서도 살집이 사라지지 않게 바닥값을 남긴다 */
           if (narrow) {
             var floorA = 0.10 * p.s;

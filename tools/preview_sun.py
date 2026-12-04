@@ -254,6 +254,8 @@ def draw_lattice(cfg, tone, poly, theme, visible_right=None, narrow=False, visib
             for j in range(cols):
                 u0 = (j + inU) / cols; u1 = (j + 1 - inU) / cols
                 a = cfg['cellA'] * p['s'] * fade * (0.86 + 0.28 * rand(i * 13 + ri, j * 29 + 5))
+                if tm > 0.80:
+                    a *= 1 - ((tm - 0.80) / 0.20) * 0.55
                 if narrow:
                     fa = 0.10 * p['s']
                     if a < fa:
