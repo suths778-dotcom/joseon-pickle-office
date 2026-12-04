@@ -162,21 +162,21 @@
       bayA: 0.26,           /* 트인 개구부의 통햇빛 */
       soft: 2.4,            /* 빛층 번짐(그림 px) */
       mull: 'rgba(36,11,3,',
-      mullA: 0.52,
+      mullA: 0.42,
       pillar: 'rgba(18,5,1,',
       pillarA: 0.30,
       parts: [
         /* 창틀·창살 있는 창호 (뒤쪽 작은 창들 → 오른쪽 큰 창) */
-        { k: 'lat', a: 588, b: 642, cols: 2, rows: 5, s: 0.40 },
-        { k: 'lat', a: 662, b: 718, cols: 3, rows: 6, s: 0.48 },
-        { k: 'lat', a: 748, b: 814, cols: 3, rows: 7, s: 0.55 },
-        { k: 'lat', a: 874, b: 912, cols: 2, rows: 5, s: 0.42 },
+        { k: 'lat', a: 588, b: 642, cols: 2, rows: 7, s: 0.40 },
+        { k: 'lat', a: 662, b: 718, cols: 3, rows: 9, s: 0.48 },
+        { k: 'lat', a: 748, b: 814, cols: 3, rows: 10, s: 0.55 },
+        { k: 'lat', a: 874, b: 912, cols: 2, rows: 7, s: 0.42 },
         /* 창틀 없이 활짝 트인 대청 개구부 — 격자 없는 통햇빛 */
         { k: 'bay', a: 934, b: 1090, s: 1.0 },
         /* 오른쪽 큰 창살 창호 + 그 뒤쪽 창 */
-        { k: 'lat', a: 1166, b: 1322, cols: 5, rows: 8, s: 1.0 },
-        { k: 'lat', a: 1386, b: 1424, cols: 2, rows: 6, s: 0.55 },
-        { k: 'lat', a: 1518, b: 1600, cols: 3, rows: 7, s: 0.80 },
+        { k: 'lat', a: 1166, b: 1322, cols: 5, rows: 11, s: 1.0 },
+        { k: 'lat', a: 1386, b: 1424, cols: 2, rows: 8, s: 0.55 },
+        { k: 'lat', a: 1518, b: 1600, cols: 3, rows: 10, s: 0.80 },
         /* 기둥 — 어두운 그림자 띠 (앞쪽 큰 기둥은 발치가 더 아래) */
         { k: 'pil', a: 714, b: 760, s: 0.45 },
         { k: 'pil', a: 820, b: 876, s: 0.60 },
@@ -200,15 +200,15 @@
       pillar: 'rgba(3,1,1,',
       pillarA: 0.40,
       parts: [
-        { k: 'lat', a: 892, b: 978, cols: 4, rows: 6, s: 0.85 },
-        { k: 'lat', a: 1000, b: 1058, cols: 3, rows: 6, s: 0.8 },
+        { k: 'lat', a: 892, b: 978, cols: 4, rows: 8, s: 0.85 },
+        { k: 'lat', a: 1000, b: 1058, cols: 3, rows: 8, s: 0.8 },
         { k: 'lat', a: 1080, b: 1124, cols: 2, rows: 6, s: 0.75 },
         { k: 'lat', a: 1158, b: 1204, cols: 3, rows: 6, s: 0.9 },
-        { k: 'lat', a: 1228, b: 1300, cols: 4, rows: 7, s: 1.0 },
+        { k: 'lat', a: 1228, b: 1300, cols: 4, rows: 9, s: 1.0 },
         { k: 'lat', a: 1310, b: 1358, cols: 2, rows: 6, s: 0.8 },
         { k: 'lat', a: 1388, b: 1422, cols: 2, rows: 6, s: 0.7 },
-        { k: 'lat', a: 1438, b: 1500, cols: 4, rows: 7, s: 0.95 },
-        { k: 'lat', a: 1518, b: 1582, cols: 3, rows: 7, s: 0.9 },
+        { k: 'lat', a: 1438, b: 1500, cols: 4, rows: 9, s: 0.95 },
+        { k: 'lat', a: 1518, b: 1582, cols: 3, rows: 9, s: 0.9 },
         { k: 'pil', a: 978, b: 1000, s: 0.6 },
         { k: 'pil', a: 1058, b: 1080, s: 0.6 },
         { k: 'pil', a: 1124, b: 1158, s: 0.65 },
