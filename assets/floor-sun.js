@@ -9,6 +9,9 @@
    - 경계(FLOOR_TOP) 바로 아래에는 배경 그림 픽셀을 위아래로 되비춘 띠(seamBand)를 얹어
      옻칠 마루의 반사처럼 이어 붙인다 → 앞마루와 뒤 배경이 한 몸처럼 이어진다.
    - 붉은 카펫은 마루 폴리곤 안에서 불투명 원목 널빤지로 덮여 자취를 남기지 않는다.
+   - 창살 빛·그림자는 새 격자를 그리지 않고, 배경 그림 마루에 이미 그려진 빛·그림자 결을
+     떼어내(SUN · buildSun) 햇살 방향으로 이어 붙인다 — 위 그림과 아래 마루의 결이 같아
+     경계가 드러나지 않고, 그림에 그려진 원근·각도가 그대로 살아난다.
    - 이미지 생성 API 없이 Canvas 2D 만 쓴다.
    ===================================================================== */
 (function () {
@@ -371,19 +374,30 @@
     return { shadow: shCv, light: liCv, cfg: cfg };
   }
 
+  var sunQueue = {};
+  /* 첫 그림이 뜬 뒤로 미뤄 만든다 — 결을 뽑는 계산이 첫 화면을 가로막지 않게 */
   function sunLayers(theme) {
     var img = loadedImage(bgSrc(theme));
     if (!img) return null;
     var key = theme + '|' + (img.currentSrc || img.src || '');
     var rec = sunCache[key];
-    if (!rec) {
-      rec = buildSun(theme, img);
-      if (!rec) return null;
-      sunCache[key] = rec;
-      sunOrder.push(key);
-      while (sunOrder.length > 3) { delete sunCache[sunOrder.shift()]; }
+    if (rec) return rec;
+    if (!sunQueue[key]) {
+      sunQueue[key] = 1;
+      setTimeout(function () {
+        var im2 = loadedImage(bgSrc(theme));
+        if (im2 && !sunCache[key]) {
+          var r = buildSun(theme, im2);
+          if (r) {
+            sunCache[key] = r;
+            sunOrder.push(key);
+            while (sunOrder.length > 3) { delete sunCache[sunOrder.shift()]; }
+          }
+        }
+        schedule();
+      }, 110);
     }
-    return rec;
+    return null;
   }
 
   /* 결을 빛 진행 방향으로 조금 늘여 그린다 (여러 장 겹쳐 그리기) */
