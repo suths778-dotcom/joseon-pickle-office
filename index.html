@@ -116,7 +116,7 @@
   /* ---------- 어전 마루 원목 · 창가 햇실 (Canvas 로 그린다) ---------- */
   .floor-wood{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
   .sun-beams{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;
-    z-index:140;mix-blend-mode:screen;opacity:.92;animation:sunSway 13s ease-in-out infinite}
+    z-index:140;mix-blend-mode:screen;opacity:.88;animation:sunSway 13s ease-in-out infinite}
   .sun-dust{position:absolute;inset:0;pointer-events:none;z-index:150;overflow:hidden;mix-blend-mode:screen}
   .sun-dust i{position:absolute;display:block;border-radius:50%;
     background:radial-gradient(circle,#fff6dc 0%,rgba(255,214,148,.9) 42%,rgba(255,196,110,0) 74%);
@@ -127,13 +127,13 @@
     14%{opacity:.6}
     58%{opacity:.4}
     100%{transform:translate3d(-30px,-74px,0) scale(1.1);opacity:0}}
-  @keyframes sunSway{0%,100%{opacity:.86;transform:translate3d(0,0,0)}50%{opacity:1;transform:translate3d(5px,-3px,0)}}
-  .sun-wash{position:absolute;inset:0;pointer-events:none;z-index:155;mix-blend-mode:screen;opacity:.15;
+  @keyframes sunSway{0%,100%{opacity:.90;transform:translate3d(0,0,0)}50%{opacity:.97;transform:translate3d(5px,-3px,0)}}
+  .sun-wash{position:absolute;inset:0;pointer-events:none;z-index:155;mix-blend-mode:screen;opacity:.11;
     background:
-      radial-gradient(64% 58% at 97% 30%, rgba(255,208,132,.5), rgba(255,208,132,0) 68%),
-      radial-gradient(54% 46% at 84% 82%, rgba(255,190,104,.28), rgba(255,190,104,0) 72%);
+      radial-gradient(64% 58% at 97% 30%, rgba(255,208,132,.46), rgba(255,208,132,0) 68%),
+      radial-gradient(54% 46% at 84% 82%, rgba(255,190,104,.18), rgba(255,190,104,0) 72%);
     animation:sunPulse 10s ease-in-out infinite}
-  @keyframes sunPulse{0%,100%{opacity:.12}50%{opacity:.19}}
+  @keyframes sunPulse{0%,100%{opacity:.08}50%{opacity:.13}}
   /* 좁은 화면(폰) — 창가가 화면 밖이라, 오른쪽에서 비껴드는 햇살을 화면 기준으로 한 줄 더 얹는다 */
   @media (max-width:640px){
     .sun-wash::before{content:"";position:absolute;inset:-12%;pointer-events:none;
