@@ -58,7 +58,7 @@
       grainDark: 'rgba(74,36,14,0.17)',
       grainLite: 'rgba(255,198,142,0.085)',
       light: [255, 178, 100],
-      lightMax: 0.16,
+      lightMax: 0.14,
       lift: 0.050,
       liftC: [255, 164, 92],
       gloss: 0.028,
@@ -397,7 +397,7 @@
       ctx.lineTo(pb[2][0] + 60, 640);
       ctx.lineTo(pb[3][0] - 60, 640);
       ctx.closePath();
-      ctx.fillStyle = rgba(lc, (0.065 + 0.02 * rand(pi, 3)) * cfg.beamK);
+      ctx.fillStyle = rgba(lc, (0.038 + 0.012 * rand(pi, 3)) * cfg.beamK);
       ctx.fill();
     }
     /* 창호 반사 — 오른쪽 마루에 길게 비친 창살 */
@@ -410,7 +410,7 @@
       ctx.lineTo(wx + 24 - 130, 900);
       ctx.lineTo(wx - 130, 900);
       ctx.closePath();
-      ctx.fillStyle = rgba(lc, ((0.04 + 0.02 * wi) * cfg.beamK).toFixed(3));
+      ctx.fillStyle = rgba(lc, ((0.028 + 0.012 * wi) * cfg.beamK).toFixed(3));
       ctx.fill();
     }
     ctx.filter = 'none';
@@ -457,8 +457,8 @@
       /* 빛기둥 몸통 — 창호에서 마루로 내려앉는 대각선 */
       var g = ctx.createLinearGradient(q[0][0], q[0][1], q[2][0], q[2][1]);
       g.addColorStop(0, rgba(lc, (0.02 * K).toFixed(3)));
-      g.addColorStop(0.22, rgba(lc, ((0.17 + i * 0.010) * K).toFixed(3)));
-      g.addColorStop(0.62, rgba(lc, ((0.28 + i * 0.012) * K).toFixed(3)));
+      g.addColorStop(0.22, rgba(lc, ((0.13 + i * 0.008) * K).toFixed(3)));
+      g.addColorStop(0.62, rgba(lc, ((0.20 + i * 0.010) * K).toFixed(3)));
       g.addColorStop(0.88, rgba(lc, (0.08 * K).toFixed(3)));
       g.addColorStop(1, rgba(lc, (0.01 * K).toFixed(3)));
       ctx.filter = 'blur(9px)';
@@ -471,7 +471,7 @@
       var bx0 = q[3][0] * 0.66 + q[2][0] * 0.34, bx1 = q[3][0] * 0.34 + q[2][0] * 0.66;
       var g2 = ctx.createLinearGradient(0, q[0][1], 0, ART_H);
       g2.addColorStop(0, rgba(lc, (0.015 * K).toFixed(3)));
-      g2.addColorStop(0.5, rgba(lc, (0.22 * K).toFixed(3)));
+      g2.addColorStop(0.5, rgba(lc, (0.16 * K).toFixed(3)));
       g2.addColorStop(0.85, rgba(lc, (0.05 * K).toFixed(3)));
       g2.addColorStop(1, rgba(lc, 0));
       ctx.filter = 'blur(4.5px)';
@@ -484,14 +484,14 @@
       ctx.closePath();
       ctx.fill();
 
-      /* 마루에 닿는 빛 웅덩이 */
+      /* 마루에 닿는 빛 웅덩이 — 널빤지 결을 덮지 않을 만큼만 엹게 */
       var mx = (q[3][0] + q[2][0]) / 2;
       ctx.filter = 'blur(34px)';
-      var mg = ctx.createRadialGradient(mx, ART_H - 60, 8, mx, ART_H - 60, 230);
-      mg.addColorStop(0, rgba(lc, (0.26 * K).toFixed(3)));
+      var mg = ctx.createRadialGradient(mx, ART_H - 50, 6, mx, ART_H - 50, 170);
+      mg.addColorStop(0, rgba(lc, (0.11 * K).toFixed(3)));
       mg.addColorStop(1, rgba(lc, 0));
       ctx.fillStyle = mg;
-      ctx.fillRect(mx - 280, ART_H - 330, 560, 330);
+      ctx.fillRect(mx - 210, ART_H - 250, 420, 250);
     }
     ctx.filter = 'none';
     ctx.restore();
