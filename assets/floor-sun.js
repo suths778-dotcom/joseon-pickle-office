@@ -450,7 +450,8 @@
     /* 폰처럼 화면이 좁아 오른쪽 창호가 화면 밖이면, 화면 오른쪽 끝에서 햇살이 비껴드는 것으로 잡아
        보이는 마루 안에서도 창살 살집이 제대로 읽히게 한다 (좁은 화면 전용) */
     var vx = visibleArtX(ctx);
-    if (vx && vx.w <= 640) {
+    var narrow = !!(vx && vx.w <= 640);
+    if (narrow) {
       var rx = Math.round(vx.right);
       parts.push({ k: 'lat', a: rx - 150, b: rx + 30, cols: 4, rows: 9, s: 0.95, len: 520, tilt: (cfg.tilt || 0) * 1.1 });
       parts.push({ k: 'lat', a: rx - 380, b: rx - 300, cols: 2, rows: 6, s: 0.45, len: 460, tilt: (cfg.tilt || 0) * 0.8 });
@@ -507,9 +508,11 @@
         for (j = 0; j < cols; j++) {
           var u0 = (j + 0.11) / cols, u1 = (j + 0.89) / cols;
           var a = cfg.cellA * p.s * fade * (0.70 + 0.62 * rand(i * 13 + ri, j * 29 + 5));
-          /* 앞마루 끝에서도 살집이 사라지지 않게 바닥값을 남긴다 (폰처럼 창가가 화면 밖일 때도 격자가 읽히게) */
-          var floorA = 0.085 * p.s;
-          if (a < floorA) a = floorA;
+          /* 폰처럼 창가가 화면 밖일 때는 앞마루 끝에서도 살집이 사라지지 않게 바닥값을 남긴다 */
+          if (narrow) {
+            var floorA = 0.085 * p.s;
+            if (a < floorA) a = floorA;
+          }
           if (a > 0.8) a = 0.8;
           var qq = [map(u0, gt0), map(u1, gt0), map(u1, gt1), map(u0, gt1)];
           var gq = L.ctx.createLinearGradient(0, qq[0][1], 0, qq[3][1]);
