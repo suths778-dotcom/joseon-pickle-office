@@ -113,10 +113,7 @@
       linear-gradient(180deg, rgba(10,5,0,.34) 0%, rgba(10,5,0,0) 16%)}
   .stage-actors{position:absolute;inset:0;z-index:100;pointer-events:none}
 
-  /* ---------- 어전 마루 원목 · 창가 햇실 (Canvas 로 그린다) ---------- */
-  .floor-wood{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-  .sun-beams{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;
-    z-index:140;mix-blend-mode:screen;opacity:.88;animation:sunSway 13s ease-in-out infinite}
+  /* ---------- 창가 빛입자 (배경 그림 위에 아주 은은하게) ---------- */
   .sun-dust{position:absolute;inset:0;pointer-events:none;z-index:150;overflow:hidden;mix-blend-mode:screen}
   .sun-dust i{position:absolute;display:block;border-radius:50%;
     background:radial-gradient(circle,#fff6dc 0%,rgba(255,214,148,.9) 42%,rgba(255,196,110,0) 74%);
@@ -127,7 +124,6 @@
     14%{opacity:.6}
     58%{opacity:.4}
     100%{transform:translate3d(-30px,-74px,0) scale(1.1);opacity:0}}
-  @keyframes sunSway{0%,100%{opacity:.90;transform:translate3d(0,0,0)}50%{opacity:.97;transform:translate3d(5px,-3px,0)}}
   .sun-wash{position:absolute;inset:0;pointer-events:none;z-index:155;mix-blend-mode:screen;opacity:.11;
     background:
       radial-gradient(64% 58% at 97% 30%, rgba(255,208,132,.46), rgba(255,208,132,0) 68%),
@@ -140,7 +136,6 @@
       background:linear-gradient(112deg, rgba(255,214,140,0) 30%, rgba(255,214,140,.15) 44%, rgba(255,214,140,.04) 55%, rgba(255,204,124,.13) 66%, rgba(255,204,124,0) 80%)}
   }
   @media (prefers-reduced-motion: reduce){
-    .sun-beams{animation:none}
     .sun-wash{animation:none}
     .sun-dust{display:none}
   }
@@ -636,13 +631,11 @@
       <div class="hall-art" aria-hidden="true">
         <img class="hall-img" src="assets/themes/anime/room.jpg" alt="" width="1600" height="900" decoding="async" fetchpriority="high">
         <img class="hall-img-seat" src="assets/themes/anime/room-seated.jpg" alt="" width="1600" height="900" decoding="async">
-        <canvas class="floor-wood" id="floorWood" aria-hidden="true"></canvas>
         <span class="hall-rays"></span>
         <span class="hall-fx"></span>
       </div>
 
       <div class="stage-actors" id="stageActors"></div>
-      <canvas class="sun-beams" id="sunBeams" aria-hidden="true"></canvas>
       <div class="sun-dust" id="sunDust" aria-hidden="true"></div>
       <div class="sun-wash" aria-hidden="true"></div>
       <div class="tag-layer" id="tagLayer"></div>
@@ -765,7 +758,7 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="assets/floor-sun.js?v=20261204shadow45"></script>
+<script src="assets/floor-sun.js?v=20261204complete1"></script>
 <script src="app.js?v=20261204tone4"></script>
 </body>
 </html>

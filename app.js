@@ -587,7 +587,7 @@ async function callAI(history, seatId, opts) {
    - webtoon : 트렌디 웹툰풍 (검붉은 금장 · 광택)
    각 테마 폴더에 room.jpg 와 캐릭터 5종(투명 PNG·높이 440px)을 둔다. */
 var THEME_KEY = 'josen.theme.v1';
-var SPRITE_VER = '20261204king3';
+var SPRITE_VER = '20261204complete1';
 /* geom 은 그림 좌표(1200×675)로 적는다.
    floor    = 발이 디뎌도 되는 마루 영역(계단 턱·단상 아래 넓은 마루만)
    yFar/yNear = 마루의 먼 끝·가까운 끝(원근 크기 기준)
@@ -598,7 +598,7 @@ var THEMES = {
     geom: {
       floor: [[30, 302], [520, 296], [1170, 302], [1200, 648], [0, 648]],
       yFar: 296, yNear: 648,
-      seatHead: { x: 235, y: 172 },
+      seatHead: { x: 240, y: 162 },
       kingStand: { x: 620, y: 520 }
     }
   },
@@ -607,7 +607,7 @@ var THEMES = {
     geom: {
       floor: [[20, 292], [520, 286], [1180, 292], [1200, 646], [0, 646]],
       yFar: 286, yNear: 646,
-      seatHead: { x: 304, y: 158 },
+      seatHead: { x: 304, y: 154 },
       kingStand: { x: 640, y: 516 }
     }
   }
@@ -636,12 +636,12 @@ function spriteSrc(id) {
 /* 걷기·집무·절 프레임 — b: 기본 대기, w1~w4: 3/4 측면 걷기 네 박자, read: 두루마리 읽기, bow: 읍/절 */
 var ACTOR_FRAMES = ['b', 'w1', 'w2', 'w3', 'w4', 'read', 'bow'];
 /* 네 박자 걷기 그림이 다 있는 캐릭터 — 아직 없는 쪽(웹툰 제미나이·전하)은 있는 두 장만 쓴다(404 없이) */
-var WALK4 = { anime: { sosin: 1, claude: 1, gemini: 1, king: 1 }, webtoon: { sosin: 1, claude: 1 } };
+var WALK4 = { anime: { sosin: 1, claude: 1, gemini: 1, king: 1 }, webtoon: { sosin: 1, claude: 1, gemini: 1 } };
 /* 절(-bow.png) 그림이 준비된 인물 — 없으면 정자세(b)+CSS 숙임으로 대신한다(404 없이).
    절 스프라이트를 만든 화풍·인물은 1 로 바꾼다. */
 var BOW_FRAMES = {
-  anime:   { sosin: 0, claude: 0, gemini: 0 },
-  webtoon: { sosin: 0, claude: 0, gemini: 0 }
+  anime:   { sosin: 1, claude: 1, gemini: 1 },
+  webtoon: { sosin: 1, claude: 1, gemini: 1 }
 };
 function hasBow(id) {
   if (id === 'master') return false;
