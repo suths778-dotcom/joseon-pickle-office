@@ -773,9 +773,10 @@
       var g = ctx.createLinearGradient(q[0][0], q[0][1], q[2][0], q[2][1]);
       g.addColorStop(0, rgba(lc, (0.02 * K).toFixed(3)));
       g.addColorStop(0.22, rgba(lc, ((0.13 + i * 0.008) * K).toFixed(3)));
-      g.addColorStop(0.62, rgba(lc, ((0.20 + i * 0.010) * K).toFixed(3)));
-      g.addColorStop(0.88, rgba(lc, (0.08 * K).toFixed(3)));
-      g.addColorStop(1, rgba(lc, (0.01 * K).toFixed(3)));
+      g.addColorStop(0.52, rgba(lc, ((0.17 + i * 0.010) * K).toFixed(3)));
+      /* 마루에 닿기 전에 빛줄기를 거둔다 — 바닥은 창살 그림자가 이어받는다 */
+      g.addColorStop(0.70, rgba(lc, (0.04 * K).toFixed(3)));
+      g.addColorStop(1, rgba(lc, 0));
       ctx.filter = 'blur(' + bl(8) + ')';
       ctx.fillStyle = g;
       beamPath(ctx, q);
@@ -786,8 +787,8 @@
       var bx0 = q[3][0] * 0.66 + q[2][0] * 0.34, bx1 = q[3][0] * 0.34 + q[2][0] * 0.66;
       var g2 = ctx.createLinearGradient(0, q[0][1], 0, ART_H);
       g2.addColorStop(0, rgba(lc, (0.015 * K).toFixed(3)));
-      g2.addColorStop(0.5, rgba(lc, (0.16 * K).toFixed(3)));
-      g2.addColorStop(0.85, rgba(lc, (0.05 * K).toFixed(3)));
+      g2.addColorStop(0.45, rgba(lc, (0.14 * K).toFixed(3)));
+      g2.addColorStop(0.66, rgba(lc, (0.03 * K).toFixed(3)));
       g2.addColorStop(1, rgba(lc, 0));
       ctx.filter = 'blur(' + bl(4.5) + ')';
       ctx.fillStyle = g2;
@@ -799,14 +800,14 @@
       ctx.closePath();
       ctx.fill();
 
-      /* 마루에 닿는 빛 웅덩이 — 널빤지 결을 덮지 않을 만큼만 엹게 */
+      /* 마루에 닿는 빛 웅덩이 — 창살 그림자를 덮지 않을 만큼만 엹게 */
       var mx = (q[3][0] + q[2][0]) / 2;
       ctx.filter = 'blur(' + bl(30) + ')';
-      var mg = ctx.createRadialGradient(mx, ART_H - 50, 6, mx, ART_H - 50, 170);
-      mg.addColorStop(0, rgba(lc, (0.11 * K).toFixed(3)));
+      var mg = ctx.createRadialGradient(mx, ART_H - 30, 6, mx, ART_H - 30, 130);
+      mg.addColorStop(0, rgba(lc, (0.045 * K).toFixed(3)));
       mg.addColorStop(1, rgba(lc, 0));
       ctx.fillStyle = mg;
-      ctx.fillRect(mx - 210, ART_H - 250, 420, 250);
+      ctx.fillRect(mx - 160, ART_H - 180, 320, 180);
     }
     ctx.filter = 'none';
     ctx.restore();
