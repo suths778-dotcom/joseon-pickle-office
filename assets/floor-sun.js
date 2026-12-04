@@ -122,8 +122,8 @@
                              그림자와 같은 각(≈40°). 가로 살 방향과 확실히 갈라져 격자가 읽힌다 */
       band: 26,           /* 결을 떼어내는 국소 기준 반경(그림 px) — 창살 띠 폭에 맞춤 */
       broad: 92,          /* 창가 밝기 흐름 기준 반경 */
-      ss: 16,             /* 그림자 결 정규화 */
-      ls: 12,             /* 밝은 결 정규화 */
+      ss: 11,             /* 그림자 결 정규화 */
+      ls: 8,             /* 밝은 결 정규화 */
       sK: 1.00,           /* 그림자 세기 */
       lK: 0.34,           /* 밝은 결 세기 */
       bK: 0.20,           /* 넓은 창가 빛 세기 */
@@ -138,8 +138,8 @@
       dirX: -0.80,
       band: 22,
       broad: 86,
-      ss: 18,
-      ls: 14,
+      ss: 13,
+      ls: 10,
       sK: 1.00,
       lK: 0.40,
       bK: 0.16,
@@ -327,8 +327,15 @@
         var t = s / LMAX; if (t > 1) t = 1;
         var env = (1 - cfg.envK * Math.pow(t, 1.35)) * (1 - 0.5 * smoothstepJs(0.58, 1, t));
 
-        /* 결 — 주변(26px)보다 어두우면 창살 그림자, 밝으면 창가에서 든 빛 */
-        var det = lum[idx] - near[idx];
+        /* 빛이 진행해 온 자리(위-오른쪽)의 결을 가져온다 — 창가 쪽에 그려진
+           창살 결이 마루 앞까지 그대로 흘러내리고, 경계에서는 제자리와 같아 이음새가 없다 */
+        var sh = s * 0.42;
+        if (sh > 150) sh = 150;
+        var sxf = x + adx * sh, syf = y - sh;
+        if (sxf < 0) sxf = 0; else if (sxf > ART_W - 1.01) sxf = ART_W - 1.01;
+        if (syf < 0) syf = 0; else if (syf > ART_H - 1.01) syf = ART_H - 1.01;
+        var j = (syf | 0) * ART_W + (sxf | 0);
+        var det = lum[j] - near[j];
         var sa = det < 0 ? (-det / cfg.ss) : 0;
         if (sa > 1.2) sa = 1.2;
         sa *= cfg.sK * env;
