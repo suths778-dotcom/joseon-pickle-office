@@ -347,6 +347,10 @@
        옻칠 마루 색(TONE[*].map) 계열로 맞춘다. 명도·채도는 되비침 그대로 두어
        경계 아래에서 갈색으로 꺾이지 않고 앞마루로 이어지게 한다.
        (hue 혼합은 불투명으로 칠해지므로 반드시 색 보정을 먼저 하고, 사라지는 띠는 그 뒤에 준다) */
+    /* 되비친 띠의 세로 방향만 살짝 풀어 준다 — 배경 그림의 마루 마감선(밝은 1~2px 띠)이
+       경계선 바로 아래에 그대로 되비치면 얇은 '가로줄'로 보이기 때문 */
+    blurBandY(t, ART_W, H, 2);
+
     var tb = toneAt(theme, 800);
     t.globalCompositeOperation = 'hue';
     t.fillStyle = 'rgb(' + Math.round(tb[0]) + ',' + Math.round(tb[1]) + ',' + Math.round(tb[2]) + ')';
@@ -362,6 +366,28 @@
     t.fillRect(0, 0, ART_W, H);
     t.globalCompositeOperation = 'source-over';
     return cv;
+  }
+
+  /* 띠 캔버스의 세로 방향(±R)만 박스 블러 — 대각 반사는 그대로 두고 얇은 가로 띠만 풀린다 */
+  function blurBandY(c, W, H, R) {
+    var img;
+    try { img = c.getImageData(0, 0, W, H); } catch (e) { return; }
+    var d = img.data, out = new Uint8ClampedArray(d.length), k, yy, i;
+    for (var x = 0; x < W; x++) {
+      var col = x * 4;
+      for (var y = 0; y < H; y++) {
+        var r = 0, g = 0, b = 0, a = 0, n = 0;
+        for (k = -R; k <= R; k++) {
+          yy = y + k; if (yy < 0) yy = 0; else if (yy >= H) yy = H - 1;
+          i = (yy * W + x) * 4;
+          r += d[i]; g += d[i + 1]; b += d[i + 2]; a += d[i + 3]; n++;
+        }
+        var j = (y * W + x) * 4;
+        out[j] = r / n; out[j + 1] = g / n; out[j + 2] = b / n; out[j + 3] = a / n;
+      }
+    }
+    img.data.set(out);
+    c.putImageData(img, 0, 0);
   }
 
   function drawSeamBand(ctx, theme) {
