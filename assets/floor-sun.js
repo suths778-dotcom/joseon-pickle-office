@@ -162,7 +162,7 @@
       bayA: 0.26,           /* 트인 개구부의 통햇빛 */
       soft: 2.4,            /* 빛층 번짐(그림 px) */
       mull: 'rgba(36,11,3,',
-      mullA: 0.44,
+      mullA: 0.52,
       pillar: 'rgba(18,5,1,',
       pillarA: 0.30,
       parts: [
@@ -196,7 +196,7 @@
       bayA: 0.12,
       soft: 2.2,
       mull: 'rgba(5,2,1,',
-      mullA: 0.40,
+      mullA: 0.46,
       pillar: 'rgba(3,1,1,',
       pillarA: 0.40,
       parts: [
@@ -413,17 +413,18 @@
     c.closePath();
   }
 
-  /* 빛·그림자를 모아 그리는 반투명 캔버스 (그림 좌표 0.5배) */
+  /* 빛·그림자를 모아 그리는 반투명 캔버스 (그림 좌표 0.75배) */
+  var LAT_S = 0.75;
   var latBufs = null;
   function latBuffers() {
     if (latBufs) return latBufs;
     function mk() {
       var c = document.createElement('canvas');
-      c.width = Math.round(ART_W * 0.5);
-      c.height = Math.round(ART_H * 0.5);
+      c.width = Math.round(ART_W * LAT_S);
+      c.height = Math.round(ART_H * LAT_S);
       var x = c.getContext('2d');
       if (x) {
-        x.setTransform(0.5, 0, 0, 0.5, 0, 0);
+        x.setTransform(LAT_S, 0, 0, LAT_S, 0, 0);
         x.clearRect(0, 0, ART_W, ART_H);
       }
       return { cv: c, ctx: x };
@@ -440,8 +441,8 @@
     var bufs = latBuffers();
     var L = bufs.light, S = bufs.shadow;
     if (!L.ctx || !S.ctx) return;
-    L.ctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
-    S.ctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    L.ctx.setTransform(LAT_S, 0, 0, LAT_S, 0, 0);
+    S.ctx.setTransform(LAT_S, 0, 0, LAT_S, 0, 0);
     L.ctx.clearRect(0, 0, ART_W, ART_H);
     S.ctx.clearRect(0, 0, ART_W, ART_H);
     L.ctx.globalCompositeOperation = 'lighter';
@@ -533,13 +534,13 @@
       for (var sj = 1; sj < rn; sj++) {
         var tt = sunRow(sj, rn);
         var sa = pm2(0, tt), sb = pm2(1, tt);
-        S.ctx.lineWidth = 1.2 + 4.2 * tt;
+        S.ctx.lineWidth = 2.4 + 7.0 * tt;
         S.ctx.beginPath(); S.ctx.moveTo(sa[0], sa[1]); S.ctx.lineTo(sb[0], sb[1]); S.ctx.stroke();
       }
       /* 세로 살 그림자 — 앞으로 갈수록 굵어지게 사다리꼴로 */
       for (var sc = 1; sc < cn; sc++) {
         var uu = sc / cn;
-        var hn = 0.60 / w, hf = 2.10 / w;
+        var hn = 1.5 / w, hf = 4.0 / w;
         var sq = [pm2(uu - hn, 0), pm2(uu + hn, 0), pm2(uu + hf, 1), pm2(uu - hf, 1)];
         polyPath(S.ctx, sq);
         S.ctx.fill();
@@ -547,7 +548,7 @@
       /* 창틀 테두리 — 창 양옆 */
       for (var edge = 0; edge < 2; edge++) {
         var ue = edge ? 1 : 0;
-        var du = (edge ? -1 : 1) * 1.6 / w;
+        var du = (edge ? -1 : 1) * 2.6 / w;
         var eq = [pm2(ue, 0), pm2(ue + du, 0), pm2(ue + du, 1), pm2(ue, 1)];
         polyPath(S.ctx, eq);
         S.ctx.fill();
@@ -699,19 +700,7 @@
       ctx.fillStyle = rgba(lc, (0.026 + 0.010 * rand(pi, 3)) * cfg.beamK);
       ctx.fill();
     }
-    /* 창호 반사 — 오른쪽 마루에 길게 비친 창살 */
-    ctx.filter = 'blur(' + bl(16) + ')';
-    for (var wi = 0; wi < 5; wi++) {
-      var wx = 1160 + wi * 92;
-      ctx.beginPath();
-      ctx.moveTo(wx, 400);
-      ctx.lineTo(wx + 24, 400);
-      ctx.lineTo(wx + 24 - 130, 900);
-      ctx.lineTo(wx - 130, 900);
-      ctx.closePath();
-      ctx.fillStyle = rgba(lc, ((0.028 + 0.012 * wi) * cfg.beamK).toFixed(3));
-      ctx.fill();
-    }
+    /* 창호 반사 — 새 창살 그림자가 그 자리를 이어받으므로 길게 늘인 막대는 거둔다 */
     ctx.filter = 'none';
     ctx.globalCompositeOperation = 'source-over';
 
