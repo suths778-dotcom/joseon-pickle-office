@@ -153,30 +153,37 @@
      (빛은 반투명 캔버스에 모아 한 번에 screen 합성 → 칸끼리 겹쳐도 자연스럽게 더해진다) */
   var SUN = {
     anime: {
-      dirX: -1.70,          /* 아래로 1 내려갈 때 왼쪽으로 1.70 — 해가 오른쪽 위에서 비낀다 */
-      len: 460,             /* 벽에서 앞마루까지 그림자가 흐르는 길이(그림 y) */
-      farW: 1.95,           /* 카메라 쪽 끝에서 띠가 벌어지는 배율 */
-      tilt: -0.50,          /* 창살 가로선이 화면에서 기우는 정도 — 살집이 마름모로 읽히게 */
-      light: [255, 199, 126],
-      cellA: 0.72,          /* 햇빛 칸 하나의 밝기 */
-      bayA: 0.26,           /* 트인 개구부의 통햇빛 */
-      soft: 2.4,            /* 빛층 번짐(그림 px) */
-      mull: 'rgba(36,11,3,',
-      mullA: 0.50,
-      pillar: 'rgba(18,5,1,',
-      pillarA: 0.30,
+      dirX: -0.60,          /* 아래로 1 내려갈 때 왼쪽으로 0.60 — 살 방향과 가로 살 방향이
+                               확실히 갈라져(≈44°) 칸이 납작한 줄무늬로 뭉개지지 않는다 */
+      len: 400,             /* 벽에서 앞마루까지 그림자가 흐르는 길이(그림 y) */
+      farW: 1.90,           /* 카메라 쪽 끝에서 띠가 벌어지는 배율 */
+      tilt: -0.15,          /* 창살 가로선이 화면에서 기우는 정도 — 벽 바닥선과 거의 나란히 */
+      light: [255, 205, 140],
+      cellA: 0.56,          /* 햇빛 칸 하나의 밝기 */
+      bayA: 0.34,           /* 트인 개구부의 통햇빛 */
+      soft: 1.10,           /* 칸 경계 번짐(그림 px) — 창가 쪽은 거의 또렷하게 */
+      glow: 7.0,            /* 같은 무늬를 크게 번진 빛으로 한 겹 더 — 빛다운 번짐만 남긴다 */
+      glowA: 0.26,
+      mull: 'rgba(26,7,1,',
+      mullA: 0.55,
+      pillar: 'rgba(14,4,1,',
+      pillarA: 0.34,
+      insetU: 0.09,         /* 빛칸이 살에서 물러나는 폭(칸 폭 대비) */
+      insetV: 0.13,
+      mullU: 0.17,          /* 세로 살 폭(칸 폭 대비) */
+      mullV: 0.26,          /* 가로 살 폭(그 줄 높이 대비) */
       parts: [
         /* 창틀·창살 있는 창호 (뒤쪽 작은 창들 → 오른쪽 큰 창) */
-        { k: 'lat', a: 588, b: 642, cols: 3, rows: 8, s: 0.40 },
-        { k: 'lat', a: 662, b: 718, cols: 3, rows: 8, s: 0.58 },
-        { k: 'lat', a: 748, b: 814, cols: 4, rows: 9, s: 0.70 },
-        { k: 'lat', a: 874, b: 912, cols: 3, rows: 9, s: 0.42 },
+        { k: 'lat', a: 588, b: 642, cols: 3, rows: 6, s: 0.42, len: 300 },
+        { k: 'lat', a: 662, b: 718, cols: 3, rows: 6, s: 0.55, len: 330 },
+        { k: 'lat', a: 748, b: 814, cols: 4, rows: 7, s: 0.66, len: 350 },
+        { k: 'lat', a: 874, b: 912, cols: 2, rows: 7, s: 0.46, len: 330 },
         /* 창틀 없이 활짝 트인 대청 개구부 — 격자 없는 통햇빛 */
-        { k: 'bay', a: 934, b: 1090, s: 1.0 },
+        { k: 'bay', a: 934, b: 1090, s: 1.0, len: 380 },
         /* 오른쪽 큰 창살 창호 + 그 뒤쪽 창 */
-        { k: 'lat', a: 1166, b: 1322, cols: 6, rows: 11, s: 1.0 },
-        { k: 'lat', a: 1386, b: 1424, cols: 3, rows: 10, s: 0.55 },
-        { k: 'lat', a: 1518, b: 1600, cols: 4, rows: 11, s: 0.80 },
+        { k: 'lat', a: 1166, b: 1322, cols: 5, rows: 8, s: 1.0, len: 420 },
+        { k: 'lat', a: 1386, b: 1424, cols: 2, rows: 7, s: 0.60, len: 360 },
+        { k: 'lat', a: 1518, b: 1600, cols: 3, rows: 8, s: 0.86, len: 420 },
         /* 기둥 — 어두운 그림자 띠 (앞쪽 큰 기둥은 발치가 더 아래) */
         { k: 'pil', a: 714, b: 760, s: 0.45 },
         { k: 'pil', a: 820, b: 876, s: 0.60 },
@@ -187,28 +194,34 @@
       ]
     },
     webtoon: {
-      dirX: -1.55,
+      dirX: -0.55,
       len: 360,
       farW: 1.80,
-      tilt: -0.42,
+      tilt: -0.18,
       light: [206, 216, 244],   /* 등잔·달빛이 창살을 통과한 옅은 푸른 빛 */
-      cellA: 0.19,
-      bayA: 0.12,
-      soft: 2.2,
-      mull: 'rgba(5,2,1,',
-      mullA: 0.46,
+      cellA: 0.30,
+      bayA: 0.18,
+      soft: 1.00,
+      glow: 6.5,
+      glowA: 0.22,
+      mull: 'rgba(4,2,1,',
+      mullA: 0.52,
       pillar: 'rgba(3,1,1,',
-      pillarA: 0.40,
+      pillarA: 0.42,
+      insetU: 0.09,
+      insetV: 0.13,
+      mullU: 0.18,
+      mullV: 0.26,
       parts: [
-        { k: 'lat', a: 892, b: 978, cols: 5, rows: 10, s: 0.85 },
-        { k: 'lat', a: 1000, b: 1058, cols: 3, rows: 8, s: 0.8 },
+        { k: 'lat', a: 892, b: 978, cols: 4, rows: 7, s: 0.85 },
+        { k: 'lat', a: 1000, b: 1058, cols: 3, rows: 7, s: 0.80 },
         { k: 'lat', a: 1080, b: 1124, cols: 2, rows: 6, s: 0.75 },
-        { k: 'lat', a: 1158, b: 1204, cols: 3, rows: 6, s: 0.9 },
-        { k: 'lat', a: 1228, b: 1300, cols: 5, rows: 11, s: 1.0 },
-        { k: 'lat', a: 1310, b: 1358, cols: 2, rows: 6, s: 0.8 },
-        { k: 'lat', a: 1388, b: 1422, cols: 2, rows: 6, s: 0.7 },
-        { k: 'lat', a: 1438, b: 1500, cols: 4, rows: 9, s: 0.95 },
-        { k: 'lat', a: 1518, b: 1582, cols: 3, rows: 9, s: 0.9 },
+        { k: 'lat', a: 1158, b: 1204, cols: 3, rows: 6, s: 0.90 },
+        { k: 'lat', a: 1228, b: 1300, cols: 4, rows: 7, s: 1.0 },
+        { k: 'lat', a: 1310, b: 1358, cols: 2, rows: 6, s: 0.80 },
+        { k: 'lat', a: 1388, b: 1422, cols: 2, rows: 6, s: 0.70 },
+        { k: 'lat', a: 1438, b: 1500, cols: 3, rows: 7, s: 0.95 },
+        { k: 'lat', a: 1518, b: 1582, cols: 3, rows: 7, s: 0.90 },
         { k: 'pil', a: 978, b: 1000, s: 0.6 },
         { k: 'pil', a: 1058, b: 1080, s: 0.6 },
         { k: 'pil', a: 1124, b: 1158, s: 0.65 },
@@ -413,8 +426,8 @@
     c.closePath();
   }
 
-  /* 빛·그림자를 모아 그리는 반투명 캔버스 (그림 좌표 0.75배) */
-  var LAT_S = 0.75;
+  /* 빛·그림자를 모아 그리는 반투명 캔버스 (그림 좌표 그대로 1배 — 살선을 또렷하게) */
+  var LAT_S = 1;
   var latBufs = null;
   function latBuffers() {
     if (latBufs) return latBufs;
@@ -429,7 +442,8 @@
       }
       return { cv: c, ctx: x };
     }
-    latBufs = { light: mk(), shadow: mk() };
+    /* light: 창살 빛칸(또렷) · soft: 트인 개구부 통햇빛(번짐) · shadow: 살·기둥 그림자 */
+    latBufs = { light: mk(), soft: mk(), shadow: mk() };
     return latBufs;
   }
 
@@ -447,27 +461,30 @@
   function drawSunLattice(ctx, theme) {
     var cfg = SUN[theme] || SUN.anime;
     var parts = (cfg.parts || []).slice();
-    /* 폰처럼 화면이 좁아 오른쪽 창호가 화면 밖이면, 화면 오른쪽 끝에서 햇살이 비껴드는 것으로 잡아
-       보이는 마루 안에서도 창살 살집이 제대로 읽히게 한다 (좁은 화면 전용) */
     var vx = visibleArtX(ctx);
     var narrow = !!(vx && vx.w <= 640);
-    if (narrow) {
+    /* 폰처럼 오른쪽 큰 창호가 화면 밖일 때 — 화면 오른쪽 바깥에서 햇살이 비껴들어
+       보이는 마루 한가운데를 창살 격자로 물들인다 (화면 밖 광원) */
+    if (narrow && vx.right < 1120) {
+      /* 창호가 화면 밖(오른쪽)에 있다 — 화면 오른쪽 바깥 큰 창에서 비껴든 햇살이
+         보이는 마루 오른쪽 절반을 창살 격자로 물들인다 */
       var rx = Math.round(vx.right);
-      parts.push({ k: 'lat', a: rx - 150, b: rx + 30, cols: 4, rows: 9, s: 0.95, len: 520, tilt: (cfg.tilt || 0) * 1.1 });
-      parts.push({ k: 'lat', a: rx - 380, b: rx - 300, cols: 2, rows: 6, s: 0.45, len: 460, tilt: (cfg.tilt || 0) * 0.8 });
+      parts.push({ k: 'lat', a: rx + 40, b: rx + 250, cols: 6, rows: 8, s: 0.92, len: 520 });
+      parts.push({ k: 'lat', a: rx - 330, b: rx - 190, cols: 4, rows: 7, s: 0.62, len: 480 });
     }
     var lc = cfg.light;
     var bufs = latBuffers();
-    var L = bufs.light, S = bufs.shadow;
-    if (!L.ctx || !S.ctx) return;
-    L.ctx.setTransform(LAT_S, 0, 0, LAT_S, 0, 0);
+    var LC = bufs.light, SG = bufs.soft, S = bufs.shadow;
+    if (!LC.ctx || !SG.ctx || !S.ctx) return;
+    LC.ctx.setTransform(LAT_S, 0, 0, LAT_S, 0, 0);
+    SG.ctx.setTransform(LAT_S, 0, 0, LAT_S, 0, 0);
     S.ctx.setTransform(LAT_S, 0, 0, LAT_S, 0, 0);
-    L.ctx.clearRect(0, 0, ART_W, ART_H);
+    LC.ctx.clearRect(0, 0, ART_W, ART_H);
+    SG.ctx.clearRect(0, 0, ART_W, ART_H);
     S.ctx.clearRect(0, 0, ART_W, ART_H);
-    L.ctx.globalCompositeOperation = 'lighter';
-    var i, j;
+    var i, j, k;
 
-    /* 1) 햇빛 — 창살 칸과 트인 개구부의 통햇빛 */
+    /* 1) 햇빛 — 창살 칸(또렷한 버퍼)과 트인 개구부의 통햇빛(번지는 버퍼) */
     for (i = 0; i < parts.length; i++) {
       var p = parts[i];
       if (p.k === 'pil') continue;
@@ -475,58 +492,62 @@
 
       if (p.k === 'bay') {
         var qb = [map(0.03, 0.05), map(0.97, 0.05), map(0.97, 1), map(0.03, 1)];
-        var gb = L.ctx.createLinearGradient(0, qb[0][1], 0, qb[3][1]);
+        var gb = SG.ctx.createLinearGradient(0, qb[0][1], 0, qb[3][1]);
         gb.addColorStop(0, rgba(lc, (cfg.bayA * p.s * 0.7).toFixed(3)));
         gb.addColorStop(0.32, rgba(lc, (cfg.bayA * p.s).toFixed(3)));
         gb.addColorStop(0.80, rgba(lc, (cfg.bayA * p.s * 0.45).toFixed(3)));
         gb.addColorStop(1, rgba(lc, 0));
-        L.ctx.fillStyle = gb;
-        polyPath(L.ctx, qb);
-        L.ctx.fill();
+        SG.ctx.globalCompositeOperation = 'lighter';
+        SG.ctx.fillStyle = gb;
+        polyPath(SG.ctx, qb);
+        SG.ctx.fill();
         /* 살이 없으니 길게 뻗는 빛줄기 두어 줄 */
         for (var bi = 0; bi < 3; bi++) {
           var bu0 = 0.12 + bi * 0.30, bu1 = bu0 + 0.20;
           var qt = [map(bu0, 0.05), map(bu1, 0.05), map(bu1, 1), map(bu0, 1)];
-          var gt = L.ctx.createLinearGradient(0, qt[0][1], 0, qt[3][1]);
+          var gt = SG.ctx.createLinearGradient(0, qt[0][1], 0, qt[3][1]);
           gt.addColorStop(0, rgba(lc, 0));
-          gt.addColorStop(0.38, rgba(lc, (0.055 * p.s).toFixed(3)));
+          gt.addColorStop(0.38, rgba(lc, (0.075 * p.s).toFixed(3)));
           gt.addColorStop(1, rgba(lc, 0));
-          L.ctx.fillStyle = gt;
-          polyPath(L.ctx, qt);
-          L.ctx.fill();
+          SG.ctx.fillStyle = gt;
+          polyPath(SG.ctx, qt);
+          SG.ctx.fill();
         }
         continue;
       }
 
-      /* 창살 격자 — 살 폭만큼 띄운 빛칸 */
+      /* 창살 격자 — 살 폭만큼 물러난 반듯한 빛칸 (칸 가장자리가 뭉개지지 않게
+         칸 안에서는 밝기를 거의 그대로 두고, 창가에서 먼 줄만 조금씩 옅게) */
       var rows = p.rows || 6, cols = p.cols || 3;
+      var inU = (p.insetU != null ? p.insetU : cfg.insetU);
+      var inV = (p.insetV != null ? p.insetV : cfg.insetV);
+      LC.ctx.globalCompositeOperation = 'lighter';
       for (var ri = 0; ri < rows; ri++) {
         var t0 = sunRow(ri, rows), t1 = sunRow(ri + 1, rows);
-        var gt0 = t0 + (t1 - t0) * 0.09, gt1 = t1 - (t1 - t0) * 0.09;
+        var gt0 = t0 + (t1 - t0) * inV, gt1 = t1 - (t1 - t0) * inV;
         var tm = (t0 + t1) * 0.5;
-        var fade = Math.pow(1 - tm, 0.60);            /* 창가에서 멀어질수록 옅게 */
+        var fade = 0.94 - 0.34 * tm;                    /* 창가에서 먼 줄만 조금 옅게 */
         for (j = 0; j < cols; j++) {
-          var u0 = (j + 0.11) / cols, u1 = (j + 0.89) / cols;
-          var a = cfg.cellA * p.s * fade * (0.70 + 0.62 * rand(i * 13 + ri, j * 29 + 5));
+          var u0 = (j + inU) / cols, u1 = (j + 1 - inU) / cols;
+          var a = cfg.cellA * p.s * fade * (0.86 + 0.28 * rand(i * 13 + ri, j * 29 + 5));
           /* 폰처럼 창가가 화면 밖일 때는 앞마루 끝에서도 살집이 사라지지 않게 바닥값을 남긴다 */
           if (narrow) {
-            var floorA = 0.085 * p.s;
+            var floorA = 0.10 * p.s;
             if (a < floorA) a = floorA;
           }
-          if (a > 0.8) a = 0.8;
+          if (a > 0.85) a = 0.85;
           var qq = [map(u0, gt0), map(u1, gt0), map(u1, gt1), map(u0, gt1)];
-          var gq = L.ctx.createLinearGradient(0, qq[0][1], 0, qq[3][1]);
+          var gq = LC.ctx.createLinearGradient(0, qq[0][1], 0, qq[3][1]);
           gq.addColorStop(0, rgba(lc, a.toFixed(3)));
-          gq.addColorStop(1, rgba(lc, (a * 0.62).toFixed(3)));
-          L.ctx.fillStyle = gq;
-          polyPath(L.ctx, qq);
-          L.ctx.fill();
+          gq.addColorStop(1, rgba(lc, (a * 0.87).toFixed(3)));
+          LC.ctx.fillStyle = gq;
+          polyPath(LC.ctx, qq);
+          LC.ctx.fill();
         }
       }
     }
-    L.ctx.globalCompositeOperation = 'source-over';
 
-    /* 2) 살 그림자 · 기둥 그림자 띠 — 마루를 가르는 어두운 띠 */
+    /* 2) 살 그림자 · 기둥 그림자 띠 — 빛칸 사이 틈에 정확히 앉는 어두운 살 */
     S.ctx.globalCompositeOperation = 'source-over';
     S.ctx.lineCap = 'butt';
     for (i = 0; i < parts.length; i++) {
@@ -550,40 +571,48 @@
       if (pp.k !== 'lat') continue;
 
       var rn = pp.rows || 6, cn = pp.cols || 3;
-      var w = pp.b - pp.a;
-      S.ctx.strokeStyle = cfg.mull + (cfg.mullA * pp.s).toFixed(3) + ')';
-      S.ctx.fillStyle = cfg.mull + (cfg.mullA * pp.s).toFixed(3) + ')';
-      /* 가로 살 그림자 */
-      for (var sj = 1; sj < rn; sj++) {
-        var tt = sunRow(sj, rn);
-        var sa = pm2(0, tt), sb = pm2(1, tt);
-        S.ctx.lineWidth = 0.8 + 2.4 * tt;
-        S.ctx.beginPath(); S.ctx.moveTo(sa[0], sa[1]); S.ctx.lineTo(sb[0], sb[1]); S.ctx.stroke();
-      }
-      /* 세로 살 그림자 — 앞으로 갈수록 굵어지게 사다리꼴로 */
+      var mullA = cfg.mullA * pp.s;
+      S.ctx.fillStyle = cfg.mull + mullA.toFixed(3) + ')';
+      /* 세로 살 — 칸 폭에 맞춘 폭으로 창가부터 앞까지 곧게 */
+      var hu = (cfg.mullU / cn) * 0.5;
       for (var sc = 1; sc < cn; sc++) {
         var uu = sc / cn;
-        var hn = 0.55 / w, hf = 1.7 / w;
-        var sq = [pm2(uu - hn, 0), pm2(uu + hn, 0), pm2(uu + hf, 1), pm2(uu - hf, 1)];
+        var sq = [pm2(uu - hu, 0), pm2(uu + hu, 0), pm2(uu + hu, 1), pm2(uu - hu, 1)];
         polyPath(S.ctx, sq);
         S.ctx.fill();
       }
-      /* 창틀 테두리 — 창 양옆 */
-      for (var edge = 0; edge < 2; edge++) {
-        var ue = edge ? 1 : 0;
-        var du = (edge ? -1 : 1) * 1.2 / w;
-        var eq = [pm2(ue, 0), pm2(ue + du, 0), pm2(ue + du, 1), pm2(ue, 1)];
+      /* 가로 살 — 그 줄 높이에 맞춘 폭 (앞으로 갈수록 두꺼워진다) */
+      for (var sj = 1; sj < rn; sj++) {
+        var tt = sunRow(sj, rn);
+        var tp = sunRow(sj - 1, rn), tn = sunRow(sj + 1, rn);
+        var hv = ((tn - tp) * 0.5) * cfg.mullV * 0.5;
+        var hq = [pm2(0, tt - hv), pm2(1, tt - hv), pm2(1, tt + hv), pm2(0, tt + hv)];
+        polyPath(S.ctx, hq);
+        S.ctx.fill();
+      }
+      /* 창틀 테두리 — 창 양옆 (살보다 조금 두껍게) */
+      var he = (cfg.mullU / cn) * 0.85;
+      for (k = 0; k < 2; k++) {
+        var ue = k ? 1 : 0;
+        var eq = [pm2(ue - he, 0), pm2(ue + he, 0), pm2(ue + he, 1), pm2(ue - he, 1)];
         polyPath(S.ctx, eq);
         S.ctx.fill();
       }
     }
 
-    /* 3) 마루 위에 얹기 — 빛은 screen, 그림자는 그대로 */
+    /* 3) 마루 위에 얹기 — 빛칸은 또렷하게(살짝만 번짐), 통햇빛은 넓게 번지게,
+          살 그림자는 빛보다 조금 더 또렷하게 얹어 격자가 한눈에 읽히게 한다 */
     ctx.save();
-    ctx.filter = 'blur(' + bl(cfg.soft) + ')';
     ctx.globalCompositeOperation = 'screen';
-    ctx.drawImage(L.cv, 0, 0, L.cv.width, L.cv.height, 0, 0, ART_W, ART_H);
-    ctx.filter = 'blur(' + bl(0.9) + ')';
+    ctx.filter = 'blur(' + bl(cfg.soft) + ')';
+    ctx.drawImage(LC.cv, 0, 0, LC.cv.width, LC.cv.height, 0, 0, ART_W, ART_H);
+    ctx.globalAlpha = cfg.glowA;
+    ctx.filter = 'blur(' + bl(cfg.glow) + ')';
+    ctx.drawImage(LC.cv, 0, 0, LC.cv.width, LC.cv.height, 0, 0, ART_W, ART_H);
+    ctx.globalAlpha = 1;
+    ctx.filter = 'blur(' + bl(5.5) + ')';
+    ctx.drawImage(SG.cv, 0, 0, SG.cv.width, SG.cv.height, 0, 0, ART_W, ART_H);
+    ctx.filter = 'blur(' + bl(0.85) + ')';
     ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(S.cv, 0, 0, S.cv.width, S.cv.height, 0, 0, ART_W, ART_H);
     ctx.filter = 'none';
