@@ -596,7 +596,9 @@ var THEMES = {
   anime: {
     id: 'anime', label: '극장판 애니', short: '애니', dir: 'assets/themes/anime/',
     geom: {
-      floor: [[0, 338], [100, 325], [220, 305], [520, 300], [760, 306], [980, 313], [1120, 325], [1200, 337], [1200, 648], [0, 648]],
+      floor: [[0, 338], [70, 336], [92, 349], [392, 349], [430, 326], [700, 310], [900, 308], [1080, 320], [1200, 337], [1200, 648], [0, 648]],
+      /* 어좌 단·앉은 전하 바로 앞은 서지 않는다 — 정승이 전하를 가리지 않게 */
+      keepOut: [{ x0: 50, x1: 440, y0: 80, y1: 468 }],
       yFar: 302, yNear: 648,
       seatHead: { x: 240, y: 162 },
       kingStand: { x: 620, y: 520 }
@@ -605,7 +607,8 @@ var THEMES = {
   webtoon: {
     id: 'webtoon', label: '트렌디 웹툰', short: '웹툰', dir: 'assets/themes/webtoon/',
     geom: {
-      floor: [[0, 327], [120, 318], [260, 305], [520, 298], [760, 304], [960, 316], [1080, 330], [1200, 349], [1200, 646], [0, 646]],
+      floor: [[0, 330], [70, 328], [96, 329], [400, 329], [440, 318], [760, 310], [960, 316], [1080, 330], [1200, 349], [1200, 646], [0, 646]],
+      keepOut: [{ x0: 85, x1: 450, y0: 70, y1: 448 }],
       yFar: 298, yNear: 646,
       seatHead: { x: 304, y: 154 },
       kingStand: { x: 640, y: 516 }
@@ -693,6 +696,7 @@ var Stage = (function () {
   var CHAR_H = 202;                                  // 캐릭터 키(그림 단위) — 어좌에 앉은 전하(앉은키 110)의 인간 체격에 맞춤
   var DEPTH_MIN = 0.70, DEPTH_MAX = 1.12;            // 뒤(어좌 쪽 y≈300) 141 ~ 앞(마루 끝 y≈630) 226
   var FLOOR = { poly: [], yFar: 0, yNear: 1 };       // 테마별 마루(그림 좌표)
+  var KEEP_OUT = [];                                 // 서면 안 되는 자리(어좌 단·전하 앞)
   var SEAT_HEAD = { x: 283, y: 152 };                // 어좌에 앉은 전하의 관(그림 좌표)
   var STAND_SPOT = { x: 630, y: 604 };               // 어좌에서 내려와 마루에 서는 자리
   var FLOOR_CLIP = [];                               // 화면에 보이는 만큼만 잘라낸 마루
@@ -703,6 +707,7 @@ var Stage = (function () {
     var g = themeCfg().geom;
     FLOOR.poly = g.floor;
     FLOOR.yFar = g.yFar; FLOOR.yNear = g.yNear;
+    KEEP_OUT = g.keepOut || [];
     SEAT_HEAD = { x: g.seatHead.x, y: g.seatHead.y };
     STAND_SPOT = { x: g.kingStand.x, y: g.kingStand.y };
     var img = document.querySelector('.hall-img');
@@ -878,7 +883,27 @@ var Stage = (function () {
   function walkPoly() {
     return (FLOOR_CLIP && FLOOR_CLIP.length > 2) ? FLOOR_CLIP : FLOOR.poly;
   }
+  /* 어좌 단·앉은 전하 앞 금지구역이면 그 앞(아래)으로 내보낸다 */
+  function outOfKeepOut(x, y) {
+    for (var i = 0; i < KEEP_OUT.length; i++) {
+      var r = KEEP_OUT[i];
+      if (x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1) {
+        y = r.y1 + 6;
+        x = Math.min(Math.max(x, r.x0 + 8), r.x1 - 8);
+      }
+    }
+    return { x: x, y: y };
+  }
+  function inKeepOut(x, y) {
+    for (var i = 0; i < KEEP_OUT.length; i++) {
+      var r = KEEP_OUT[i];
+      if (x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1) return true;
+    }
+    return false;
+  }
   function clampFloor(x, y) {
+    var k = outOfKeepOut(x, y);
+    x = k.x; y = k.y;
     var poly = walkPoly();
     if (!poly || poly.length < 3) return { x: x, y: y };
     if (pointInPoly(x, y, poly)) return { x: x, y: y };
@@ -1048,10 +1073,38 @@ var Stage = (function () {
 
   function goTo(a, x, y) {
     var p = separate(a, x, y);
-    a.tx = p.x;
-    a.ty = p.y;
+    a.path = routeVia(a.x, a.y, p.x, p.y);
+    a.tx = a.path[0].x;
+    a.ty = a.path[0].y;
     a.walking = true;
     a.toWindow = false;
+  }
+
+  /* 선분이 사각형(금지구역)을 지나는가 — Liang·Barsky */
+  function segHitsRect(x0, y0, x1, y1, r) {
+    var t0 = 0, t1 = 1, dx = x1 - x0, dy = y1 - y0;
+    var p = [-dx, dx, -dy, dy];
+    var q = [x0 - r.x0, r.x1 - x0, y0 - r.y0, r.y1 - y0];
+    for (var i = 0; i < 4; i++) {
+      if (Math.abs(p[i]) < 1e-6) { if (q[i] < 0) return false; continue; }
+      var t = q[i] / p[i];
+      if (p[i] < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+      else { if (t < t0) return false; if (t < t1) t1 = t; }
+    }
+    return true;
+  }
+  /* 어좌 앞을 가로지르지 않게 — 단 앞쪽을 돌아가는 길목을 하나 끼운다 */
+  function routeVia(x0, y0, x1, y1) {
+    var dest = { x: x1, y: y1 };
+    for (var i = 0; i < KEEP_OUT.length; i++) {
+      var r = KEEP_OUT[i];
+      if (!segHitsRect(x0, y0, x1, y1, r)) continue;
+      var wy = r.y1 + 30;
+      if (wy > FLOOR.yNear - 20) wy = r.y1 - 30;
+      var wx = Math.min(Math.max((x0 + x1) / 2, r.x0 + 18), r.x1 - 18);
+      return [{ x: wx, y: wy }, dest];
+    }
+    return [dest];
   }
 
   /* 다른 정승이 서 있는 바로 그 자리로는 가지 않는다 — 두 사람이 겹쳐 서면 이름표까지 겹친다 */
@@ -1098,6 +1151,7 @@ var Stage = (function () {
       var x = b.x0 + Math.random() * (b.x1 - b.x0);
       var y = b.y0 + Math.random() * (b.y1 - b.y0);
       if (!pointInPoly(x, y, poly)) continue;
+      if (inKeepOut(x, y)) continue;
       var d = 1e9;
       for (var j = 0; j < others.length; j++) {
         var dx = others[j].x - x, dy = (others[j].y - y) * 1.25;
@@ -1392,15 +1446,23 @@ var Stage = (function () {
       var dist = Math.sqrt(dx * dx + dy * dy);
       var sp = tp.speed * dt;
       if (dist <= sp || dist < 1.2) {
-        a.x = a.tx; a.y = a.ty; a.walking = false;
-        if (a.wantSeat) { seatNow(a); }
-        /* 걸음을 마치면 제자리에서 숨을 고른다 — 정승마다 쉬는 길이가 다르다 */
-        a.next = t + (tp.stopMin + Math.random() * tp.stopVar) * 1000;
-        /* 창가에 다다르면 바깥(오른쪽)을 바라보며 조금 더 머문다 */
-        if (a.toWindow) {
-          a.toWindow = false;
-          a.face = 1;
-          a.next = t + 2400 + Math.random() * 1600;
+        a.x = a.tx; a.y = a.ty;
+        if (a.path && a.path.length > 1) {
+          /* 돌아가는 길목에 먼저 닿았다 — 다음 목적지로 */
+          a.path.shift();
+          a.tx = a.path[0].x; a.ty = a.path[0].y;
+        } else {
+          a.path = null;
+          a.walking = false;
+          if (a.wantSeat) { seatNow(a); }
+          /* 걸음을 마치면 제자리에서 숨을 고른다 — 정승마다 쉬는 길이가 다르다 */
+          a.next = t + (tp.stopMin + Math.random() * tp.stopVar) * 1000;
+          /* 창가에 다다르면 바깥(오른쪽)을 바라보며 조금 더 머문다 */
+          if (a.toWindow) {
+            a.toWindow = false;
+            a.face = 1;
+            a.next = t + 2400 + Math.random() * 1600;
+          }
         }
       } else {
         a.x += dx / dist * sp;
