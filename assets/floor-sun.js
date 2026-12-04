@@ -375,10 +375,21 @@
       bandCache[key] = band;
     }
     var H = band.height, step = 8;
+    /* 마루 클립의 아랩트(안티에일리어싱) 경계가 그림과 마주쳐 남는 1px 가로줄을 덮도록,
+       마루 영역을 경계선보다 3px 위까지 넓혀 그린다. */
+    var p = FLOOR_TOP[theme] || FLOOR_TOP.anime;
+    var LIFT = 3;
     ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(p[0][0], p[0][1] - LIFT);
+    for (var k = 1; k < p.length; k++) ctx.lineTo(p[k][0], p[k][1] - LIFT);
+    ctx.lineTo(ART_W, ART_H);
+    ctx.lineTo(0, ART_H);
+    ctx.closePath();
+    ctx.clip();
     for (var x = 0; x < ART_W; x += step) {
       var b = boundaryAt(theme, x + step * 0.5);
-      ctx.drawImage(band, x, 0, step, H, x, Math.round(b), step, H);
+      ctx.drawImage(band, x, 0, step, H, x, Math.round(b) - LIFT, step, H);
     }
     ctx.restore();
     return true;
@@ -942,10 +953,10 @@
     ctx.fillRect(0, 300, ART_W, ART_H - 300);
     ctx.globalCompositeOperation = 'source-over';
 
-    /* 8) 경계 잇기 — 배경 그림 픽셀을 되비쳐 앞마루와 뒤 배경을 한 몸으로 */
-    drawSeamBand(ctx, theme);
-
+    /* 8) 경계 잇기 — 배경 그림 픽셀을 되비쳐 앞마루와 뒤 배경을 한 몸으로
+          (마루 클립 밖에서 그려 경계선 위 3px까지 덮는다 — 위쪽 1px 가로줄 방지) */
     ctx.restore();
+    drawSeamBand(ctx, theme);
   }
 
   /* ---------- 빛줄기 · 빛 입자 ---------- */
