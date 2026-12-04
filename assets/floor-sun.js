@@ -249,6 +249,13 @@
     t.globalCompositeOperation = 'destination-in';
     t.fillStyle = g;
     t.fillRect(0, 0, ART_W, H);
+
+    /* 되비치는 대상이 그림 속 '앞마당'의 옛 마루(노란기 갈색)이므로, 그 색상(hue)만 붉은 옻칠 계열로
+       맞춘다. 명도·채도는 되비침 그대로 두어 경계 아래에서 갈색으로 꺾이지 않게 한다. */
+    t.globalCompositeOperation = 'hue';
+    t.fillStyle = 'rgb(96,34,21)';
+    t.fillRect(0, 0, ART_W, H);
+    t.globalCompositeOperation = 'source-over';
     return cv;
   }
 
