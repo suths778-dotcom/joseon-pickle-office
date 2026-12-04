@@ -433,10 +433,28 @@
     return latBufs;
   }
 
+  /* 지금 캔버스에 보이는 그림 좌표 범위 (object-fit:cover + object-position) */
+  function visibleArtX(ctx) {
+    var cv = ctx.canvas;
+    var w = cv.clientWidth || 0, h = cv.clientHeight || 0;
+    if (!w || !h) return null;
+    var s = Math.max(w / ART_W, h / ART_H);
+    var ox = (w - ART_W * s) * focusFrac();
+    return { left: -ox / s, right: (w - ox) / s, w: w };
+  }
+
   /* 오른쪽 창호의 창살·트인 개구부·기둥을 마루 위로 이어 내린다 */
   function drawSunLattice(ctx, theme) {
     var cfg = SUN[theme] || SUN.anime;
-    var parts = cfg.parts || [];
+    var parts = (cfg.parts || []).slice();
+    /* 폰처럼 화면이 좁아 오른쪽 창호가 화면 밖이면, 화면 오른쪽 끝에서 햇살이 비껴드는 것으로 잡아
+       보이는 마루 안에서도 창살 살집이 제대로 읽히게 한다 (좁은 화면 전용) */
+    var vx = visibleArtX(ctx);
+    if (vx && vx.w <= 640) {
+      var rx = Math.round(vx.right);
+      parts.push({ k: 'lat', a: rx - 150, b: rx + 30, cols: 4, rows: 9, s: 0.95, len: 520, tilt: (cfg.tilt || 0) * 1.1 });
+      parts.push({ k: 'lat', a: rx - 380, b: rx - 300, cols: 2, rows: 6, s: 0.45, len: 460, tilt: (cfg.tilt || 0) * 0.8 });
+    }
     var lc = cfg.light;
     var bufs = latBuffers();
     var L = bufs.light, S = bufs.shadow;
