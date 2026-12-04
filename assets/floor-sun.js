@@ -140,33 +140,35 @@
        · 창틀·창살이 있는 칸   → 격자 빛칸 + 살 그림자 (뒤에선 작고 촘촘, 앞으로 올수록 크게 벌어짐)
        · 창틀 없이 트인 개구부 → 격자 없이 통째로 내리쬐는 햇빛
        · 기둥                  → 마루를 가르는 어두운 그림자 띠
-     좌표는 그림 좌표(1600×900)이고, 창가(위)에서 카메라 쪽(아래)으로 갈수록
-     칸 높이가 1.16배씩 커지며 띠 폭도 넓어진다(원근). */
+     좌표는 그림 좌표(1600×900). 창호의 네 귀퉁이를 호모그래피로 마루에 투영해
+     살 간격이 창가에서 촘촘하고 카메라 쪽으로 갈수록 1.16배씩 벌어지게 그린다.
+     (빛은 반투명 캔버스에 모아 한 번에 screen 합성 → 칸끼리 겹쳐도 자연스럽게 더해진다) */
   var SUN = {
     anime: {
       dirX: -1.70,          /* 아래로 1 내려갈 때 왼쪽으로 1.70 — 해가 오른쪽 위에서 비낀다 */
       len: 430,             /* 벽에서 앞마루까지 그림자가 흐르는 길이(그림 y) */
-      farW: 1.86,           /* 카메라 쪽 끝에서 띠가 벌어지는 배율 */
-      light: [255, 198, 126],
-      cellA: 0.46,          /* 햇빛 칸 밝기 */
-      bayA: 0.26,           /* 트인 개구부의 통햇빛 */
-      mull: 'rgba(40,13,4,',
-      mullA: 0.32,
-      pillar: 'rgba(24,8,2,',
-      pillarA: 0.30,
-      pillarBlur: 9,
+      farW: 1.95,           /* 카메라 쪽 끝에서 띠가 벌어지는 배율 */
+      tilt: -0.17,          /* 벽 바닥선이 화면에서 기우는 정도(오른쪽이 살짝 위로) */
+      light: [255, 199, 126],
+      cellA: 0.30,          /* 햇빛 칸 하나의 밝기 */
+      bayA: 0.17,           /* 트인 개구부의 통햇빛 */
+      soft: 2.2,            /* 빛층 번짐(그림 px) */
+      mull: 'rgba(36,11,3,',
+      mullA: 0.30,
+      pillar: 'rgba(18,5,1,',
+      pillarA: 0.26,
       parts: [
         /* 창틀·창살 있는 창호 (뒤쪽 작은 창들 → 오른쪽 큰 창) */
-        { k: 'lat', a: 588, b: 642, cols: 3, rows: 5, s: 0.40 },
+        { k: 'lat', a: 588, b: 642, cols: 2, rows: 5, s: 0.40 },
         { k: 'lat', a: 662, b: 718, cols: 3, rows: 6, s: 0.48 },
-        { k: 'lat', a: 748, b: 814, cols: 4, rows: 6, s: 0.55 },
+        { k: 'lat', a: 748, b: 814, cols: 3, rows: 7, s: 0.55 },
         { k: 'lat', a: 874, b: 912, cols: 2, rows: 5, s: 0.42 },
         /* 창틀 없이 활짝 트인 대청 개구부 — 격자 없는 통햇빛 */
         { k: 'bay', a: 934, b: 1090, s: 1.0 },
         /* 오른쪽 큰 창살 창호 + 그 뒤쪽 창 */
-        { k: 'lat', a: 1166, b: 1322, cols: 5, rows: 7, s: 1.0 },
+        { k: 'lat', a: 1166, b: 1322, cols: 5, rows: 8, s: 1.0 },
         { k: 'lat', a: 1386, b: 1424, cols: 2, rows: 6, s: 0.55 },
-        { k: 'lat', a: 1518, b: 1600, cols: 4, rows: 7, s: 0.80 },
+        { k: 'lat', a: 1518, b: 1600, cols: 3, rows: 7, s: 0.80 },
         /* 기둥 — 어두운 그림자 띠 (앞쪽 큰 기둥은 발치가 더 아래) */
         { k: 'pil', a: 714, b: 760, s: 0.45 },
         { k: 'pil', a: 820, b: 876, s: 0.60 },
@@ -179,15 +181,16 @@
     webtoon: {
       dirX: -1.55,
       len: 360,
-      farW: 1.78,
+      farW: 1.80,
+      tilt: -0.13,
       light: [206, 216, 244],   /* 등잔·달빛이 창살을 통과한 옅은 푸른 빛 */
-      cellA: 0.15,
-      bayA: 0.12,
-      mull: 'rgba(6,3,2,',
+      cellA: 0.13,
+      bayA: 0.10,
+      soft: 2.0,
+      mull: 'rgba(5,2,1,',
       mullA: 0.34,
-      pillar: 'rgba(4,2,1,',
-      pillarA: 0.42,
-      pillarBlur: 8,
+      pillar: 'rgba(3,1,1,',
+      pillarA: 0.40,
       parts: [
         { k: 'lat', a: 892, b: 978, cols: 4, rows: 6, s: 0.85 },
         { k: 'lat', a: 1000, b: 1058, cols: 3, rows: 6, s: 0.8 },
@@ -197,7 +200,7 @@
         { k: 'lat', a: 1310, b: 1358, cols: 2, rows: 6, s: 0.8 },
         { k: 'lat', a: 1388, b: 1422, cols: 2, rows: 6, s: 0.7 },
         { k: 'lat', a: 1438, b: 1500, cols: 4, rows: 7, s: 0.95 },
-        { k: 'lat', a: 1518, b: 1582, cols: 4, rows: 7, s: 0.9 },
+        { k: 'lat', a: 1518, b: 1582, cols: 3, rows: 7, s: 0.9 },
         { k: 'pil', a: 978, b: 1000, s: 0.6 },
         { k: 'pil', a: 1058, b: 1080, s: 0.6 },
         { k: 'pil', a: 1124, b: 1158, s: 0.65 },
@@ -263,173 +266,120 @@
     ctx.lineTo(0, ART_H);
     ctx.closePath();
   }
-  /* 창살 패턴의 한 점 — t: 창가(0) → 앞마루(1), u: 띠의 왼쪽(0) → 오른쪽(1) */
-  function sunPoint(p, cfg, y0, t, u) {
-    var len = p.len || cfg.len;
-    var farW = p.farW || cfg.farW;
-    var w0 = p.b - p.a;
-    var cx0 = (p.a + p.b) * 0.5;
-    var w = w0 * (1 + (farW - 1) * t);
-    return [
-      cx0 + cfg.dirX * len * t + (u - 0.5) * w,
-      y0 + len * t
-    ];
-  }
-  function sunQuad(ctx, p, cfg, y0, t0, t1, u0, u1) {
-    var q0 = sunPoint(p, cfg, y0, t0, u0);
-    var q1 = sunPoint(p, cfg, y0, t1, u0);
-    var q2 = sunPoint(p, cfg, y0, t1, u1);
-    var q3 = sunPoint(p, cfg, y0, t0, u1);
-    ctx.beginPath();
-    ctx.moveTo(q0[0], q0[1]);
-    ctx.lineTo(q1[0], q1[1]);
-    ctx.lineTo(q2[0], q2[1]);
-    ctx.lineTo(q3[0], q3[1]);
-    ctx.closePath();
-  }
-  /* 창가에서 멀어질수록 칸이 1.16배씩 커지는 원근 분포 */
+  /* 창가(0) → 앞마루(1) 사이를 1.16배씩 벌어지는 등비로 나눈 위치 */
   function sunRow(i, n) {
     var r = 1.16;
     return (Math.pow(r, i) - 1) / (Math.pow(r, n) - 1);
   }
 
-  function beamPath(ctx, b) {
-    ctx.beginPath();
-    ctx.moveTo(b[0][0], b[0][1]);
-    ctx.lineTo(b[1][0], b[1][1]);
-    ctx.lineTo(b[2][0], b[2][1]);
-    ctx.lineTo(b[3][0], b[3][1]);
-    ctx.closePath();
-  }
-
-  /* ---------- 경계 잇기: 배경 그림을 옻칠 마루에 되비춘다 ---------- */
-  var imgCache = {}, bandCache = {};
-
-  function seatedNow() {
-    var art = document.querySelector('.hall-art');
-    return !!(art && art.classList.contains('seat-on'));
-  }
-  function themeName() {
-    var t = document.documentElement.getAttribute('data-theme');
-    return (t === 'webtoon') ? 'webtoon' : 'anime';
-  }
-  function bgSrc(theme) {
-    return 'assets/themes/' + theme + '/' + (seatedNow() ? 'room-seated.jpg' : 'room.jpg');
-  }
-  function loadedImage(src) {
-    var rec = imgCache[src];
-    if (!rec) {
-      var im = new Image();
-      rec = imgCache[src] = { img: im, ready: false };
-      im.onload = function () { rec.ready = true; schedule(); };
-      im.onerror = function () { /* 배경을 못 읽으면 띠 없이 그린다 */ };
-      im.decoding = 'async';
-      im.src = src;
+  /* 네 귀퉁이 P0(0,0)·P1(1,0)·P2(1,1)·P3(0,1) → 마루 위 사각형으로 가는 투영.
+     살 간격이 원근에 따라 벌어지고, 살선은 그대로 곧게 남는다. */
+  function homography(P0, P1, P2, P3) {
+    var dx1 = P1[0] - P2[0], dx2 = P3[0] - P2[0], dx3 = P0[0] - P1[0] + P2[0] - P3[0];
+    var dy1 = P1[1] - P2[1], dy2 = P3[1] - P2[1], dy3 = P0[1] - P1[1] + P2[1] - P3[1];
+    var g = 0, h = 0;
+    var den = dx1 * dy2 - dx2 * dy1;
+    if ((dx3 !== 0 || dy3 !== 0) && Math.abs(den) > 1e-9) {
+      g = (dx3 * dy2 - dx2 * dy3) / den;
+      h = (dx1 * dy3 - dx3 * dy1) / den;
     }
-    return rec.ready ? rec.img : null;
+    var a = P1[0] - P0[0] + g * P1[0];
+    var b = P3[0] - P0[0] + h * P3[0];
+    var c = P0[0];
+    var d = P1[1] - P0[1] + g * P1[1];
+    var e = P3[1] - P0[1] + h * P3[1];
+    var f = P0[1];
+    return function (u, v) {
+      var w = g * u + h * v + 1;
+      if (!w) w = 1e-6;
+      return [(a * u + b * v + c) / w, (d * u + e * v + f) / w];
+    };
   }
 
-  /* 경계 바로 위 H 픽셀을 위아래로 뒤집어, 경계에서 1 → 아래로 0 으로 사그라지는 띠 */
-  function buildBand(img, theme) {
-    var cfg = TONE[theme] || TONE.anime;
-    var H = Math.max(24, Math.min(120, Math.round(cfg.bandH || 58)));
-    var cv = document.createElement('canvas');
-    cv.width = ART_W; cv.height = H;
-    var t = cv.getContext('2d');
-    if (!t) return null;
-    var step = 8;
-    for (var x = 0; x < ART_W; x += step) {
-      var b = boundaryAt(theme, x + step * 0.5);
-      var sy = clamp(Math.round(b) - H, 0, Math.max(0, (img.naturalHeight || ART_H) - H));
-      t.save();
-      t.translate(x, 0);
-      t.scale(1, -1);
-      t.drawImage(img, x, sy, step, H, 0, -H, step, H);
-      t.restore();
-    }
-    /* 되비치는 대상이 그림 속 '앞마당'의 옛 마루(노란기 갈색)이므로, 띠의 색상(hue)만 그 화풍의
-       옻칠 마루 색(TONE[*].map) 계열로 맞춘다. 명도·채도는 되비침 그대로 두어
-       경계 아래에서 갈색으로 꺾이지 않고 앞마루로 이어지게 한다.
-       (hue 혼합은 불투명으로 칠해지므로 반드시 색 보정을 먼저 하고, 사라지는 띠는 그 뒤에 준다) */
-    var tb = toneAt(theme, 800);
-    t.globalCompositeOperation = 'hue';
-    t.fillStyle = 'rgb(' + Math.round(tb[0]) + ',' + Math.round(tb[1]) + ',' + Math.round(tb[2]) + ')';
-    t.fillRect(0, 0, ART_W, H);
-
-    var g = t.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, 'rgba(0,0,0,1)');
-    g.addColorStop(0.26, 'rgba(0,0,0,0.66)');
-    g.addColorStop(0.58, 'rgba(0,0,0,0.26)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    t.globalCompositeOperation = 'destination-in';
-    t.fillStyle = g;
-    t.fillRect(0, 0, ART_W, H);
-    t.globalCompositeOperation = 'source-over';
-    return cv;
+  /* 창호(또는 기둥)의 벽 위 자리 → 마루 위 투영 */
+  function sunMap(theme, p, cfg) {
+    var w = p.b - p.a;
+    var len = p.len || cfg.len;
+    var farW = p.farW || cfg.farW;
+    var tilt = (p.tilt != null ? p.tilt : cfg.tilt);
+    var yL = (p.y != null) ? p.y : boundaryAt(theme, (p.a + p.b) * 0.5) + 3;
+    var yR = yL + tilt * w;            /* 벽 바닥선이 화면에서 기우는 만큼 */
+    var ex = (farW - 1) * w * 0.5;
+    var P0 = [p.a, yL];
+    var P1 = [p.b, yR];
+    var P3 = [P0[0] + cfg.dirX * len - ex, P0[1] + len - tilt * ex];
+    var P2 = [P1[0] + cfg.dirX * len + ex, P1[1] + len + tilt * ex];
+    return homography(P0, P1, P2, P3);
   }
 
-  function drawSeamBand(ctx, theme) {
-    var img = loadedImage(bgSrc(theme));
-    if (!img) return false;
-    var key = theme + '|' + (img.currentSrc || img.src || '');
-    var band = bandCache[key];
-    if (!band) {
-      band = buildBand(img, theme);
-      if (!band) return false;
-      bandCache[key] = band;
-    }
-    var H = band.height, step = 8;
-    ctx.save();
-    for (var x = 0; x < ART_W; x += step) {
-      var b = boundaryAt(theme, x + step * 0.5);
-      ctx.drawImage(band, x, 0, step, H, x, Math.round(b), step, H);
-    }
-    ctx.restore();
-    return true;
+  function polyPath(c, q) {
+    c.beginPath();
+    c.moveTo(q[0][0], q[0][1]);
+    for (var k = 1; k < q.length; k++) c.lineTo(q[k][0], q[k][1]);
+    c.closePath();
   }
 
-  /* ---------- 마루 ---------- */
-  function sunPartBase(theme, p) {
-    if (p.y != null) return p.y;
-    return boundaryAt(theme, (p.a + p.b) * 0.5) + 4;
+  /* 빛·그림자를 모아 그리는 반투명 캔버스 (그림 좌표 0.5배) */
+  var latBufs = null;
+  function latBuffers() {
+    if (latBufs) return latBufs;
+    function mk() {
+      var c = document.createElement('canvas');
+      c.width = Math.round(ART_W * 0.5);
+      c.height = Math.round(ART_H * 0.5);
+      var x = c.getContext('2d');
+      if (x) {
+        x.setTransform(0.5, 0, 0, 0.5, 0, 0);
+        x.clearRect(0, 0, ART_W, ART_H);
+      }
+      return { cv: c, ctx: x };
+    }
+    latBufs = { light: mk(), shadow: mk() };
+    return latBufs;
   }
 
   /* 오른쪽 창호의 창살·트인 개구부·기둥을 마루 위로 이어 내린다 */
   function drawSunLattice(ctx, theme) {
     var cfg = SUN[theme] || SUN.anime;
     var parts = cfg.parts || [];
-    var lc = cfg.light, i, j, p;
+    var lc = cfg.light;
+    var bufs = latBuffers();
+    var L = bufs.light, S = bufs.shadow;
+    if (!L.ctx || !S.ctx) return;
+    L.ctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    S.ctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    L.ctx.clearRect(0, 0, ART_W, ART_H);
+    S.ctx.clearRect(0, 0, ART_W, ART_H);
+    L.ctx.globalCompositeOperation = 'lighter';
+    var i, j;
 
-    /* 1) 햇빛 칸 — 살 사이로 떨어진 빛 (screen) */
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
+    /* 1) 햇빛 — 창살 칸과 트인 개구부의 통햇빛 */
     for (i = 0; i < parts.length; i++) {
-      p = parts[i];
+      var p = parts[i];
       if (p.k === 'pil') continue;
-      var y0 = sunPartBase(theme, p);
-      var plen = p.len || cfg.len;
+      var map = sunMap(theme, p, cfg);
 
       if (p.k === 'bay') {
-        /* 창틀 없이 활짝 트인 개구부 — 격자 없이 통째로 내리쬐는 햇빛 */
-        var gb = ctx.createLinearGradient(0, y0, 0, y0 + plen);
-        gb.addColorStop(0, rgba(lc, (cfg.bayA * p.s * 0.55).toFixed(3)));
-        gb.addColorStop(0.30, rgba(lc, (cfg.bayA * p.s).toFixed(3)));
-        gb.addColorStop(0.72, rgba(lc, (cfg.bayA * p.s * 0.62).toFixed(3)));
+        var qb = [map(0.03, 0.05), map(0.97, 0.05), map(0.97, 1), map(0.03, 1)];
+        var gb = L.ctx.createLinearGradient(0, qb[0][1], 0, qb[3][1]);
+        gb.addColorStop(0, rgba(lc, (cfg.bayA * p.s * 0.7).toFixed(3)));
+        gb.addColorStop(0.32, rgba(lc, (cfg.bayA * p.s).toFixed(3)));
+        gb.addColorStop(0.80, rgba(lc, (cfg.bayA * p.s * 0.45).toFixed(3)));
         gb.addColorStop(1, rgba(lc, 0));
-        ctx.fillStyle = gb;
-        sunQuad(ctx, p, cfg, y0, 0, 1, 0, 1);
-        ctx.fill();
+        L.ctx.fillStyle = gb;
+        polyPath(L.ctx, qb);
+        L.ctx.fill();
         /* 살이 없으니 길게 뻗는 빛줄기 두어 줄 */
         for (var bi = 0; bi < 3; bi++) {
-          var bu0 = 0.10 + bi * 0.30, bu1 = bu0 + 0.22;
-          var gs = ctx.createLinearGradient(0, y0, 0, y0 + plen);
-          gs.addColorStop(0, rgba(lc, 0));
-          gs.addColorStop(0.34, rgba(lc, (0.10 * p.s).toFixed(3)));
-          gs.addColorStop(0.78, rgba(lc, (0.05 * p.s).toFixed(3)));
-          gs.addColorStop(1, rgba(lc, 0));
-          ctx.fillStyle = gs;
-          sunQuad(ctx, p, cfg, y0, 0.02, 1, bu0, bu1);
-          ctx.fill();
+          var bu0 = 0.12 + bi * 0.30, bu1 = bu0 + 0.20;
+          var qt = [map(bu0, 0.05), map(bu1, 0.05), map(bu1, 1), map(bu0, 1)];
+          var gt = L.ctx.createLinearGradient(0, qt[0][1], 0, qt[3][1]);
+          gt.addColorStop(0, rgba(lc, 0));
+          gt.addColorStop(0.38, rgba(lc, (0.055 * p.s).toFixed(3)));
+          gt.addColorStop(1, rgba(lc, 0));
+          L.ctx.fillStyle = gt;
+          polyPath(L.ctx, qt);
+          L.ctx.fill();
         }
         continue;
       }
@@ -438,73 +388,87 @@
       var rows = p.rows || 6, cols = p.cols || 3;
       for (var ri = 0; ri < rows; ri++) {
         var t0 = sunRow(ri, rows), t1 = sunRow(ri + 1, rows);
-        var gt0 = t0 + (t1 - t0) * 0.10, gt1 = t1 - (t1 - t0) * 0.10;
-        var tm = (gt0 + gt1) * 0.5;
-        var fade = 1 - 0.42 * tm;                 /* 창가에서 멀어질수록 옅게 */
+        var gt0 = t0 + (t1 - t0) * 0.09, gt1 = t1 - (t1 - t0) * 0.09;
+        var tm = (t0 + t1) * 0.5;
+        var fade = Math.pow(1 - tm, 0.80);            /* 창가에서 멀어질수록 옅게 */
         for (j = 0; j < cols; j++) {
-          var u0 = (j + 0.10) / cols, u1 = (j + 0.90) / cols;
-          var a = cfg.cellA * p.s * fade * (0.62 + 0.76 * rand(i * 31 + ri, j * 17 + 3));
+          var u0 = (j + 0.11) / cols, u1 = (j + 0.89) / cols;
+          var a = cfg.cellA * p.s * fade * (0.70 + 0.62 * rand(i * 13 + ri, j * 29 + 5));
           if (a <= 0.004) continue;
-          var gc = ctx.createLinearGradient(0, y0 + plen * gt0, 0, y0 + plen * gt1);
-          gc.addColorStop(0, rgba(lc, a.toFixed(3)));
-          gc.addColorStop(1, rgba(lc, (a * 0.70).toFixed(3)));
-          ctx.fillStyle = gc;
-          sunQuad(ctx, p, cfg, y0, gt0, gt1, u0, u1);
-          ctx.fill();
+          if (a > 0.55) a = 0.55;
+          var qq = [map(u0, gt0), map(u1, gt0), map(u1, gt1), map(u0, gt1)];
+          var gq = L.ctx.createLinearGradient(0, qq[0][1], 0, qq[3][1]);
+          gq.addColorStop(0, rgba(lc, a.toFixed(3)));
+          gq.addColorStop(1, rgba(lc, (a * 0.62).toFixed(3)));
+          L.ctx.fillStyle = gq;
+          polyPath(L.ctx, qq);
+          L.ctx.fill();
         }
       }
     }
-    ctx.restore();
+    L.ctx.globalCompositeOperation = 'source-over';
 
     /* 2) 살 그림자 · 기둥 그림자 띠 — 마루를 가르는 어두운 띠 */
-    ctx.save();
+    S.ctx.globalCompositeOperation = 'source-over';
+    S.ctx.lineCap = 'butt';
     for (i = 0; i < parts.length; i++) {
-      p = parts[i];
-      var by0 = sunPartBase(theme, p);
+      var pp = parts[i];
+      var pm2 = sunMap(theme, pp, cfg);
 
-      if (p.k === 'pil') {
-        var pl = p.len || cfg.len * 0.95;
-        ctx.filter = 'blur(' + bl(p.blur || cfg.pillarBlur) + ')';
-        var gp = ctx.createLinearGradient(0, by0, 0, by0 + pl);
-        gp.addColorStop(0, cfg.pillar + (cfg.pillarA * p.s).toFixed(3) + ')');
-        gp.addColorStop(0.55, cfg.pillar + (cfg.pillarA * p.s * 0.72).toFixed(3) + ')');
-        gp.addColorStop(1, cfg.pillar + '0)');
-        ctx.fillStyle = gp;
-        sunQuad(ctx, p, cfg, by0, 0, 1, 0, 1);
-        ctx.fill();
-        ctx.filter = 'none';
+      if (pp.k === 'pil') {
+        var pq = [pm2(0, 0), pm2(1, 0), pm2(1, 1), pm2(0, 1)];
+        var gc = S.ctx.createLinearGradient(pq[0][0], pq[0][1], pq[1][0], pq[1][1]);
+        var pa = cfg.pillarA * pp.s;
+        gc.addColorStop(0, cfg.pillar + '0)');
+        gc.addColorStop(0.20, cfg.pillar + (pa * 0.55).toFixed(3) + ')');
+        gc.addColorStop(0.5, cfg.pillar + pa.toFixed(3) + ')');
+        gc.addColorStop(0.80, cfg.pillar + (pa * 0.55).toFixed(3) + ')');
+        gc.addColorStop(1, cfg.pillar + '0)');
+        S.ctx.fillStyle = gc;
+        polyPath(S.ctx, pq);
+        S.ctx.fill();
         continue;
       }
-      if (p.k !== 'lat') continue;
+      if (pp.k !== 'lat') continue;
 
-      var rn = p.rows || 6, cn = p.cols || 3;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = cfg.mull + (cfg.mullA * p.s).toFixed(3) + ')';
+      var rn = pp.rows || 6, cn = pp.cols || 3;
+      var w = pp.b - pp.a;
+      S.ctx.strokeStyle = cfg.mull + (cfg.mullA * pp.s).toFixed(3) + ')';
+      S.ctx.fillStyle = cfg.mull + (cfg.mullA * pp.s).toFixed(3) + ')';
       /* 가로 살 그림자 */
       for (var sj = 1; sj < rn; sj++) {
         var tt = sunRow(sj, rn);
-        var pa = sunPoint(p, cfg, by0, tt, 0);
-        var pb = sunPoint(p, cfg, by0, tt, 1);
-        ctx.lineWidth = 1.4 + 3.6 * tt;
-        ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke();
+        var sa = pm2(0, tt), sb = pm2(1, tt);
+        S.ctx.lineWidth = 0.9 + 2.6 * tt;
+        S.ctx.beginPath(); S.ctx.moveTo(sa[0], sa[1]); S.ctx.lineTo(sb[0], sb[1]); S.ctx.stroke();
       }
-      /* 세로 살 그림자 */
+      /* 세로 살 그림자 — 앞으로 갈수록 굵어지게 사다리꼴로 */
       for (var sc = 1; sc < cn; sc++) {
         var uu = sc / cn;
-        var pc = sunPoint(p, cfg, by0, 0, uu);
-        var pd = sunPoint(p, cfg, by0, 1, uu);
-        ctx.lineWidth = 1.2 + 2.4;
-        ctx.beginPath(); ctx.moveTo(pc[0], pc[1]); ctx.lineTo(pd[0], pd[1]); ctx.stroke();
+        var hn = 0.55 / w, hf = 1.55 / w;
+        var sq = [pm2(uu - hn, 0), pm2(uu + hn, 0), pm2(uu + hf, 1), pm2(uu - hf, 1)];
+        polyPath(S.ctx, sq);
+        S.ctx.fill();
       }
-      /* 창틀 테두리 — 창 양옆 기둥 쪽 살 */
+      /* 창틀 테두리 — 창 양옆 */
       for (var edge = 0; edge < 2; edge++) {
         var ue = edge ? 1 : 0;
-        var pe0 = sunPoint(p, cfg, by0, 0, ue);
-        var pe1 = sunPoint(p, cfg, by0, 1, ue);
-        ctx.lineWidth = 3.4;
-        ctx.beginPath(); ctx.moveTo(pe0[0], pe0[1]); ctx.lineTo(pe1[0], pe1[1]); ctx.stroke();
+        var du = (edge ? -1 : 1) * 1.6 / w;
+        var eq = [pm2(ue, 0), pm2(ue + du, 0), pm2(ue + du, 1), pm2(ue, 1)];
+        polyPath(S.ctx, eq);
+        S.ctx.fill();
       }
     }
+
+    /* 3) 마루 위에 얹기 — 빛은 screen, 그림자는 그대로 */
+    ctx.save();
+    ctx.filter = 'blur(' + bl(cfg.soft) + ')';
+    ctx.globalCompositeOperation = 'screen';
+    ctx.drawImage(L.cv, 0, 0, L.cv.width, L.cv.height, 0, 0, ART_W, ART_H);
+    ctx.filter = 'blur(' + bl(0.9) + ')';
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(S.cv, 0, 0, S.cv.width, S.cv.height, 0, 0, ART_W, ART_H);
+    ctx.filter = 'none';
     ctx.restore();
   }
 
