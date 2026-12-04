@@ -122,12 +122,15 @@
                              그림자와 같은 각(≈40°). 가로 살 방향과 확실히 갈라져 격자가 읽힌다 */
       band: 26,           /* 결을 떼어내는 국소 기준 반경(그림 px) — 창살 띠 폭에 맞춤 */
       broad: 92,          /* 창가 밝기 흐름 기준 반경 */
-      sK: 0.95,           /* 그림자 세기 */
-      lK: 0.26,           /* 밝은 흐름 세기 */
-      spread: 14,         /* 빛 진행 방향으로 결을 늘여 길게 (그림 px) */
+      ss: 16,             /* 그림자 결 정규화 */
+      ls: 12,             /* 밝은 결 정규화 */
+      sK: 1.00,           /* 그림자 세기 */
+      lK: 0.34,           /* 밝은 결 세기 */
+      bK: 0.20,           /* 넓은 창가 빛 세기 */
+      spread: 30,         /* 빛 진행 방향으로 결을 늘여 길게 (그림 px) */
       envK: 0.34,         /* 창가에서 멀어질수록 옅어지는 정도 */
-      warm: [255, 196, 124],
-      shade: [34, 9, 2],
+      warm: [255, 160, 80],
+      shade: [140, 140, 140],
       bay: { a: 934, b: 1090, a2: 0.10, len: 380 },   /* 트인 대청 — 통햇빛 */
       air: 1.0
     },
@@ -135,12 +138,15 @@
       dirX: -0.80,
       band: 22,
       broad: 86,
-      sK: 0.98,
-      lK: 0.30,
-      spread: 16,
+      ss: 18,
+      ls: 14,
+      sK: 1.00,
+      lK: 0.40,
+      bK: 0.16,
+      spread: 34,
       envK: 0.30,
       warm: [176, 202, 240],   /* 등잔·달빛이 창살을 통과한 옅은 푸른 빛 */
-      shade: [2, 2, 3],
+      shade: [150, 150, 156],
       bay: { a: 1090, b: 1200, a2: 0.09, len: 360 },
       air: 0.42
     }
@@ -321,21 +327,29 @@
         var t = s / LMAX; if (t > 1) t = 1;
         var env = (1 - cfg.envK * Math.pow(t, 1.35)) * (1 - 0.5 * smoothstepJs(0.58, 1, t));
 
-        /* 그림자 — 주변보다 어두운 결(창살 그림자) */
-        var det = near[idx] - lum[idx];
-        var sa = det > 0 ? det / 30 : 0;
-        if (sa > 1.35) sa = 1.35;
+        /* 결 — 주변(26px)보다 어두우면 창살 그림자, 밝으면 창가에서 든 빛 */
+        var det = lum[idx] - near[idx];
+        var sa = det < 0 ? (-det / cfg.ss) : 0;
+        if (sa > 1.2) sa = 1.2;
         sa *= cfg.sK * env;
-        /* 밝은 흐름 — 창가에서 번지는 반사광. 얇은 선(금테 등)은 wide 기준으로 걸러낸다 */
-        var lb = lum[idx] - wide[idx];
-        var la = lb > 0 ? lb / 70 : 0;
+        var la = det > 0 ? (det / cfg.ls) : 0;
         if (la > 1.2) la = 1.2;
         la *= cfg.lK * env;
+        /* 넓은 창가 빛 — 창가에서 크게 번지는 따뜻한 밝기 흐름 */
+        var ba = (lum[idx] - wide[idx]) > 0 ? (lum[idx] - wide[idx]) / 60 : 0;
+        if (ba > 1.2) ba = 1.2;
+        ba *= cfg.bK * env;
 
         if (sa > 0.004) {
           var k = idx * 4;
           sd[k] = shc[0]; sd[k + 1] = shc[1]; sd[k + 2] = shc[2];
           sd[k + 3] = (sa > 1 ? 1 : sa) * 255;
+        }
+        if (ba > 0.004) {
+          var m2 = idx * 4;
+          ld[m2] = wmc[0]; ld[m2 + 1] = wmc[1]; ld[m2 + 2] = wmc[2];
+          var baA = ba > 1 ? 1 : ba;
+          ld[m2 + 3] = baA * 255;
         }
         if (la > 0.004) {
           var m = idx * 4;
@@ -386,11 +400,11 @@
     var adx = -cfg.dirX;
 
     /* 1) 창살 그림자 — 그림에 그려진 그 결 그대로, 창가에서 멀수록 넓게 풀린다 */
-    smear(ctx, rec.shadow, adx, cfg.spread, 1, 'source-over', 0);
-    smear(ctx, rec.shadow, adx, cfg.spread * 4.5, 0.5, 'source-over', 3.2);
+    smear(ctx, rec.shadow, adx, cfg.spread, 1, 'multiply', 0);
+    smear(ctx, rec.shadow, adx, cfg.spread * 3.4, 0.35, 'multiply', 2.4);
 
     /* 2) 창가 반사광 — 따뜻한 빛이 앞마루까지 길게 흘러내린다 */
-    smear(ctx, rec.light, adx, cfg.spread, 1, 'screen', 0);
+    smear(ctx, rec.light, adx, cfg.spread, 1, 'screen', 0.8);
 
     /* 3) 트인 대청에서 통째로 쏟아지는 햇빛 — 가장자리 없이 부드럽게 */
     var bay = cfg.bay;
