@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-theme="anime">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>피클 비서실 · 조선 궁궐 웹 오피스</title>
 <script>window.__ERR__=[];addEventListener('error',function(e){try{window.__ERR__.push(String((e&&e.message)||e))}catch(x){}});addEventListener('unhandledrejection',function(e){try{window.__ERR__.push('rejection: '+String(e&&e.reason))}catch(x){}});</script>
-<meta name="description" content="조선 궁궐 버전 피클 합동 웹 오피스(비서실) — 어전·집현전·홍문관 세 탭에서 삼정승과 대화하고 회의하고 일감을 쌓습니다. 극장판 애니 · 트렌디 웹툰 두 화풍을 한 번에 전환합니다.">
+<meta name="description" content="조선 궁궐 버전 피클 합동 웹 오피스(비서실) — 어전·집현전·홍문관 세 탭에서 삼정승과 대화하고 회의하고 일감을 쌓습니다. 극장판 애니 화풍의 어전 무대.">
 <meta name="theme-color" content="#2f1d0e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -69,8 +69,6 @@
     .tagline,.clock{display:none}
     .mode-badge{font-size:.6rem;padding:2px 6px}
     .btn-settings{font-size:.72rem;padding:5px 8px}
-    .theme-label{display:none}
-    #themeBtn{padding:5px 7px}
   }
   @media (max-width:380px){
     .mode-badge{display:none}
@@ -146,14 +144,9 @@
     -webkit-tap-highlight-color:transparent;overflow:visible;text-align:center}
   .actor .body{position:absolute;inset:0;display:block;pointer-events:none}
   .actor .fig{position:absolute;inset:0;display:block;transform-origin:50% 100%;transform:scaleX(var(--face,1));
-    filter:drop-shadow(0 3px 3px rgba(40,20,4,.42))}
-  /* 화풍별 조명 동조 — 오려 붙인 스티커가 아니라 배경 빛 속에 서 있게 */
-  [data-theme="anime"] .actor .fig{
+    /* 조명 동조 — 오려 붙인 스티커가 아니라 배경 빛 속에 서 있게 */
     filter:sepia(.14) saturate(1.06) brightness(.97) contrast(1.03)
       drop-shadow(0 3px 4px rgba(60,32,8,.42)) drop-shadow(0 0 6px rgba(255,200,120,.25))}
-  [data-theme="webtoon"] .actor .fig{
-    filter:brightness(.88) contrast(1.12) saturate(1.04)
-      drop-shadow(0 4px 10px rgba(0,0,0,.65)) drop-shadow(0 0 5px rgba(255,170,70,.14))}
   .actor .fig img{display:none;width:100%;height:100%;object-fit:contain;object-position:50% 100%;
     pointer-events:none;user-select:none;-webkit-user-drag:none}
   .actor .fig img.on{display:block}
@@ -188,13 +181,8 @@
   .actor.bow-sprite.bowing .fig{animation:none !important}
   @keyframes fig-land{0%{transform:scaleX(var(--face,1)) scale(1.06,.92)}60%{transform:scaleX(var(--face,1)) scale(.98,1.03)}100%{transform:scaleX(var(--face,1)) scale(1,1)}}
   @keyframes fig-point{0%,100%{transform:scaleX(var(--face,1)) rotate(0) scale(1)}35%{transform:scaleX(var(--face,1)) rotate(-2.4deg) scale(1.035)}}
-  .actor.pointing .fig{filter:drop-shadow(0 3px 3px rgba(40,20,4,.42)) drop-shadow(0 0 7px rgba(255,214,120,.55))}
-  [data-theme="anime"] .actor.pointing .fig{
-    filter:sepia(.14) saturate(1.06) brightness(.97) contrast(1.03)
-      drop-shadow(0 3px 4px rgba(60,32,8,.42)) drop-shadow(0 0 8px rgba(255,214,120,.6))}
-  [data-theme="webtoon"] .actor.pointing .fig{
-    filter:brightness(.9) contrast(1.12) saturate(1.04)
-      drop-shadow(0 4px 10px rgba(0,0,0,.65)) drop-shadow(0 0 8px rgba(255,214,120,.6))}
+  .actor.pointing .fig{filter:sepia(.14) saturate(1.06) brightness(.97) contrast(1.03)
+    drop-shadow(0 3px 4px rgba(60,32,8,.42)) drop-shadow(0 0 8px rgba(255,214,120,.6))}
 
   /* 발 밑에 닿는 타원 그림자 — 바닥을 딛고 선 느낌 */
   .actor .shadow{position:absolute;left:50%;bottom:0;width:88%;height:15px;border-radius:50%;
@@ -615,7 +603,6 @@
     <div class="header-right">
       <span class="clock" id="clock">--:-- 경</span>
       <span class="mode-badge local" id="modeBadge">한지 모드 · 로컬</span>
-      <button class="btn-settings" id="themeBtn" type="button">🎨 극장판 애니</button>
       <button class="btn-settings" id="openSettings" type="button">⚙️ 설정</button>
     </div>
   </div>
@@ -758,7 +745,7 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script src="assets/floor-sun.js?v=20261204king4"></script>
-<script src="app.js?v=20261204king4"></script>
+<script src="assets/floor-sun.js?v=20261204single1"></script>
+<script src="app.js?v=20261204single1"></script>
 </body>
 </html>

@@ -6,8 +6,8 @@
 각 프레임의 위쪽 18%(머리·사모) 알파 중심을 캔버스 한가운데에 두고,
 모든 프레임을 같은 캔버스 폭으로 저장해 <img> 가 같은 자리에 놓이게 한다.
 
-사용: python3 tools/align_frames.py            (전 테마·전 인물)
-      python3 tools/align_frames.py <테마>      (anime|webtoon)
+사용: python3 tools/align_frames.py            (전 인물)
+      python3 tools/align_frames.py <테마>      (anime)
 원본은 tmp/themes-orig 에 백업해 둔다(처음 한 번).
 """
 import sys
@@ -75,7 +75,7 @@ def main():
     if not os.path.exists(backup) and os.path.exists('assets/themes'):
         shutil.copytree('assets/themes', backup)
         print('backup ->', backup)
-    themes = [sys.argv[1]] if len(sys.argv) > 1 else ['anime', 'webtoon']
+    themes = [sys.argv[1]] if len(sys.argv) > 1 else ['anime']
     for t in themes:
         for a in ['sosin', 'claude', 'gemini', 'king']:
             align_actor(t, a)

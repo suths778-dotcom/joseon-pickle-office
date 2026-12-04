@@ -580,83 +580,48 @@ async function callAI(history, seatId, opts) {
 }
 
 /* =====================================================================
-   궁궐 그림 · 아바타 (화풍 테마 두 벌)
+   궁궐 그림 · 아바타 (극장판 애니 화풍 한 벌)
    =====================================================================
-   전하가 고른 두 화풍을 한 화면에서 갈아입는다.
-   - anime   : 극장판 애니메이션풍 (밝은 색감 · 셀화)
-   - webtoon : 트렌디 웹툰풍 (검붉은 금장 · 광택)
-   각 테마 폴더에 room.jpg 와 캐릭터 5종(투명 PNG·높이 440px)을 둔다. */
-var THEME_KEY = 'josen.theme.v1';
-var SPRITE_VER = '20261204king4';
+   어전 무대는 극장판 애니메이션풍(밝은 색감 · 셀화) 한 화풍만 쓴다.
+   assets/themes/anime/ 폴더에 room.jpg 와 캐릭터 5종(투명 PNG·높이 440px)을 둔다. */
+var SPRITE_VER = '20261204single1';
 /* geom 은 그림 좌표(1200×675)로 적는다.
    floor    = 발이 디뎌도 되는 마루 영역(계단 턱·단상 아래 넓은 마루만)
    yFar/yNear = 마루의 먼 끝·가까운 끝(원근 크기 기준)
    seatHead = 어좌에 앉은 전하의 관(이름표·말풍선 자리), kingStand = 어좌에서 내려와 서는 마루 자리 */
-var THEMES = {
-  anime: {
-    id: 'anime', label: '극장판 애니', short: '애니', dir: 'assets/themes/anime/',
-    geom: {
-      floor: [[0, 338], [70, 336], [92, 349], [392, 349], [430, 326], [700, 310], [900, 308], [1080, 320], [1200, 337], [1200, 648], [0, 648]],
-      /* 어좌 단·앉은 전하 바로 앞은 서지 않는다 — 정승이 전하를 가리지 않게 */
-      keepOut: [{ x0: 45, x1: 465, y0: 80, y1: 508 }],
-      yFar: 302, yNear: 648,
-      seatHead: { x: 240, y: 162 },
-      kingStand: { x: 620, y: 520 }
-    }
-  },
-  webtoon: {
-    id: 'webtoon', label: '트렌디 웹툰', short: '웹툰', dir: 'assets/themes/webtoon/',
-    geom: {
-      floor: [[0, 330], [70, 328], [96, 329], [400, 329], [440, 318], [760, 310], [960, 316], [1080, 330], [1200, 349], [1200, 646], [0, 646]],
-      keepOut: [{ x0: 80, x1: 472, y0: 70, y1: 484 }],
-      yFar: 298, yNear: 646,
-      seatHead: { x: 304, y: 154 },
-      kingStand: { x: 640, y: 516 }
-    }
+var THEME = {
+  id: 'anime', dir: 'assets/themes/anime/',
+  geom: {
+    floor: [[0, 338], [70, 336], [92, 349], [392, 349], [430, 326], [700, 310], [900, 308], [1080, 320], [1200, 337], [1200, 648], [0, 648]],
+    /* 어좌 단·앉은 전하 바로 앞은 서지 않는다 — 정승이 전하를 가리지 않게 */
+    keepOut: [{ x0: 45, x1: 465, y0: 80, y1: 508 }],
+    yFar: 302, yNear: 648,
+    seatHead: { x: 240, y: 162 },
+    kingStand: { x: 620, y: 520 }
   }
 };
-var THEME_ORDER = ['anime', 'webtoon'];
-function readTheme() {
-  try {
-    /* 주소에 화풍을 실어 보내면 그 화풍으로 — ?theme=anime|webtoon (미리보기·공유용) */
-    var q = (String(location.search).match(/[?&]theme=(anime|webtoon)/) || [])[1];
-    if (q && THEMES[q]) return q;
-  } catch (e) { /* 무시 */ }
-  try {
-    var v = localStorage.getItem(THEME_KEY);
-    if (v && THEMES[v]) return v;
-  } catch (e) { /* 무시 */ }
-  return 'anime';
-}
-var CUR_THEME = readTheme();
-function themeCfg() { return THEMES[CUR_THEME] || THEMES.anime; }
-function roomSrc() { return themeCfg().dir + 'room.jpg?v=' + SPRITE_VER; }
-function seatedSrc() { return themeCfg().dir + 'room-seated.jpg?v=' + SPRITE_VER; }
+function roomSrc() { return THEME.dir + 'room.jpg?v=' + SPRITE_VER; }
+function seatedSrc() { return THEME.dir + 'room-seated.jpg?v=' + SPRITE_VER; }
 function spriteSrc(id) {
   var key = (id === 'master') ? 'king-stand' : id;
-  return themeCfg().dir + key + '.png?v=' + SPRITE_VER;
+  return THEME.dir + key + '.png?v=' + SPRITE_VER;
 }
 /* 걷기·집무·절 프레임 — b: 기본 대기, w1~w4: 3/4 측면 걷기 네 박자, read: 두루마리 읽기, bow: 읍/절 */
 var ACTOR_FRAMES = ['b', 'w1', 'w2', 'w3', 'w4', 'read', 'bow'];
-/* 네 박자 걷기 그림이 다 있는 캐릭터 — 아직 없는 쪽(웹툰 제미나이·전하)은 있는 두 장만 쓴다(404 없이) */
-var WALK4 = { anime: { sosin: 1, claude: 1, gemini: 1, king: 1 }, webtoon: { sosin: 1, claude: 1, gemini: 1 } };
+/* 네 박자 걷기 그림이 다 있는 캐릭터 — 없는 쪽은 있는 두 장만 쓴다(404 없이) */
+var WALK4 = { sosin: 1, claude: 1, gemini: 1, king: 1 };
 /* 절(-bow.png) 그림이 준비된 인물 — 없으면 정자세(b)+CSS 숙임으로 대신한다(404 없이).
-   절 스프라이트를 만든 화풍·인물은 1 로 바꾼다. */
-var BOW_FRAMES = {
-  anime:   { sosin: 1, claude: 1, gemini: 1 },
-  webtoon: { sosin: 1, claude: 1, gemini: 1 }
-};
+   절 스프라이트를 만든 인물은 1 로 바꾼다. */
+var BOW_FRAMES = { sosin: 1, claude: 1, gemini: 1 };
 function hasBow(id) {
   if (id === 'master') return false;
-  var m = BOW_FRAMES[CUR_THEME] || {};
-  return !!m[id];
+  return !!BOW_FRAMES[id];
 }
 function walkSeq(id) {
-  var m = WALK4[CUR_THEME] || {};
   var key = (id === 'master') ? 'king' : id;
-  return m[key] ? ['w1', 'w2', 'w3', 'w4'] : ['w1', 'w2'];
+  return WALK4[key] ? ['w1', 'w2', 'w3', 'w4'] : ['w1', 'w2'];
 }
-/* 이 화풍·이 인물에 실제로 있는 프레임만 <img> 로 만든다 */
+/* 이 인물에 실제로 있는 프레임만 <img> 로 만든다 */
 function frameList(id) {
   var out = ['b'], seq = walkSeq(id);
   for (var i = 0; i < seq.length; i++) if (out.indexOf(seq[i]) < 0) out.push(seq[i]);
@@ -666,9 +631,9 @@ function frameList(id) {
 }
 function frameSrc(id, frame) {
   var key = (id === 'master') ? 'king' : id;
-  if (frame === 'b') return (id === 'master') ? (themeCfg().dir + 'king-stand.png?v=' + SPRITE_VER) : (themeCfg().dir + key + '.png?v=' + SPRITE_VER);
-  if (id === 'master' && frame === 'read') return themeCfg().dir + 'king-stand.png?v=' + SPRITE_VER;
-  return themeCfg().dir + key + '-' + frame + '.png?v=' + SPRITE_VER;
+  if (frame === 'b') return (id === 'master') ? (THEME.dir + 'king-stand.png?v=' + SPRITE_VER) : (THEME.dir + key + '.png?v=' + SPRITE_VER);
+  if (id === 'master' && frame === 'read') return THEME.dir + 'king-stand.png?v=' + SPRITE_VER;
+  return THEME.dir + key + '-' + frame + '.png?v=' + SPRITE_VER;
 }
 function frameImgs(id) {
   return frameList(id).map(function (fr) {
@@ -691,11 +656,11 @@ var Stage = (function () {
   var reduce = false;
   /* ---- 그림 좌표계 ----
      배경(room.jpg 1600×900)과 같은 16:9 를 그림 좌표 1200×675 로 쓴다.
-     발은 마루 폴리곤(테마별 floor) 위에만 디디고, y 가 클수록 앞(가깝다). */
+     발은 마루 폴리곤(floor) 위에만 디디고, y 가 클수록 앞(가깝다). */
   var ART_W = 1200, ART_H = 675;   // 배경 이미지와 같은 16:9 (object-fit:cover 와 좌표 일치)
   var CHAR_H = 202;                                  // 캐릭터 키(그림 단위) — 어좌에 앉은 전하(앉은키 110)의 인간 체격에 맞춤
   var DEPTH_MIN = 0.70, DEPTH_MAX = 1.12;            // 뒤(어좌 쪽 y≈300) 141 ~ 앞(마루 끝 y≈630) 226
-  var FLOOR = { poly: [], yFar: 0, yNear: 1 };       // 테마별 마루(그림 좌표)
+  var FLOOR = { poly: [], yFar: 0, yNear: 1 };       // 마루(그림 좌표)
   var KEEP_OUT = [];                                 // 서면 안 되는 자리(어좌 단·전하 앞)
   var SEAT_HEAD = { x: 283, y: 152 };                // 어좌에 앉은 전하의 관(그림 좌표)
   var STAND_SPOT = { x: 630, y: 604 };               // 어좌에서 내려와 마루에 서는 자리
@@ -704,7 +669,7 @@ var Stage = (function () {
   var bgSeat = false;
 
   function applyGeom() {
-    var g = themeCfg().geom;
+    var g = THEME.geom;
     FLOOR.poly = g.floor;
     FLOOR.yFar = g.yFar; FLOOR.yNear = g.yNear;
     KEEP_OUT = g.keepOut || [];
@@ -714,7 +679,6 @@ var Stage = (function () {
     if (img) img.src = roomSrc();
     var simg = document.querySelector('.hall-img-seat');
     if (simg) simg.src = seatedSrc();
-    try { document.documentElement.setAttribute('data-theme', CUR_THEME); } catch (e) { /* 무시 */ }
     clipFloor();
   }
   var LINES = {
@@ -746,7 +710,7 @@ var Stage = (function () {
     settleActors();
   }
 
-  /* 화면 크기·화풍이 바뀌어 마루가 줄어들면 서 있던 자리도 안쪽으로 다시 앉힌다 */
+  /* 화면 크기가 바뀌어 마루가 줄어들면 서 있던 자리도 안쪽으로 다시 앉힌다 */
   function settleActors() {
     var poly = walkPoly();
     if (!poly || poly.length < 3) return;
@@ -1023,7 +987,7 @@ var Stage = (function () {
     if (!a || !a.el) return;
     var box = a.el.querySelector('.fig');
     if (!box) return;
-    /* 화풍이 바뀌면 그 화풍에 있는 프레임만 다시 만든다(없는 파일 404 방지) */
+    /* 그 인물에 있는 프레임만 다시 만든다(없는 파일 404 방지) */
     box.innerHTML = frameImgs(a.id);
     a.el.classList.toggle('bow-sprite', hasBow(a.id));
     var cur = a.frame || 'b';
@@ -1168,9 +1132,9 @@ var Stage = (function () {
   }
 
   /* 오른쪽 창가의 햇살 드는 마루 — 가끔 여기까지 걸어가 바깥을 바라본다 */
-  var WINDOW_SPOT = { anime: { x: 1024, y: 404 }, webtoon: { x: 1040, y: 400 } };
+  var WINDOW_SPOT = { x: 1024, y: 404 };
   function windowSpot() {
-    var w = WINDOW_SPOT[CUR_THEME] || WINDOW_SPOT.anime;
+    var w = WINDOW_SPOT;
     var poly = walkPoly();
     /* 폰처럼 창가가 화면 밖으로 잘린 화면에서는 가지 않는다 —
        억지로 당겨 오면 두 정승이 같은 끝자리에 겹쳐 선다. */
@@ -1725,20 +1689,6 @@ var Stage = (function () {
     measure: measure,
     sync: sync,
     applyGeom: applyGeom,
-    setTheme: function (name) {
-      if (!THEMES[name] || name === CUR_THEME) return false;
-      CUR_THEME = name;
-      try { localStorage.setItem(THEME_KEY, name); } catch (e) { /* 무시 */ }
-      applyGeom();
-      /* 무대의 모든 인물을 새 화풍 그림으로 갈아입힌다 */
-      Object.keys(actors).forEach(function (id) {
-        var a = actors[id];
-        setFrameSprites(a);
-        a.sig = undefined;
-      });
-      measure();
-      return true;
-    },
     kingGoTo: kingGoTo,
     react: react,
     say: say,
@@ -1782,7 +1732,8 @@ const App = (function () {
     bindGlobal();
     bindPanel();
     bindSettings();
-    renderThemeBtn();
+    /* 예전에 화풍 전환 버튼이 남긴 저장값은 지운다 — 이제 극장판 애니 한 화풍뿐이다 */
+    try { localStorage.removeItem('josen.theme.v1'); } catch (e) { /* 무시 */ }
 
     const saved = loadCfg();
     Store.subscribe(function (s, m) { state = s; mode = m; render(); });
@@ -2591,10 +2542,6 @@ const App = (function () {
     }
 
     $('#openSettings').addEventListener('click', openSettings);
-    const themeBtn = $('#themeBtn');
-    if (themeBtn) {
-      themeBtn.addEventListener('click', function () { switchTheme(); });
-    }
     const sum = $('#stageSummary');
     if (sum) sum.addEventListener('click', function () { openRoom('library'); });
     $('#closeSettings').addEventListener('click', closeSettings);
@@ -2616,24 +2563,6 @@ const App = (function () {
     Stage.kingGoTo(id);
     const panel = $('#panel');
     if (panel && window.innerWidth < 760) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  /* --- 화풍 전환 --- */
-  function switchTheme() {
-    const next = THEME_ORDER[(THEME_ORDER.indexOf(CUR_THEME) + 1) % THEME_ORDER.length];
-    if (!Stage.setTheme(next)) return;
-    renderThemeBtn();
-    renderStage();
-    renderPanelData();
-    toast('화풍을 ‘' + themeCfg().label + '’(으)로 갈아입었습니다');
-  }
-
-  function renderThemeBtn() {
-    const b = $('#themeBtn');
-    if (!b) return;
-    b.innerHTML = '🎨 <span class="theme-label">' + esc(themeCfg().label) + '</span>';
-    b.title = '누르면 화풍이 바뀝니다 (극장판 애니 ↔ 트렌디 웹툰)';
-    b.setAttribute('aria-label', '화풍 전환 — 지금은 ' + themeCfg().label);
   }
 
   function bindPanel() {
