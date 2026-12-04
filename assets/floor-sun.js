@@ -109,40 +109,6 @@
     }
   };
 
-  /* 창호문에서 마루 대각선 아래로 쏟아지는 빛줄기
-     — 창호 아래쪽에서 시작해 같은 기울기(shift)로 마루에 내려앉는다 */
-  var BEAMS = {
-    anime: [
-      { x0: 1126, x1: 1204, y0: 150, shift: -470 },
-      { x0: 1234, x1: 1320, y0: 132, shift: -470 },
-      { x0: 1348, x1: 1442, y0: 118, shift: -470 },
-      { x0: 1470, x1: 1570, y0: 106, shift: -470 }
-    ],
-    webtoon: [
-      { x0: 800, x1: 876, y0: 262, shift: -430 },
-      { x0: 938, x1: 1020, y0: 256, shift: -430 },
-      { x0: 1064, x1: 1152, y0: 250, shift: -430 },
-      { x0: 1196, x1: 1290, y0: 246, shift: -430 },
-      { x0: 1328, x1: 1428, y0: 242, shift: -430 },
-      { x0: 1462, x1: 1600, y0: 240, shift: -430 }
-    ]
-  };
-  /* 빛줄기 사각형(그림 좌표): 위(창호) → 아래(마루) */
-  function beamQuad(b) {
-    return [
-      [b.x0, b.y0], [b.x1, b.y0],
-      [b.x1 + b.shift, ART_H], [b.x0 + b.shift, ART_H]
-    ];
-  }
-  function beamPath(ctx, b) {
-    ctx.beginPath();
-    ctx.moveTo(b[0][0], b[0][1]);
-    ctx.lineTo(b[1][0], b[1][1]);
-    ctx.lineTo(b[2][0], b[2][1]);
-    ctx.lineTo(b[3][0], b[3][1]);
-    ctx.closePath();
-  }
-
   /* ---------- 창살 빛 : 그림에 이미 그려진 마루 빛·그림자를 그대로 이어받는다 ----------
      새 격자를 도장처럼 찍어 내지 않는다. 배경 그림(room*.jpg)의 마루에 이미 그려진
      창살 그림자·창가 반사 결을 떼어내, 생성한 옻칠 마루 위에 그대로 얹는다.
@@ -406,6 +372,133 @@
       ctx.restore();
     }
   }
+
+  /* ---------- 경계 잇기: 배경 그림을 옻칠 마루에 되비춘다 ---------- */
+  var imgCache = {}, bandCache = {};
+
+  function seatedNow() {
+    var art = document.querySelector('.hall-art');
+    return !!(art && art.classList.contains('seat-on'));
+  }
+  function themeName() {
+    var t = document.documentElement.getAttribute('data-theme');
+    return (t === 'webtoon') ? 'webtoon' : 'anime';
+  }
+  function bgSrc(theme) {
+    return 'assets/themes/' + theme + '/' + (seatedNow() ? 'room-seated.jpg' : 'room.jpg');
+  }
+  function loadedImage(src) {
+    var rec = imgCache[src];
+    if (!rec) {
+      var im = new Image();
+      rec = imgCache[src] = { img: im, ready: false };
+      im.onload = function () { rec.ready = true; schedule(); };
+      im.onerror = function () { /* 배경을 못 읽으면 띠 없이 그린다 */ };
+      im.decoding = 'async';
+      im.src = src;
+    }
+    return rec.ready ? rec.img : null;
+  }
+
+  /* 경계 바로 위 H 픽셀을 위아래로 뒤집어, 경계에서 1 → 아래로 0 으로 사그라지는 띠 */
+  function buildBand(img, theme) {
+    var cfg = TONE[theme] || TONE.anime;
+    var H = Math.max(24, Math.min(120, Math.round(cfg.bandH || 58)));
+    var cv = document.createElement('canvas');
+    cv.width = ART_W; cv.height = H;
+    var t = cv.getContext('2d');
+    if (!t) return null;
+    var step = 8;
+    for (var x = 0; x < ART_W; x += step) {
+      var b = boundaryAt(theme, x + step * 0.5);
+      /* 경계 '바로 위' 픽셀부터 되비춘다 — 경계선 바로 아래 행에는 마루와 벽이 만나는
+         밝은 띠(마감선)가 섞여 있어, 그 행을 되비추면 경계선이 밝은 가로줄로 보인다.
+         2px 위에서부터 되비추면 경계 위 그림과 색이 그대로 이어져 선이 생기지 않는다. */
+      var sy = clamp(Math.round(b) - H - 2, 0, Math.max(0, (img.naturalHeight || ART_H) - H));
+      t.save();
+      t.translate(x, 0);
+      t.scale(1, -1);
+      t.drawImage(img, x, sy, step, H, 0, -H, step, H);
+      t.restore();
+    }
+    /* 되비치는 대상이 그림 속 '앞마당'의 옛 마루(노란기 갈색)이므로, 띠의 색상(hue)만 그 화풍의
+       옻칠 마루 색(TONE[*].map) 계열로 맞춘다. 명도·채도는 되비침 그대로 두어
+       경계 아래에서 갈색으로 꺾이지 않고 앞마루로 이어지게 한다.
+       (hue 혼합은 불투명으로 칠해지므로 반드시 색 보정을 먼저 하고, 사라지는 띠는 그 뒤에 준다) */
+    /* 되비친 띠의 세로 방향만 살짝 풀어 준다 — 배경 그림의 마루 마감선(밝은 1~2px 띠)이
+       경계선 바로 아래에 그대로 되비치면 얇은 '가로줄'로 보이기 때문 */
+    blurBandY(t, ART_W, H, 2);
+
+    var tb = toneAt(theme, 800);
+    t.globalCompositeOperation = 'hue';
+    t.fillStyle = 'rgb(' + Math.round(tb[0]) + ',' + Math.round(tb[1]) + ',' + Math.round(tb[2]) + ')';
+    t.fillRect(0, 0, ART_W, H);
+
+    var g = t.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(0.26, 'rgba(0,0,0,0.66)');
+    g.addColorStop(0.58, 'rgba(0,0,0,0.26)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    t.globalCompositeOperation = 'destination-in';
+    t.fillStyle = g;
+    t.fillRect(0, 0, ART_W, H);
+    t.globalCompositeOperation = 'source-over';
+    return cv;
+  }
+
+  /* 띠 캔버스의 세로 방향(±R)만 박스 블러 — 대각 반사는 그대로 두고 얇은 가로 띠만 풀린다 */
+  function blurBandY(c, W, H, R) {
+    var img;
+    try { img = c.getImageData(0, 0, W, H); } catch (e) { return; }
+    var d = img.data, out = new Uint8ClampedArray(d.length), k, yy, i;
+    for (var x = 0; x < W; x++) {
+      var col = x * 4;
+      for (var y = 0; y < H; y++) {
+        var r = 0, g = 0, b = 0, a = 0, n = 0;
+        for (k = -R; k <= R; k++) {
+          yy = y + k; if (yy < 0) yy = 0; else if (yy >= H) yy = H - 1;
+          i = (yy * W + x) * 4;
+          r += d[i]; g += d[i + 1]; b += d[i + 2]; a += d[i + 3]; n++;
+        }
+        var j = (y * W + x) * 4;
+        out[j] = r / n; out[j + 1] = g / n; out[j + 2] = b / n; out[j + 3] = a / n;
+      }
+    }
+    img.data.set(out);
+    c.putImageData(img, 0, 0);
+  }
+
+  function drawSeamBand(ctx, theme) {
+    var img = loadedImage(bgSrc(theme));
+    if (!img) return false;
+    var key = theme + '|' + (img.currentSrc || img.src || '');
+    var band = bandCache[key];
+    if (!band) {
+      band = buildBand(img, theme);
+      if (!band) return false;
+      bandCache[key] = band;
+    }
+    var H = band.height, step = 8;
+    /* 마루 클립의 아랩트(안티에일리어싱) 경계가 그림과 마주쳐 남는 1px 가로줄을 덮도록,
+       마루 영역을 경계선보다 3px 위까지 넓혀 그린다. */
+    var p = FLOOR_TOP[theme] || FLOOR_TOP.anime;
+    var LIFT = 3;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(p[0][0], p[0][1] - LIFT);
+    for (var k = 1; k < p.length; k++) ctx.lineTo(p[k][0], p[k][1] - LIFT);
+    ctx.lineTo(ART_W, ART_H);
+    ctx.lineTo(0, ART_H);
+    ctx.closePath();
+    ctx.clip();
+    for (var x = 0; x < ART_W; x += step) {
+      var b = boundaryAt(theme, x + step * 0.5);
+      ctx.drawImage(band, x, 0, step, H, x, Math.round(b) - LIFT, step, H);
+    }
+    ctx.restore();
+    return true;
+  }
+
 
   function drawWood(ctx, theme) {
     var cfg = TONE[theme] || TONE.anime;
