@@ -2,7 +2,8 @@
    어전 마루 · 창가 햇살 (코드 전용 · Canvas)
    - 배경 room.jpg / room-seated.jpg(1600×900)와 같은 object-fit:cover 좌표로 그린다.
    - 마루 색은 배경 그림의 실제 마루 픽셀을 실측해 만든 색 지도(TONE[*].map)를 따른다.
-     · anime   : 깊고 묵직한 궁궐 적갈색 옻칠 원목 (hsl 18~21, 채도 60~67%, 명도 18~26%)
+     · anime   : 어좌 단·붉은 기둥 아래의 자단(紫檀)·체리 옻칠처럼 붉은기가 도는 짙은 적갈 원목
+                 (hsl 11~12, 채도 64~65%, 명도 20~27%) — 위쪽 붉은 옻칠 마루가 앞까지 그대로 이어진다
                  오른쪽 창가 햇살만 국소적으로 밝고, 바탕 자체는 밝게 들뜨지 않는다
      · webtoon : 뒤쪽 검붉은 궁궐과 이어지는 짙은 적갈·흑갈색 대청마루 (명도 9~15%)
    - 경계(FLOOR_TOP) 바로 아래에는 배경 그림 픽셀을 위아래로 되비춘 띠(seamBand)를 얹어
@@ -46,32 +47,34 @@
   var TONE = {
     anime: {
       pitch: 150,
-      /* 진한 궁궐 적갈색 옻칠 원목 — 왼쪽은 어둡고 오른쪽 창가로 갈수록 조금씩 밝은 붉은 호박빛.
-         (tone3 의 흑갈색과 tone7 의 들뜬 황토색 사이, hsl H 19~20 · S 62~66% · L 18~26%) */
+      /* 붉은기 도는 적갈·자단 옻칠 원목 — 왼쪽은 어둡고 오른쪽 창가로 갈수록 조금씩 밝은 붉은 갈색.
+         노란기 도는 갈색(H 20~23)을 걷어내고 위쪽 붉은 기둥·단청 반사와 같은 계열로 맞춘다.
+         (hsl H 11~12 · S 64~65% · L 20~27%, R 채널이 뚜렷하게 살아 있는 깊은 붉은 갈색) */
       map: [
-        [0, 78, 37, 18], [120, 81, 38, 19], [260, 84, 39, 19], [420, 87, 41, 20],
-        [560, 90, 42, 20], [700, 93, 44, 21], [840, 96, 45, 21], [980, 99, 47, 21],
-        [1120, 101, 48, 22], [1260, 104, 49, 22], [1400, 106, 50, 22], [1600, 108, 51, 23]
+        [0, 86, 31, 19], [120, 88, 32, 19], [260, 91, 33, 20], [420, 93, 34, 20],
+        [560, 96, 35, 21], [700, 99, 36, 21], [840, 101, 37, 22], [980, 104, 38, 22],
+        [1120, 106, 39, 23], [1260, 109, 40, 23], [1400, 111, 41, 24], [1600, 113, 42, 25]
       ],
       plankVar: 0.11,
-      seam: 'rgba(70,34,13,0.42)',
-      grainDark: 'rgba(74,36,14,0.17)',
-      grainLite: 'rgba(255,198,142,0.085)',
-      light: [255, 178, 100],
-      lightMax: 0.125,
-      lift: 0.038,
-      liftC: [255, 164, 92],
-      gloss: 0.021,
+      plankRed: 0.045,
+      seam: 'rgba(60,24,10,0.44)',
+      grainDark: 'rgba(62,26,10,0.18)',
+      grainLite: 'rgba(255,176,120,0.075)',
+      light: [255, 160, 102],
+      lightMax: 0.105,
+      lift: 0.026,
+      liftC: [255, 148, 92],
+      gloss: 0.017,
       beamK: 1.0,
       bandH: 58,
       reflect: [
-        { x: 700, w: 168, top: 412, len: 210, skew: 26, a: 0.085, c: [255, 196, 126], blur: 30 },
-        { x: 812, w: 120, top: 412, len: 190, skew: 22, a: 0.075, c: [255, 200, 132], blur: 26 },
-        { x: 1152, w: 118, top: 470, len: 320, skew: -34, a: 0.085, c: [255, 196, 126], blur: 26 },
-        { x: 1290, w: 92, top: 452, len: 280, skew: -28, a: 0.072, c: [255, 192, 120], blur: 24 },
-        { x: 1412, w: 140, top: 462, len: 340, skew: -36, a: 0.095, c: [255, 200, 134], blur: 28 },
-        { x: 1528, w: 116, top: 480, len: 320, skew: -26, a: 0.088, c: [255, 198, 130], blur: 26 },
-        { x: 1005, w: 66, top: 425, len: 250, skew: -12, a: 0.048, c: [176, 48, 20], blur: 26 }
+        { x: 700, w: 168, top: 412, len: 210, skew: 26, a: 0.078, c: [255, 178, 116], blur: 30 },
+        { x: 812, w: 120, top: 412, len: 190, skew: 22, a: 0.068, c: [255, 182, 120], blur: 26 },
+        { x: 1152, w: 118, top: 470, len: 320, skew: -34, a: 0.078, c: [255, 178, 116], blur: 26 },
+        { x: 1290, w: 92, top: 452, len: 280, skew: -28, a: 0.066, c: [255, 174, 112], blur: 24 },
+        { x: 1412, w: 140, top: 462, len: 340, skew: -36, a: 0.086, c: [255, 182, 122], blur: 28 },
+        { x: 1528, w: 116, top: 480, len: 320, skew: -26, a: 0.080, c: [255, 180, 118], blur: 26 },
+        { x: 1005, w: 66, top: 425, len: 250, skew: -12, a: 0.052, c: [176, 48, 20], blur: 26 }
       ]
     },
     webtoon: {
@@ -153,8 +156,8 @@
     var l = m[m.length - 1];
     return [l[1], l[2], l[3]];
   }
-  function tint(c, k) {
-    var r = clamp(Math.round(c[0] * k), 0, 255);
+  function tint(c, k, kr) {
+    var r = clamp(Math.round(c[0] * k * (kr || 1)), 0, 255);
     var g = clamp(Math.round(c[1] * k), 0, 255);
     var b = clamp(Math.round(c[2] * k), 0, 255);
     return 'rgb(' + r + ',' + g + ',' + b + ')';
@@ -298,6 +301,8 @@
       var t1x = vp.x + (xb - vp.x) * kTop, t2x = vp.x + (xb2 - vp.x) * kTop;
       var base = toneAt(theme, clamp(xc, 0, ART_W));
       var k = 1 + (rand(idx, 1) - 0.5) * cfg.plankVar + ((idx % 2) ? -0.035 : 0.035);
+      /* 널마다 붉은기를 미세하게 달리해 자단 옻칠의 결을 살린다 */
+      var kr = 1 + (rand(idx, 2) - 0.5) * (cfg.plankRed || 0);
 
       ctx.beginPath();
       ctx.moveTo(xb, ART_H);
@@ -306,9 +311,9 @@
       ctx.lineTo(t1x, topY);
       ctx.closePath();
       var pg = ctx.createLinearGradient(0, topY, 0, ART_H);
-      pg.addColorStop(0, tint(base, k * 0.90));
-      pg.addColorStop(0.42, tint(base, k * 0.98));
-      pg.addColorStop(1, tint(base, k * 1.06));
+      pg.addColorStop(0, tint(base, k * 0.94, kr));
+      pg.addColorStop(0.42, tint(base, k * 1.00, kr));
+      pg.addColorStop(1, tint(base, k * 1.05, kr));
       ctx.fillStyle = pg;
       ctx.fill();
 
@@ -349,7 +354,8 @@
       ctx.stroke();
     }
 
-    /* 3) 앞마루로 내려올수록 밝아지는 빛 — 벽 밑은 어둡고 가까운 마루는 환하다 */
+    /* 3) 앞마루로 내려올수록 밝아지는 빛 — 벽 밑은 어둡고 가까운 마루는 환하다
+          (붉은 옻칠 톤이 앞까지 이어지도록 밝기 폭과 붉은기를 함께 맞춤) */
     ctx.globalCompositeOperation = 'screen';
     var lift = ctx.createLinearGradient(0, 400, 0, ART_H);
     lift.addColorStop(0, 'rgba(0,0,0,0)');
@@ -416,13 +422,13 @@
     ctx.filter = 'none';
     ctx.globalCompositeOperation = 'source-over';
 
-    /* 7) 옻칠한 마루의 얇은 광택 */
+    /* 7) 옻칠한 마루의 얇은 광택 (노란기 대신 붉은 옻칠 빛) */
     ctx.globalCompositeOperation = 'screen';
     var gl = ctx.createLinearGradient(0, 470, 0, ART_H);
-    gl.addColorStop(0, 'rgba(255,206,150,0)');
-    gl.addColorStop(0.34, 'rgba(255,202,144,' + (cfg.gloss * 0.55).toFixed(3) + ')');
-    gl.addColorStop(0.72, 'rgba(255,194,132,' + (cfg.gloss * 0.30).toFixed(3) + ')');
-    gl.addColorStop(1, 'rgba(255,182,116,' + cfg.gloss.toFixed(3) + ')');
+    gl.addColorStop(0, 'rgba(255,190,132,0)');
+    gl.addColorStop(0.34, 'rgba(255,180,118,' + (cfg.gloss * 0.55).toFixed(3) + ')');
+    gl.addColorStop(0.72, 'rgba(255,168,104,' + (cfg.gloss * 0.30).toFixed(3) + ')');
+    gl.addColorStop(1, 'rgba(255,156,94,' + cfg.gloss.toFixed(3) + ')');
     ctx.fillStyle = gl;
     ctx.fillRect(0, 300, ART_W, ART_H - 300);
     ctx.globalCompositeOperation = 'source-over';
