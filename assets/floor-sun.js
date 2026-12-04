@@ -180,6 +180,59 @@
     ctx.closePath();
   }
 
+  /* ---------- 작은 도구 ---------- */
+  function rand(i, j) {
+    var x = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  /* 색 지도에서 x 위치의 마루 색을 선형 보간해 꺼낸다 */
+  function toneAt(theme, x) {
+    var m = (TONE[theme] || TONE.anime).map;
+    if (x <= m[0][0]) return [m[0][1], m[0][2], m[0][3]];
+    for (var i = 1; i < m.length; i++) {
+      if (x <= m[i][0]) {
+        var a = m[i - 1], b = m[i];
+        var t = (x - a[0]) / (b[0] - a[0]);
+        return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t];
+      }
+    }
+    var l = m[m.length - 1];
+    return [l[1], l[2], l[3]];
+  }
+  function tint(c, k, kr) {
+    var r = clamp(Math.round(c[0] * k * (kr || 1)), 0, 255);
+    var g = clamp(Math.round(c[1] * k), 0, 255);
+    var b = clamp(Math.round(c[2] * k), 0, 255);
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+  function rgba(c, a) {
+    return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+  }
+
+  function boundaryAt(theme, x) {
+    var p = FLOOR_TOP[theme] || FLOOR_TOP.anime;
+    if (x <= p[0][0]) return p[0][1];
+    for (var i = 1; i < p.length; i++) {
+      if (x <= p[i][0]) {
+        var a = p[i - 1], b = p[i];
+        return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+      }
+    }
+    return p[p.length - 1][1];
+  }
+
+  function floorPath(ctx, theme) {
+    var p = FLOOR_TOP[theme] || FLOOR_TOP.anime;
+    ctx.beginPath();
+    ctx.moveTo(p[0][0], p[0][1]);
+    for (var i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]);
+    ctx.lineTo(ART_W, ART_H);
+    ctx.lineTo(0, ART_H);
+    ctx.closePath();
+  }
+
   /* ---------- 결 떼어내기 ---------- */
   var sunCache = {}, sunOrder = [];
   var SUN_S = 1;                       /* 결 캔버스 배율(그림 좌표 1배) */
