@@ -167,16 +167,16 @@
       pillarA: 0.30,
       parts: [
         /* 창틀·창살 있는 창호 (뒤쪽 작은 창들 → 오른쪽 큰 창) */
-        { k: 'lat', a: 588, b: 642, cols: 2, rows: 7, s: 0.40 },
-        { k: 'lat', a: 662, b: 718, cols: 3, rows: 9, s: 0.48 },
-        { k: 'lat', a: 748, b: 814, cols: 3, rows: 10, s: 0.55 },
-        { k: 'lat', a: 874, b: 912, cols: 2, rows: 7, s: 0.42 },
+        { k: 'lat', a: 588, b: 642, cols: 3, rows: 8, s: 0.40 },
+        { k: 'lat', a: 662, b: 718, cols: 4, rows: 10, s: 0.48 },
+        { k: 'lat', a: 748, b: 814, cols: 5, rows: 12, s: 0.55 },
+        { k: 'lat', a: 874, b: 912, cols: 3, rows: 9, s: 0.42 },
         /* 창틀 없이 활짝 트인 대청 개구부 — 격자 없는 통햇빛 */
         { k: 'bay', a: 934, b: 1090, s: 1.0 },
         /* 오른쪽 큰 창살 창호 + 그 뒤쪽 창 */
-        { k: 'lat', a: 1166, b: 1322, cols: 5, rows: 11, s: 1.0 },
-        { k: 'lat', a: 1386, b: 1424, cols: 2, rows: 8, s: 0.55 },
-        { k: 'lat', a: 1518, b: 1600, cols: 3, rows: 10, s: 0.80 },
+        { k: 'lat', a: 1166, b: 1322, cols: 7, rows: 14, s: 1.0 },
+        { k: 'lat', a: 1386, b: 1424, cols: 3, rows: 10, s: 0.55 },
+        { k: 'lat', a: 1518, b: 1600, cols: 5, rows: 13, s: 0.80 },
         /* 기둥 — 어두운 그림자 띠 (앞쪽 큰 기둥은 발치가 더 아래) */
         { k: 'pil', a: 714, b: 760, s: 0.45 },
         { k: 'pil', a: 820, b: 876, s: 0.60 },
@@ -200,11 +200,11 @@
       pillar: 'rgba(3,1,1,',
       pillarA: 0.40,
       parts: [
-        { k: 'lat', a: 892, b: 978, cols: 4, rows: 8, s: 0.85 },
+        { k: 'lat', a: 892, b: 978, cols: 5, rows: 10, s: 0.85 },
         { k: 'lat', a: 1000, b: 1058, cols: 3, rows: 8, s: 0.8 },
         { k: 'lat', a: 1080, b: 1124, cols: 2, rows: 6, s: 0.75 },
         { k: 'lat', a: 1158, b: 1204, cols: 3, rows: 6, s: 0.9 },
-        { k: 'lat', a: 1228, b: 1300, cols: 4, rows: 9, s: 1.0 },
+        { k: 'lat', a: 1228, b: 1300, cols: 5, rows: 11, s: 1.0 },
         { k: 'lat', a: 1310, b: 1358, cols: 2, rows: 6, s: 0.8 },
         { k: 'lat', a: 1388, b: 1422, cols: 2, rows: 6, s: 0.7 },
         { k: 'lat', a: 1438, b: 1500, cols: 4, rows: 9, s: 0.95 },
@@ -534,13 +534,13 @@
       for (var sj = 1; sj < rn; sj++) {
         var tt = sunRow(sj, rn);
         var sa = pm2(0, tt), sb = pm2(1, tt);
-        S.ctx.lineWidth = 2.4 + 7.0 * tt;
+        S.ctx.lineWidth = 0.8 + 2.4 * tt;
         S.ctx.beginPath(); S.ctx.moveTo(sa[0], sa[1]); S.ctx.lineTo(sb[0], sb[1]); S.ctx.stroke();
       }
       /* 세로 살 그림자 — 앞으로 갈수록 굵어지게 사다리꼴로 */
       for (var sc = 1; sc < cn; sc++) {
         var uu = sc / cn;
-        var hn = 1.5 / w, hf = 4.0 / w;
+        var hn = 0.55 / w, hf = 1.7 / w;
         var sq = [pm2(uu - hn, 0), pm2(uu + hn, 0), pm2(uu + hf, 1), pm2(uu - hf, 1)];
         polyPath(S.ctx, sq);
         S.ctx.fill();
@@ -548,7 +548,7 @@
       /* 창틀 테두리 — 창 양옆 */
       for (var edge = 0; edge < 2; edge++) {
         var ue = edge ? 1 : 0;
-        var du = (edge ? -1 : 1) * 2.6 / w;
+        var du = (edge ? -1 : 1) * 1.2 / w;
         var eq = [pm2(ue, 0), pm2(ue + du, 0), pm2(ue + du, 1), pm2(ue, 1)];
         polyPath(S.ctx, eq);
         S.ctx.fill();
