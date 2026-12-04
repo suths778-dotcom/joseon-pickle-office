@@ -68,12 +68,12 @@
       beamK: 1.0,
       bandH: 58,
       reflect: [
-        { x: 700, w: 168, top: 412, len: 210, skew: 26, a: 0.078, c: [255, 178, 116], blur: 30 },
-        { x: 812, w: 120, top: 412, len: 190, skew: 22, a: 0.068, c: [255, 182, 120], blur: 26 },
-        { x: 1152, w: 118, top: 470, len: 320, skew: -34, a: 0.078, c: [255, 178, 116], blur: 26 },
-        { x: 1290, w: 92, top: 452, len: 280, skew: -28, a: 0.066, c: [255, 174, 112], blur: 24 },
-        { x: 1412, w: 140, top: 462, len: 340, skew: -36, a: 0.086, c: [255, 182, 122], blur: 28 },
-        { x: 1528, w: 116, top: 480, len: 320, skew: -26, a: 0.080, c: [255, 180, 118], blur: 26 },
+        { x: 700, w: 168, top: 412, len: 210, skew: 26, a: 0.055, c: [255, 178, 116], blur: 30 },
+        { x: 812, w: 120, top: 412, len: 190, skew: 22, a: 0.048, c: [255, 182, 120], blur: 26 },
+        { x: 1152, w: 118, top: 470, len: 320, skew: -34, a: 0.055, c: [255, 178, 116], blur: 26 },
+        { x: 1290, w: 92, top: 452, len: 280, skew: -28, a: 0.046, c: [255, 174, 112], blur: 24 },
+        { x: 1412, w: 140, top: 462, len: 340, skew: -36, a: 0.060, c: [255, 182, 122], blur: 28 },
+        { x: 1528, w: 116, top: 480, len: 320, skew: -26, a: 0.056, c: [255, 180, 118], blur: 26 },
         { x: 1005, w: 66, top: 425, len: 250, skew: -12, a: 0.052, c: [176, 48, 20], blur: 26 }
       ]
     },
@@ -134,6 +134,14 @@
       [b.x1 + b.shift, ART_H], [b.x0 + b.shift, ART_H]
     ];
   }
+  function beamPath(ctx, b) {
+    ctx.beginPath();
+    ctx.moveTo(b[0][0], b[0][1]);
+    ctx.lineTo(b[1][0], b[1][1]);
+    ctx.lineTo(b[2][0], b[2][1]);
+    ctx.lineTo(b[3][0], b[3][1]);
+    ctx.closePath();
+  }
 
   /* ---------- 창살 빛·그림자 (원근 투영) ----------
      오른쪽 벽의 실제 구조를 그대로 따라 마루 위로 이어 내린다.
@@ -150,13 +158,13 @@
       farW: 1.95,           /* 카메라 쪽 끝에서 띠가 벌어지는 배율 */
       tilt: -0.17,          /* 벽 바닥선이 화면에서 기우는 정도(오른쪽이 살짝 위로) */
       light: [255, 199, 126],
-      cellA: 0.30,          /* 햇빛 칸 하나의 밝기 */
-      bayA: 0.17,           /* 트인 개구부의 통햇빛 */
-      soft: 2.2,            /* 빛층 번짐(그림 px) */
+      cellA: 0.52,          /* 햇빛 칸 하나의 밝기 */
+      bayA: 0.26,           /* 트인 개구부의 통햇빛 */
+      soft: 2.4,            /* 빛층 번짐(그림 px) */
       mull: 'rgba(36,11,3,',
-      mullA: 0.30,
+      mullA: 0.44,
       pillar: 'rgba(18,5,1,',
-      pillarA: 0.26,
+      pillarA: 0.30,
       parts: [
         /* 창틀·창살 있는 창호 (뒤쪽 작은 창들 → 오른쪽 큰 창) */
         { k: 'lat', a: 588, b: 642, cols: 2, rows: 5, s: 0.40 },
@@ -184,11 +192,11 @@
       farW: 1.80,
       tilt: -0.13,
       light: [206, 216, 244],   /* 등잔·달빛이 창살을 통과한 옅은 푸른 빛 */
-      cellA: 0.13,
-      bayA: 0.10,
-      soft: 2.0,
+      cellA: 0.19,
+      bayA: 0.12,
+      soft: 2.2,
       mull: 'rgba(5,2,1,',
-      mullA: 0.34,
+      mullA: 0.40,
       pillar: 'rgba(3,1,1,',
       pillarA: 0.40,
       parts: [
@@ -481,7 +489,7 @@
           var u0 = (j + 0.11) / cols, u1 = (j + 0.89) / cols;
           var a = cfg.cellA * p.s * fade * (0.70 + 0.62 * rand(i * 13 + ri, j * 29 + 5));
           if (a <= 0.004) continue;
-          if (a > 0.55) a = 0.55;
+          if (a > 0.8) a = 0.8;
           var qq = [map(u0, gt0), map(u1, gt0), map(u1, gt1), map(u0, gt1)];
           var gq = L.ctx.createLinearGradient(0, qq[0][1], 0, qq[3][1]);
           gq.addColorStop(0, rgba(lc, a.toFixed(3)));
@@ -525,13 +533,13 @@
       for (var sj = 1; sj < rn; sj++) {
         var tt = sunRow(sj, rn);
         var sa = pm2(0, tt), sb = pm2(1, tt);
-        S.ctx.lineWidth = 0.9 + 2.6 * tt;
+        S.ctx.lineWidth = 1.2 + 4.2 * tt;
         S.ctx.beginPath(); S.ctx.moveTo(sa[0], sa[1]); S.ctx.lineTo(sb[0], sb[1]); S.ctx.stroke();
       }
       /* 세로 살 그림자 — 앞으로 갈수록 굵어지게 사다리꼴로 */
       for (var sc = 1; sc < cn; sc++) {
         var uu = sc / cn;
-        var hn = 0.55 / w, hf = 1.55 / w;
+        var hn = 0.60 / w, hf = 2.10 / w;
         var sq = [pm2(uu - hn, 0), pm2(uu + hn, 0), pm2(uu + hf, 1), pm2(uu - hf, 1)];
         polyPath(S.ctx, sq);
         S.ctx.fill();
