@@ -198,14 +198,14 @@
       len: 360,
       farW: 1.80,
       tilt: -0.18,
-      light: [200, 212, 246],   /* 등잔·달빛이 창살을 통과한 옅은 푸른 빛 */
-      cellA: 0.18,
+      light: [190, 208, 244],   /* 등잔·달빛이 창살을 통과한 옅은 푸른 빛 */
+      cellA: 0.23,
       bayA: 0.18,
       soft: 1.00,
       glow: 6.5,
       glowA: 0.18,
       mull: 'rgba(4,2,1,',
-      mullA: 0.52,
+      mullA: 0.56,
       pillar: 'rgba(3,1,1,',
       pillarA: 0.42,
       insetU: 0.09,
