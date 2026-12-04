@@ -135,6 +135,82 @@
     ];
   }
 
+  /* ---------- 창살 빛·그림자 (원근 투영) ----------
+     오른쪽 벽의 실제 구조를 그대로 따라 마루 위로 이어 내린다.
+       · 창틀·창살이 있는 칸   → 격자 빛칸 + 살 그림자 (뒤에선 작고 촘촘, 앞으로 올수록 크게 벌어짐)
+       · 창틀 없이 트인 개구부 → 격자 없이 통째로 내리쬐는 햇빛
+       · 기둥                  → 마루를 가르는 어두운 그림자 띠
+     좌표는 그림 좌표(1600×900)이고, 창가(위)에서 카메라 쪽(아래)으로 갈수록
+     칸 높이가 1.16배씩 커지며 띠 폭도 넓어진다(원근). */
+  var SUN = {
+    anime: {
+      dirX: -1.70,          /* 아래로 1 내려갈 때 왼쪽으로 1.70 — 해가 오른쪽 위에서 비낀다 */
+      len: 430,             /* 벽에서 앞마루까지 그림자가 흐르는 길이(그림 y) */
+      farW: 1.86,           /* 카메라 쪽 끝에서 띠가 벌어지는 배율 */
+      light: [255, 198, 126],
+      cellA: 0.46,          /* 햇빛 칸 밝기 */
+      bayA: 0.26,           /* 트인 개구부의 통햇빛 */
+      mull: 'rgba(40,13,4,',
+      mullA: 0.32,
+      pillar: 'rgba(24,8,2,',
+      pillarA: 0.30,
+      pillarBlur: 9,
+      parts: [
+        /* 창틀·창살 있는 창호 (뒤쪽 작은 창들 → 오른쪽 큰 창) */
+        { k: 'lat', a: 588, b: 642, cols: 3, rows: 5, s: 0.40 },
+        { k: 'lat', a: 662, b: 718, cols: 3, rows: 6, s: 0.48 },
+        { k: 'lat', a: 748, b: 814, cols: 4, rows: 6, s: 0.55 },
+        { k: 'lat', a: 874, b: 912, cols: 2, rows: 5, s: 0.42 },
+        /* 창틀 없이 활짝 트인 대청 개구부 — 격자 없는 통햇빛 */
+        { k: 'bay', a: 934, b: 1090, s: 1.0 },
+        /* 오른쪽 큰 창살 창호 + 그 뒤쪽 창 */
+        { k: 'lat', a: 1166, b: 1322, cols: 5, rows: 7, s: 1.0 },
+        { k: 'lat', a: 1386, b: 1424, cols: 2, rows: 6, s: 0.55 },
+        { k: 'lat', a: 1518, b: 1600, cols: 4, rows: 7, s: 0.80 },
+        /* 기둥 — 어두운 그림자 띠 (앞쪽 큰 기둥은 발치가 더 아래) */
+        { k: 'pil', a: 714, b: 760, s: 0.45 },
+        { k: 'pil', a: 820, b: 876, s: 0.60 },
+        { k: 'pil', a: 904, b: 944, s: 0.45 },
+        { k: 'pil', a: 1090, b: 1168, s: 0.85 },
+        { k: 'pil', a: 1320, b: 1376, s: 0.65 },
+        { k: 'pil', a: 1406, b: 1512, s: 0.80, y: 700, len: 230 }
+      ]
+    },
+    webtoon: {
+      dirX: -1.55,
+      len: 360,
+      farW: 1.78,
+      light: [206, 216, 244],   /* 등잔·달빛이 창살을 통과한 옅은 푸른 빛 */
+      cellA: 0.15,
+      bayA: 0.12,
+      mull: 'rgba(6,3,2,',
+      mullA: 0.34,
+      pillar: 'rgba(4,2,1,',
+      pillarA: 0.42,
+      pillarBlur: 8,
+      parts: [
+        { k: 'lat', a: 892, b: 978, cols: 4, rows: 6, s: 0.85 },
+        { k: 'lat', a: 1000, b: 1058, cols: 3, rows: 6, s: 0.8 },
+        { k: 'lat', a: 1080, b: 1124, cols: 2, rows: 6, s: 0.75 },
+        { k: 'lat', a: 1158, b: 1204, cols: 3, rows: 6, s: 0.9 },
+        { k: 'lat', a: 1228, b: 1300, cols: 4, rows: 7, s: 1.0 },
+        { k: 'lat', a: 1310, b: 1358, cols: 2, rows: 6, s: 0.8 },
+        { k: 'lat', a: 1388, b: 1422, cols: 2, rows: 6, s: 0.7 },
+        { k: 'lat', a: 1438, b: 1500, cols: 4, rows: 7, s: 0.95 },
+        { k: 'lat', a: 1518, b: 1582, cols: 4, rows: 7, s: 0.9 },
+        { k: 'pil', a: 978, b: 1000, s: 0.6 },
+        { k: 'pil', a: 1058, b: 1080, s: 0.6 },
+        { k: 'pil', a: 1124, b: 1158, s: 0.65 },
+        { k: 'pil', a: 1204, b: 1228, s: 0.6 },
+        { k: 'pil', a: 1300, b: 1310, s: 0.45 },
+        { k: 'pil', a: 1358, b: 1388, s: 0.6 },
+        { k: 'pil', a: 1422, b: 1438, s: 0.5 },
+        { k: 'pil', a: 1500, b: 1518, s: 0.6 },
+        { k: 'pil', a: 1582, b: 1600, s: 0.55 }
+      ]
+    }
+  };
+
   /* ---------- 작은 도구 ---------- */
   function rand(i, j) {
     var x = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
@@ -187,6 +263,36 @@
     ctx.lineTo(0, ART_H);
     ctx.closePath();
   }
+  /* 창살 패턴의 한 점 — t: 창가(0) → 앞마루(1), u: 띠의 왼쪽(0) → 오른쪽(1) */
+  function sunPoint(p, cfg, y0, t, u) {
+    var len = p.len || cfg.len;
+    var farW = p.farW || cfg.farW;
+    var w0 = p.b - p.a;
+    var cx0 = (p.a + p.b) * 0.5;
+    var w = w0 * (1 + (farW - 1) * t);
+    return [
+      cx0 + cfg.dirX * len * t + (u - 0.5) * w,
+      y0 + len * t
+    ];
+  }
+  function sunQuad(ctx, p, cfg, y0, t0, t1, u0, u1) {
+    var q0 = sunPoint(p, cfg, y0, t0, u0);
+    var q1 = sunPoint(p, cfg, y0, t1, u0);
+    var q2 = sunPoint(p, cfg, y0, t1, u1);
+    var q3 = sunPoint(p, cfg, y0, t0, u1);
+    ctx.beginPath();
+    ctx.moveTo(q0[0], q0[1]);
+    ctx.lineTo(q1[0], q1[1]);
+    ctx.lineTo(q2[0], q2[1]);
+    ctx.lineTo(q3[0], q3[1]);
+    ctx.closePath();
+  }
+  /* 창가에서 멀어질수록 칸이 1.16배씩 커지는 원근 분포 */
+  function sunRow(i, n) {
+    var r = 1.16;
+    return (Math.pow(r, i) - 1) / (Math.pow(r, n) - 1);
+  }
+
   function beamPath(ctx, b) {
     ctx.beginPath();
     ctx.moveTo(b[0][0], b[0][1]);
@@ -283,6 +389,125 @@
   }
 
   /* ---------- 마루 ---------- */
+  function sunPartBase(theme, p) {
+    if (p.y != null) return p.y;
+    return boundaryAt(theme, (p.a + p.b) * 0.5) + 4;
+  }
+
+  /* 오른쪽 창호의 창살·트인 개구부·기둥을 마루 위로 이어 내린다 */
+  function drawSunLattice(ctx, theme) {
+    var cfg = SUN[theme] || SUN.anime;
+    var parts = cfg.parts || [];
+    var lc = cfg.light, i, j, p;
+
+    /* 1) 햇빛 칸 — 살 사이로 떨어진 빛 (screen) */
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for (i = 0; i < parts.length; i++) {
+      p = parts[i];
+      if (p.k === 'pil') continue;
+      var y0 = sunPartBase(theme, p);
+      var plen = p.len || cfg.len;
+
+      if (p.k === 'bay') {
+        /* 창틀 없이 활짝 트인 개구부 — 격자 없이 통째로 내리쬐는 햇빛 */
+        var gb = ctx.createLinearGradient(0, y0, 0, y0 + plen);
+        gb.addColorStop(0, rgba(lc, (cfg.bayA * p.s * 0.55).toFixed(3)));
+        gb.addColorStop(0.30, rgba(lc, (cfg.bayA * p.s).toFixed(3)));
+        gb.addColorStop(0.72, rgba(lc, (cfg.bayA * p.s * 0.62).toFixed(3)));
+        gb.addColorStop(1, rgba(lc, 0));
+        ctx.fillStyle = gb;
+        sunQuad(ctx, p, cfg, y0, 0, 1, 0, 1);
+        ctx.fill();
+        /* 살이 없으니 길게 뻗는 빛줄기 두어 줄 */
+        for (var bi = 0; bi < 3; bi++) {
+          var bu0 = 0.10 + bi * 0.30, bu1 = bu0 + 0.22;
+          var gs = ctx.createLinearGradient(0, y0, 0, y0 + plen);
+          gs.addColorStop(0, rgba(lc, 0));
+          gs.addColorStop(0.34, rgba(lc, (0.10 * p.s).toFixed(3)));
+          gs.addColorStop(0.78, rgba(lc, (0.05 * p.s).toFixed(3)));
+          gs.addColorStop(1, rgba(lc, 0));
+          ctx.fillStyle = gs;
+          sunQuad(ctx, p, cfg, y0, 0.02, 1, bu0, bu1);
+          ctx.fill();
+        }
+        continue;
+      }
+
+      /* 창살 격자 — 살 폭만큼 띄운 빛칸 */
+      var rows = p.rows || 6, cols = p.cols || 3;
+      for (var ri = 0; ri < rows; ri++) {
+        var t0 = sunRow(ri, rows), t1 = sunRow(ri + 1, rows);
+        var gt0 = t0 + (t1 - t0) * 0.10, gt1 = t1 - (t1 - t0) * 0.10;
+        var tm = (gt0 + gt1) * 0.5;
+        var fade = 1 - 0.42 * tm;                 /* 창가에서 멀어질수록 옅게 */
+        for (j = 0; j < cols; j++) {
+          var u0 = (j + 0.10) / cols, u1 = (j + 0.90) / cols;
+          var a = cfg.cellA * p.s * fade * (0.62 + 0.76 * rand(i * 31 + ri, j * 17 + 3));
+          if (a <= 0.004) continue;
+          var gc = ctx.createLinearGradient(0, y0 + plen * gt0, 0, y0 + plen * gt1);
+          gc.addColorStop(0, rgba(lc, a.toFixed(3)));
+          gc.addColorStop(1, rgba(lc, (a * 0.70).toFixed(3)));
+          ctx.fillStyle = gc;
+          sunQuad(ctx, p, cfg, y0, gt0, gt1, u0, u1);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+
+    /* 2) 살 그림자 · 기둥 그림자 띠 — 마루를 가르는 어두운 띠 */
+    ctx.save();
+    for (i = 0; i < parts.length; i++) {
+      p = parts[i];
+      var by0 = sunPartBase(theme, p);
+
+      if (p.k === 'pil') {
+        var pl = p.len || cfg.len * 0.95;
+        ctx.filter = 'blur(' + bl(p.blur || cfg.pillarBlur) + ')';
+        var gp = ctx.createLinearGradient(0, by0, 0, by0 + pl);
+        gp.addColorStop(0, cfg.pillar + (cfg.pillarA * p.s).toFixed(3) + ')');
+        gp.addColorStop(0.55, cfg.pillar + (cfg.pillarA * p.s * 0.72).toFixed(3) + ')');
+        gp.addColorStop(1, cfg.pillar + '0)');
+        ctx.fillStyle = gp;
+        sunQuad(ctx, p, cfg, by0, 0, 1, 0, 1);
+        ctx.fill();
+        ctx.filter = 'none';
+        continue;
+      }
+      if (p.k !== 'lat') continue;
+
+      var rn = p.rows || 6, cn = p.cols || 3;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = cfg.mull + (cfg.mullA * p.s).toFixed(3) + ')';
+      /* 가로 살 그림자 */
+      for (var sj = 1; sj < rn; sj++) {
+        var tt = sunRow(sj, rn);
+        var pa = sunPoint(p, cfg, by0, tt, 0);
+        var pb = sunPoint(p, cfg, by0, tt, 1);
+        ctx.lineWidth = 1.4 + 3.6 * tt;
+        ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.stroke();
+      }
+      /* 세로 살 그림자 */
+      for (var sc = 1; sc < cn; sc++) {
+        var uu = sc / cn;
+        var pc = sunPoint(p, cfg, by0, 0, uu);
+        var pd = sunPoint(p, cfg, by0, 1, uu);
+        ctx.lineWidth = 1.2 + 2.4;
+        ctx.beginPath(); ctx.moveTo(pc[0], pc[1]); ctx.lineTo(pd[0], pd[1]); ctx.stroke();
+      }
+      /* 창틀 테두리 — 창 양옆 기둥 쪽 살 */
+      for (var edge = 0; edge < 2; edge++) {
+        var ue = edge ? 1 : 0;
+        var pe0 = sunPoint(p, cfg, by0, 0, ue);
+        var pe1 = sunPoint(p, cfg, by0, 1, ue);
+        ctx.lineWidth = 3.4;
+        ctx.beginPath(); ctx.moveTo(pe0[0], pe0[1]); ctx.lineTo(pe1[0], pe1[1]); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
   function drawWood(ctx, theme) {
     var cfg = TONE[theme] || TONE.anime;
     var vp = VP[theme] || VP.anime;
@@ -387,7 +612,7 @@
     var rf = cfg.reflect || [];
     for (var ri2 = 0; ri2 < rf.length; ri2++) {
       var r = rf[ri2];
-      ctx.filter = 'blur(' + r.blur + 'px)';
+      ctx.filter = 'blur(' + bl(r.blur) + ')';
       var rg2 = ctx.createLinearGradient(0, r.top, 0, r.top + r.len);
       rg2.addColorStop(0, rgba(r.c, r.a.toFixed(3)));
       rg2.addColorStop(0.35, rgba(r.c, (r.a * 0.62).toFixed(3)));
@@ -403,7 +628,7 @@
     }
 
     /* 6) 빛줄기가 닿은 자리 — 마루 위 햇빛 반사 패치 */
-    ctx.filter = 'blur(30px)';
+    ctx.filter = 'blur(' + bl(26) + ')';
     var patches = BEAMS[theme] || BEAMS.anime;
     for (var pi = 0; pi < patches.length; pi++) {
       var pb = beamQuad(patches[pi]);
@@ -413,11 +638,11 @@
       ctx.lineTo(pb[2][0] + 60, 640);
       ctx.lineTo(pb[3][0] - 60, 640);
       ctx.closePath();
-      ctx.fillStyle = rgba(lc, (0.038 + 0.012 * rand(pi, 3)) * cfg.beamK);
+      ctx.fillStyle = rgba(lc, (0.026 + 0.010 * rand(pi, 3)) * cfg.beamK);
       ctx.fill();
     }
     /* 창호 반사 — 오른쪽 마루에 길게 비친 창살 */
-    ctx.filter = 'blur(18px)';
+    ctx.filter = 'blur(' + bl(16) + ')';
     for (var wi = 0; wi < 5; wi++) {
       var wx = 1160 + wi * 92;
       ctx.beginPath();
@@ -431,6 +656,10 @@
     }
     ctx.filter = 'none';
     ctx.globalCompositeOperation = 'source-over';
+
+    /* 6-b) 창살 빛·그림자 — 오른쪽 창호 구조(창살 창·트인 개구부·기둥)를 그대로 따라
+           마루 대각선 아래로 이어 내린다. 앞으로 올수록 칸이 커지고 넓게 벌어진다. */
+    drawSunLattice(ctx, theme);
 
     /* 7) 옻칠한 마루의 얇은 광택 (노란기 대신 붉은 옻칠 빛) */
     ctx.globalCompositeOperation = 'screen';
@@ -477,7 +706,7 @@
       g.addColorStop(0.62, rgba(lc, ((0.20 + i * 0.010) * K).toFixed(3)));
       g.addColorStop(0.88, rgba(lc, (0.08 * K).toFixed(3)));
       g.addColorStop(1, rgba(lc, (0.01 * K).toFixed(3)));
-      ctx.filter = 'blur(9px)';
+      ctx.filter = 'blur(' + bl(8) + ')';
       ctx.fillStyle = g;
       beamPath(ctx, q);
       ctx.fill();
@@ -490,7 +719,7 @@
       g2.addColorStop(0.5, rgba(lc, (0.16 * K).toFixed(3)));
       g2.addColorStop(0.85, rgba(lc, (0.05 * K).toFixed(3)));
       g2.addColorStop(1, rgba(lc, 0));
-      ctx.filter = 'blur(4.5px)';
+      ctx.filter = 'blur(' + bl(4.5) + ')';
       ctx.fillStyle = g2;
       ctx.beginPath();
       ctx.moveTo(cx0, q[0][1]);
@@ -502,7 +731,7 @@
 
       /* 마루에 닿는 빛 웅덩이 — 널빤지 결을 덮지 않을 만큼만 엹게 */
       var mx = (q[3][0] + q[2][0]) / 2;
-      ctx.filter = 'blur(34px)';
+      ctx.filter = 'blur(' + bl(30) + ')';
       var mg = ctx.createRadialGradient(mx, ART_H - 50, 6, mx, ART_H - 50, 170);
       mg.addColorStop(0, rgba(lc, (0.11 * K).toFixed(3)));
       mg.addColorStop(1, rgba(lc, 0));
@@ -515,6 +744,12 @@
 
   /* ---------- 좌표 맞춤 (object-fit:cover + object-position) ---------- */
   var DPR = 1;
+  /* 캔버스 1장에 차지하는 그림 1단위의 픽셀 수 — blur() 반경을 여기에 맞춰
+     화면(폰·PC) 배율이 달라도 같은 정도로 번지게 한다 */
+  var SCALE = 1;
+  function bl(v) {
+    return Math.max(0.5, v * (SCALE || 1)).toFixed(2) + 'px';
+  }
   function focusFrac() {
     var img = document.querySelector('.hall-img');
     if (!img) return 0.5;
@@ -537,6 +772,7 @@
     ctx.clearRect(0, 0, pw, ph);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     var s = Math.max(w / ART_W, h / ART_H);
+    SCALE = s * DPR;
     var ox = (w - ART_W * s) * focusFrac();
     var oy = (h - ART_H * s) * 0.5;
     ctx.translate(ox, oy);
