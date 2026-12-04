@@ -164,6 +164,10 @@
       soft: 1.10,           /* 칸 경계 번짐(그림 px) — 창가 쪽은 거의 또렷하게 */
       glow: 7.0,            /* 같은 무늬를 크게 번진 빛으로 한 겹 더 — 빛다운 번짐만 남긴다 */
       glowA: 0.26,
+      /* 창가(위) → 앞마루(아래) 거리별 세 겹 번짐 — 가까울수록 또렷, 멀수록 부드럽게 */
+      blur: [1.20, 4.00, 9.50],
+      lightA: [1.00, 0.88, 0.62],
+      shadowA: [1.00, 0.84, 0.52],
       mull: 'rgba(26,7,1,',
       mullA: 0.55,
       pillar: 'rgba(14,4,1,',
@@ -204,6 +208,10 @@
       soft: 1.00,
       glow: 6.5,
       glowA: 0.18,
+      /* 등잔·달빛은 바닥에 닿을수록 더 넓게 풀린다 (회갈색 블록이 떠 보이지 않게) */
+      blur: [1.30, 4.40, 10.50],
+      lightA: [1.00, 0.84, 0.56],
+      shadowA: [1.00, 0.80, 0.46],
       mull: 'rgba(4,2,1,',
       mullA: 0.56,
       pillar: 'rgba(3,1,1,',
@@ -447,6 +455,142 @@
     return latBufs;
   }
 
+  /* ---------- 거리 가중치 마스크 ----------
+     실제 햇빛 그림자는 창가(위)에서는 또렷하지만, 창에서 멀어져 앞마루로 올수록
+     빛이 회절·산란하며 테두리가 풀리고 옅어진다. 같은 창살 무늬를
+     '또렷 / 중간 / 넓게 번짐' 세 겹으로 나눠 칠하고, 경계선에서의 거리에 따라
+     세 겹의 세기를 갈아 끼우기 위한 마스크를 만든다. 마스크에는 다음이 함께 담긴다.
+       · 실루엣 번짐 — 창호 투영이 비스듬히 잘린 바깥 테두리(사선·아래 끝)를 풀어
+         사선 블록/데칼처럼 딱 잘려 보이지 않게 (먼 쪽일수록 더 넓게 번짐)
+       · 상단 페이드 인 — FLOOR_TOP 경계선 바로 밑에서 0 에서 서서히 차오르며
+         위쪽 배경 그림의 은은한 바닥 반사와 끊김 없이 이어진다
+       · 앞마루 끝 페이드 아웃 — 마루 앞끝의 수평 직선도 눈에 띄지 않게 */
+  var MASK_S = 0.5;                  /* 마스크는 절반 해상도(부드러운 값이라 충분) */
+  var maskCache = {}, maskOrder = [];
+
+  /* 경계선에서 아래로 내려온 거리 t(0=경계, 1=창살이 끝나는 먼 끝)에 따른 세기.
+     경계선 바로 밑에서 0 으로 시작해 아주 천천히 차오르고, 먼 끝에서 다시 옅어진다. */
+  var SUN_ENV = [
+    [0.00, 0.00], [0.05, 0.10], [0.11, 0.28], [0.18, 0.52],
+    [0.27, 0.78], [0.38, 0.95], [0.50, 1.00], [0.86, 1.00], [1.00, 0.26]
+  ];
+  function envAt(t) {
+    if (t <= 0) return 0;
+    if (t >= 1) return SUN_ENV[SUN_ENV.length - 1][1];
+    for (var i = 1; i < SUN_ENV.length; i++) {
+      var a = SUN_ENV[i - 1], b = SUN_ENV[i];
+      if (t <= b[0]) {
+        var u = (t - a[0]) / (b[0] - a[0] || 1e-6);
+        u = u * u * (3 - 2 * u);
+        return a[1] + (b[1] - a[1]) * u;
+      }
+    }
+    return 1;
+  }
+  function smooth01(a, b, x) {
+    var t = clamp((x - a) / (b - a || 1e-6), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  function sunMasks(theme, cfg, parts, narrow, rightX) {
+    var key = theme + '|' + (narrow ? 'n' + Math.round(rightX || 0) : 'p') + '|' + Math.round(cfg.len || 400);
+    if (maskCache[key]) return maskCache[key];
+    var S = MASK_S;
+    var W = Math.round(ART_W * S), H = Math.round(ART_H * S);
+    var span = cfg.len || 400;
+
+    /* 1) 창살 그림자가 앉는 바닥 영역(창호·기둥 투영)의 실루엣 — 한 장 만들어 두고 번짐 폭을 달리해 쓴다 */
+    var region = document.createElement('canvas');
+    region.width = W; region.height = H;
+    var rg = region.getContext('2d');
+    if (!rg) return null;
+    rg.setTransform(S, 0, 0, S, 0, 0);
+    rg.fillStyle = '#fff';
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i], mp = sunMap(theme, p, cfg);
+      var u0 = (p.k === 'pil') ? 0 : 0.03, u1 = (p.k === 'pil') ? 1 : 0.97;
+      polyPath(rg, [mp(u0, 0), mp(u1, 0), mp(u1, 1), mp(u0, 1)]);
+      rg.fill();
+    }
+
+    var defs = {
+      near: { w: function (t) { return envAt(t) * (1 - smooth01(0.05, 0.35, t)); }, blur: 9 },
+      mid: { w: function (t) { return envAt(t) * smooth01(0.05, 0.35, t) * (1 - smooth01(0.40, 0.80, t)); }, blur: 17 },
+      far: { w: function (t) { return envAt(t) * smooth01(0.40, 0.80, t); }, blur: 32 },
+      all: { w: function (t) { return envAt(t); }, blur: 13 }
+    };
+
+    var out = {};
+    for (var name in defs) {
+      if (!defs.hasOwnProperty(name)) continue;
+      var fn = defs[name].w, rad = defs[name].blur * S;
+      var cv = document.createElement('canvas');
+      cv.width = W; cv.height = H;
+      var c = cv.getContext('2d');
+      if (!c) return null;
+      /* 실루엣을 부드럽게 (먼 쪽 구간일수록 넓게 번지게) */
+      c.filter = 'blur(' + rad.toFixed(2) + 'px)';
+      c.drawImage(region, 0, 0, W, H);
+      c.filter = 'none';
+      /* 거리 가중치 — 경계선 곡선을 따라 열마다 계산해 곱한다 */
+      var ramp = document.createElement('canvas');
+      ramp.width = W; ramp.height = H;
+      var rc = ramp.getContext('2d');
+      if (!rc) return null;
+      rc.setTransform(S, 0, 0, S, 0, 0);
+      for (var x = 0; x < ART_W; x += 4) {
+        var b = boundaryAt(theme, x + 2);
+        var y0 = Math.max(0, b);
+        var g = rc.createLinearGradient(0, b, 0, b + span);
+        for (var st = 0; st <= 12; st++) {
+          var tt = st / 12;
+          g.addColorStop(tt, 'rgba(255,255,255,' + clamp(fn(tt), 0, 1).toFixed(4) + ')');
+        }
+        rc.fillStyle = g;
+        rc.fillRect(x, y0, 4.4, ART_H - y0);
+      }
+      c.globalCompositeOperation = 'destination-in';
+      c.drawImage(ramp, 0, 0, W, H);
+      c.globalCompositeOperation = 'source-over';
+      out[name] = cv;
+    }
+    maskCache[key] = out;
+    maskOrder.push(key);
+    while (maskOrder.length > 4) { delete maskCache[maskOrder.shift()]; }
+    return out;
+  }
+
+  /* ---------- 창살 무늬 한 겹을 번지게 + 거리 마스크 곱해 얹기 ---------- */
+  var latTmp = null;
+  function latTemp() {
+    if (latTmp && latTmp.ctx) return latTmp;
+    var c = document.createElement('canvas');
+    c.width = Math.round(ART_W * LAT_S); c.height = Math.round(ART_H * LAT_S);
+    latTmp = { cv: c, ctx: c.getContext('2d') };
+    return latTmp;
+  }
+  function putLattice(dst, src, blurPx, mask, alpha, op) {
+    if (!src || !mask || !(alpha > 0)) return;
+    var t = latTemp();
+    if (!t || !t.ctx) return;
+    var c = t.ctx;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
+    c.clearRect(0, 0, t.cv.width, t.cv.height);
+    c.filter = blurPx > 0.05 ? 'blur(' + blurPx.toFixed(2) + 'px)' : 'none';
+    c.drawImage(src, 0, 0, src.width, src.height, 0, 0, ART_W, ART_H);
+    c.filter = 'none';
+    c.globalCompositeOperation = 'destination-in';
+    c.drawImage(mask, 0, 0, mask.width, mask.height, 0, 0, ART_W, ART_H);
+    c.globalCompositeOperation = 'source-over';
+    dst.save();
+    dst.globalAlpha = alpha;
+    dst.globalCompositeOperation = op;
+    dst.drawImage(t.cv, 0, 0, t.cv.width, t.cv.height, 0, 0, ART_W, ART_H);
+    dst.restore();
+  }
+
   /* 지금 캔버스에 보이는 그림 좌표 범위 (object-fit:cover + object-position) */
   function visibleArtX(ctx) {
     var cv = ctx.canvas;
@@ -602,22 +746,44 @@
       }
     }
 
-    /* 3) 마루 위에 얹기 — 빛칸은 또렷하게(살짝만 번짐), 통햇빛은 넓게 번지게,
-          살 그림자는 빛보다 조금 더 또렷하게 얹어 격자가 한눈에 읽히게 한다 */
+    /* 3) 마루 위에 얹기 — 창가(위)에서는 또렷하고, 창에서 멀어져 앞마루로 갈수록
+          빛이 회절·산란하듯 테두리가 풀리고 투명해진다.
+          같은 무늬를 세 겹(또렷·중간·넓게 번짐)으로 그려 거리 마스크로 겹치고,
+          경계선(FLOOR_TOP) 바로 밑에서는 0 에서 서서히 차오르게 해
+          위쪽 배경 그림의 바닥 반사와 칼로 자른 듯 끊기지 않게 이어 준다. */
     ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    ctx.filter = 'blur(' + bl(cfg.soft) + ')';
-    ctx.drawImage(LC.cv, 0, 0, LC.cv.width, LC.cv.height, 0, 0, ART_W, ART_H);
-    ctx.globalAlpha = cfg.glowA;
-    ctx.filter = 'blur(' + bl(cfg.glow) + ')';
-    ctx.drawImage(LC.cv, 0, 0, LC.cv.width, LC.cv.height, 0, 0, ART_W, ART_H);
-    ctx.globalAlpha = 1;
-    ctx.filter = 'blur(' + bl(5.5) + ')';
-    ctx.drawImage(SG.cv, 0, 0, SG.cv.width, SG.cv.height, 0, 0, ART_W, ART_H);
-    ctx.filter = 'blur(' + bl(0.85) + ')';
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(S.cv, 0, 0, S.cv.width, S.cv.height, 0, 0, ART_W, ART_H);
-    ctx.filter = 'none';
+    var masks = sunMasks(theme, cfg, parts, narrow, vx ? vx.right : 0);
+    if (masks) {
+      var blurs = cfg.blur || [cfg.soft, cfg.soft + 2.4, cfg.soft + 7.4];
+      var laA = cfg.lightA || [1, 0.88, 0.64];
+      var shA = cfg.shadowA || [1, 0.84, 0.54];
+      putLattice(ctx, LC.cv, blurs[0], masks.near, laA[0], 'screen');
+      putLattice(ctx, LC.cv, blurs[1], masks.mid, laA[1], 'screen');
+      putLattice(ctx, LC.cv, blurs[2], masks.far, laA[2], 'screen');
+      /* 빛다운 번짐 한 겹 */
+      putLattice(ctx, LC.cv, cfg.glow || 7, masks.all, cfg.glowA, 'screen');
+      /* 트여 있는 개구부의 통햇빛 */
+      putLattice(ctx, SG.cv, 4.5, masks.all, 1, 'screen');
+      /* 살 그림자 — 빛칸보다 조금 더 또렷하게, 앞으로 갈수록 부드럽게 풀리며 옅어진다 */
+      putLattice(ctx, S.cv, blurs[0] * 0.9, masks.near, shA[0], 'source-over');
+      putLattice(ctx, S.cv, blurs[1] * 0.9, masks.mid, shA[1], 'source-over');
+      putLattice(ctx, S.cv, blurs[2] * 0.9, masks.far, shA[2], 'source-over');
+    } else {
+      /* 마스크를 못 만들면 예전처럼 한 겹으로 */
+      ctx.globalCompositeOperation = 'screen';
+      ctx.filter = 'blur(' + bl(cfg.soft) + ')';
+      ctx.drawImage(LC.cv, 0, 0, LC.cv.width, LC.cv.height, 0, 0, ART_W, ART_H);
+      ctx.globalAlpha = cfg.glowA;
+      ctx.filter = 'blur(' + bl(cfg.glow) + ')';
+      ctx.drawImage(LC.cv, 0, 0, LC.cv.width, LC.cv.height, 0, 0, ART_W, ART_H);
+      ctx.globalAlpha = 1;
+      ctx.filter = 'blur(' + bl(5.5) + ')';
+      ctx.drawImage(SG.cv, 0, 0, SG.cv.width, SG.cv.height, 0, 0, ART_W, ART_H);
+      ctx.filter = 'blur(' + bl(0.85) + ')';
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(S.cv, 0, 0, S.cv.width, S.cv.height, 0, 0, ART_W, ART_H);
+      ctx.filter = 'none';
+    }
     ctx.restore();
   }
 
