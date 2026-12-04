@@ -489,7 +489,9 @@
         for (j = 0; j < cols; j++) {
           var u0 = (j + 0.11) / cols, u1 = (j + 0.89) / cols;
           var a = cfg.cellA * p.s * fade * (0.70 + 0.62 * rand(i * 13 + ri, j * 29 + 5));
-          if (a <= 0.004) continue;
+          /* 앞마루 끝에서도 살집이 사라지지 않게 바닥값을 남긴다 (폰처럼 창가가 화면 밖일 때도 격자가 읽히게) */
+          var floorA = 0.085 * p.s;
+          if (a < floorA) a = floorA;
           if (a > 0.8) a = 0.8;
           var qq = [map(u0, gt0), map(u1, gt0), map(u1, gt1), map(u0, gt1)];
           var gq = L.ctx.createLinearGradient(0, qq[0][1], 0, qq[3][1]);
