@@ -158,11 +158,11 @@
       farW: 1.95,           /* 카메라 쪽 끝에서 띠가 벌어지는 배율 */
       tilt: -0.50,          /* 창살 가로선이 화면에서 기우는 정도 — 살집이 마름모로 읽히게 */
       light: [255, 199, 126],
-      cellA: 0.62,          /* 햇빛 칸 하나의 밝기 */
+      cellA: 0.72,          /* 햇빛 칸 하나의 밝기 */
       bayA: 0.26,           /* 트인 개구부의 통햇빛 */
       soft: 2.4,            /* 빛층 번짐(그림 px) */
       mull: 'rgba(36,11,3,',
-      mullA: 0.48,
+      mullA: 0.50,
       pillar: 'rgba(18,5,1,',
       pillarA: 0.30,
       parts: [
@@ -485,7 +485,7 @@
         var t0 = sunRow(ri, rows), t1 = sunRow(ri + 1, rows);
         var gt0 = t0 + (t1 - t0) * 0.09, gt1 = t1 - (t1 - t0) * 0.09;
         var tm = (t0 + t1) * 0.5;
-        var fade = Math.pow(1 - tm, 0.45);            /* 창가에서 멀어질수록 옅게 */
+        var fade = Math.pow(1 - tm, 0.60);            /* 창가에서 멀어질수록 옅게 */
         for (j = 0; j < cols; j++) {
           var u0 = (j + 0.11) / cols, u1 = (j + 0.89) / cols;
           var a = cfg.cellA * p.s * fade * (0.70 + 0.62 * rand(i * 13 + ri, j * 29 + 5));
