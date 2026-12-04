@@ -203,15 +203,15 @@
       farW: 1.80,
       tilt: -0.18,
       light: [190, 208, 244],   /* 등잔·달빛이 창살을 통과한 옅은 푸른 빛 */
-      cellA: 0.23,
-      bayA: 0.18,
+      cellA: 0.25,
+      bayA: 0.19,
       soft: 1.00,
       glow: 6.5,
       glowA: 0.18,
       /* 등잔·달빛은 바닥에 닿을수록 더 넓게 풀린다 (회갈색 블록이 떠 보이지 않게) */
       blur: [1.30, 4.40, 10.50],
-      lightA: [1.00, 0.84, 0.56],
-      shadowA: [1.00, 0.80, 0.46],
+      lightA: [1.00, 0.88, 0.62],
+      shadowA: [1.00, 0.82, 0.56],
       mull: 'rgba(4,2,1,',
       mullA: 0.56,
       pillar: 'rgba(3,1,1,',
@@ -333,7 +333,10 @@
     var step = 8;
     for (var x = 0; x < ART_W; x += step) {
       var b = boundaryAt(theme, x + step * 0.5);
-      var sy = clamp(Math.round(b) - H, 0, Math.max(0, (img.naturalHeight || ART_H) - H));
+      /* 경계 '바로 위' 픽셀부터 되비춘다 — 경계선 바로 아래 행에는 마루와 벽이 만나는
+         밝은 띠(마감선)가 섞여 있어, 그 행을 되비추면 경계선이 밝은 가로줄로 보인다.
+         2px 위에서부터 되비추면 경계 위 그림과 색이 그대로 이어져 선이 생기지 않는다. */
+      var sy = clamp(Math.round(b) - H - 2, 0, Math.max(0, (img.naturalHeight || ART_H) - H));
       t.save();
       t.translate(x, 0);
       t.scale(1, -1);
