@@ -1,0 +1,41 @@
+{
+  "id": "./",
+  "name": "조선 궁궐 비서실",
+  "short_name": "궁궐 비서실",
+  "description": "조선 궁궐 버전 피클 합동 웹 오피스 — 어전·집현전·홍문관 세 탭에서 정승들과 대화하고 회의하고 일감을 쌓습니다.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./?v=20261211app1",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#160c0e",
+  "theme_color": "#8f1d24",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

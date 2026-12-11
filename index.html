@@ -6,7 +6,14 @@
 <title>피클 비서실 · 조선 궁궐 웹 오피스</title>
 <script>window.__ERR__=[];addEventListener('error',function(e){try{window.__ERR__.push(String((e&&e.message)||e))}catch(x){}});addEventListener('unhandledrejection',function(e){try{window.__ERR__.push('rejection: '+String(e&&e.reason))}catch(x){}});</script>
 <meta name="description" content="조선 궁궐 버전 피클 합동 웹 오피스(비서실) — 어전·집현전·홍문관 세 탭에서 정승과 대제학 Muze와 대화하고 회의하고 일감을 쌓습니다. 극장판 애니 화풍의 어전 무대.">
-<meta name="theme-color" content="#2f1d0e">
+<meta name="theme-color" content="#8f1d24">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="궁궐 비서실">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
@@ -851,6 +858,14 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="assets/floor-sun.js?v=20261204single1"></script>
-<script src="app.js?v=20261211sync6"></script>
+<script src="app.js?v=20261211app1"></script>
+<script>
+/* 홈 화면에 앱처럼 설치(PWA) — 서비스워커 등록 */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
+</script>
 </body>
 </html>
