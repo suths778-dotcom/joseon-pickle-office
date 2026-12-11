@@ -578,22 +578,38 @@
   .mr-form input[type=text]{flex:1 1 180px;min-width:0;font-size:.82rem;padding:7px 10px}
   .mr-btns{display:flex;gap:7px;margin-top:7px;flex-wrap:wrap}
   .mr-hint{margin:7px 0 0;font-size:.68rem;line-height:1.5;color:var(--ink-2)}
-  /* 👑 전하 의견 보태기 — 회의 중 언제든(합류 대기 중에도) 말씀을 남기는 칸 */
-  .meet-king{margin:0 0 10px;padding:8px 10px;border:1px solid rgba(163,38,29,.26);border-left:3px solid var(--red);
-    border-radius:9px;background:linear-gradient(180deg,#fffdf5,#fdf3e4)}
-  .meet-king.done{background:#fffaf0;border-left-color:rgba(163,38,29,.5)}
-  .mk-head{display:flex;align-items:baseline;gap:4px 6px;flex-wrap:wrap;font-size:.76rem;font-weight:700;color:var(--red-dk);letter-spacing:.02em}
-  .mk-head small{margin-left:auto;font-weight:400;font-size:.64rem;line-height:1.4;color:var(--ink-2)}
-  .mk-list{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
-  .mk-note{display:flex;align-items:baseline;gap:6px;padding:5px 8px;border-radius:7px;background:rgba(201,162,39,.14);
-    font-size:.78rem;line-height:1.5;color:var(--ink);word-break:break-word}
-  .mk-round{flex:0 0 auto;font-size:.62rem;padding:1px 5px;border-radius:4px;background:rgba(201,162,39,.32);color:#8a5a1e;letter-spacing:.02em}
-  .mk-text{flex:1 1 auto;min-width:0}
-  .mk-time{flex:0 0 auto;font-size:.62rem;color:var(--ink-2)}
-  .mk-form{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:7px}
-  .mk-form input[type=text]{flex:1 1 180px;min-width:0;font-size:.82rem;padding:7px 10px}
-  @media (max-width:640px){ .mk-time{display:none} .mk-head small{margin-left:0;flex:1 1 100%}
-    .mk-form{justify-content:flex-end} .mk-form input[type=text]{flex:1 1 100%} }
+  /* 👑 전하 의견 보태기 — 회의 중 언제든(합류 대기 중에도) 말씀을 남기는 칸.
+     한지 카드에 묻히지 않게 어전 붉은 옻칠 테두리 + 따뜻한 상아빛 바탕으로 또렷하게 세운다. */
+  .meet-king{margin:0 0 10px;padding:10px 12px 11px;border:2px solid #9a2a1f;border-left:4px solid #9a2a1f;
+    border-radius:10px;background:linear-gradient(180deg,#fff8eb,#fdefd6);color:#2a1a12;
+    box-shadow:0 2px 0 rgba(154,42,31,.16),0 4px 12px rgba(122,28,20,.10)}
+  .meet-king.done{border-color:rgba(154,42,31,.75);border-left-color:rgba(154,42,31,.75);
+    background:linear-gradient(180deg,#fff8eb,#fdf3e4);box-shadow:0 1px 0 rgba(154,42,31,.12)}
+  .mk-head{display:flex;align-items:baseline;gap:4px 6px;flex-wrap:wrap;font-size:.84rem;font-weight:800;
+    color:#7a1c14;letter-spacing:.02em;background:linear-gradient(180deg,#fdeeda,#fbe3c2);
+    border:1px solid rgba(184,134,11,.6);border-radius:7px;padding:5px 9px}
+  .mk-head small{margin-left:auto;font-weight:600;font-size:.66rem;line-height:1.4;color:#7a5a34}
+  .mk-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .mk-note{display:flex;align-items:baseline;gap:7px;padding:7px 9px;border-radius:8px;background:#fffdf6;
+    border:1.5px solid rgba(154,42,31,.45);border-left:4px solid #b8860b;font-size:.8rem;line-height:1.55;
+    color:#231409;word-break:break-word;box-shadow:0 1px 2px rgba(122,28,20,.07)}
+  .mk-round{flex:0 0 auto;font-size:.63rem;font-weight:700;padding:2px 6px;border-radius:4px;
+    background:#8f241b;color:#fff8eb;letter-spacing:.02em}
+  .mk-text{flex:1 1 auto;min-width:0;font-weight:600;color:#231409}
+  .mk-time{flex:0 0 auto;font-size:.62rem;color:#7a5a34}
+  .mk-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:9px}
+  .mk-form input[type=text]{flex:1 1 180px;min-width:0;font-size:.86rem;padding:8px 11px;color:#231409;
+    background:#fff;border:1.5px solid #b8860b;border-radius:7px;box-shadow:inset 0 1px 2px rgba(91,63,41,.08)}
+  .mk-form input[type=text]::placeholder{color:#8a7357;opacity:1}
+  .mk-form input[type=text]:focus{outline:none;border-color:#9a2a1f;box-shadow:0 0 0 3px rgba(154,42,31,.16)}
+  .mk-form .btn{flex:0 0 auto;background:#8f241b;border:1px solid #7a1c14;color:#fff;font-weight:700;
+    padding:8px 14px;border-radius:7px;letter-spacing:.02em;box-shadow:0 1px 2px rgba(122,28,20,.25)}
+  .mk-form .btn:hover{background:#a3261d;border-color:#8f241b}
+  .mk-form .btn:focus-visible{outline:2px solid #b8860b;outline-offset:2px}
+  @media (max-width:640px){ .mk-time{display:none} .mk-head small{margin-left:0;flex:1 1 100%;font-size:.64rem}
+    .meet-king{padding:9px 10px 10px}
+    .mk-form{gap:7px} .mk-form input[type=text]{flex:1 1 100%}
+    .mk-form .btn{flex:1 1 100%;padding:10px 14px;font-size:.86rem} }
   .btn[disabled]{opacity:.45;cursor:not-allowed}
   .meet-list{padding:0 14px 8px;display:flex;flex-direction:column;gap:2px;max-height:min(60vh,620px);overflow-y:auto}
   .meet-list .meet{margin-top:0}
@@ -832,6 +848,6 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="assets/floor-sun.js?v=20261204single1"></script>
-<script src="app.js?v=20261211sync3"></script>
+<script src="app.js?v=20261211sync4"></script>
 </body>
 </html>

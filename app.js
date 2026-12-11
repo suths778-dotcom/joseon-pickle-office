@@ -712,26 +712,84 @@ async function callAI(history, seatId, opts) {
     throw lastErr || new Error('Gemini 응답을 받지 못했습니다.');
   }
 
-  /* 대제학 Muze — Groq OpenAI 호환 API */
+  /* 대제학 Muze — Groq OpenAI 호환 API
+     gpt-oss 같은 추론 모델은 본문을 쓰기 전에 reasoning 에 토큰을 먼저 쓴다.
+     집현전 발언은 maxTokens 320 으로 부르는데, 그대로 두면 추론에 다 써 버려
+     문장이 잘리거나 content 가 비어 ‘(빈 응답)’이 된다.
+     그래서 추론 모델에는 본문 몫을 1800 이상 주고 reasoning_effort:'low' 를 붙이며,
+     빈 응답·429·503·404·과부하에는 예비 모델(llama-3.3-70b-versatile)로 넘어간다.
+     열쇠 문제(401·403)는 모델을 바꿔도 같으니 곧바로 알린다. */
   if (seat.provider === 'groq') {
-    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + ai.key
-      },
-      body: JSON.stringify({
-        model: model,
-        max_tokens: maxTok,
+    const isReasoningModel = function (m) {
+      return /gpt-oss|deepseek|qwen3|qwq|reason/i.test(String(m || ''));
+    };
+    const modelsToTry = [];
+    [model, 'llama-3.3-70b-versatile'].forEach(function (m) {
+      if (m && modelsToTry.indexOf(m) === -1) modelsToTry.push(m);
+    });
+    let lastErr = null;
+    for (let mi = 0; mi < modelsToTry.length; mi++) {
+      const mdl = modelsToTry[mi];
+      const reasoning = isReasoningModel(mdl);
+      /* 추론 모델은 추론 몫까지 얹어 1800 이상, 일반 모델은 요청한 만큼 */
+      const body = {
+        model: mdl,
+        max_tokens: reasoning ? Math.max(maxTok, 1800) : maxTok,
         temperature: 0.8,
         messages: [{ role: 'system', content: sys }].concat(history)
-      })
-    });
-    const d = await r.json().catch(function () { return {}; });
-    if (!r.ok) throw new Error(errText(d) || ('Groq HTTP ' + r.status));
-    const msg = d.choices && d.choices[0] && d.choices[0].message;
-    const out = String((msg && msg.content) || '').trim();
-    return out || '(빈 응답)';
+      };
+      if (reasoning) body.reasoning_effort = 'low';
+
+      let r, d;
+      for (let tryNo = 0; tryNo < 2; tryNo++) {
+        r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + ai.key
+          },
+          body: JSON.stringify(body)
+        });
+        d = await r.json().catch(function () { return {}; });
+        /* reasoning_effort 를 모르는 모델이 400 을 내면 그 필드만 빼고 한 번 더 */
+        const lowMsg = String(errText(d) || '').toLowerCase();
+        if (!r.ok && r.status === 400 && body.reasoning_effort && tryNo === 0 &&
+            lowMsg.indexOf('reasoning_effort') !== -1) {
+          try { console.warn('[groq] ' + mdl + ' 가 reasoning_effort 를 받지 않는다 — 필드 없이 재시도'); } catch (e) { /* 무시 */ }
+          delete body.reasoning_effort;
+          continue;
+        }
+        break;
+      }
+
+      if (r.ok) {
+        const msg = d.choices && d.choices[0] && d.choices[0].message;
+        const out = String((msg && msg.content) || '').trim();
+        if (out) {
+          if (mi > 0) { try { console.info('[groq] ' + modelsToTry[0] + ' 대신 ' + mdl + '로 응답'); } catch (e) { /* 무시 */ } }
+          return out;
+        }
+        /* content 가 비었다 — 추론만 하고 본문을 못 쓴 경우이니 예비 모델로 */
+        lastErr = new Error('Groq ' + mdl + ' 응답이 비어 있습니다');
+        try { console.warn('[groq] ' + mdl + ' 빈 응답 — 예비 모델로 재시도'); } catch (e) { /* 무시 */ }
+        continue;
+      }
+
+      const msg = errText(d) || ('Groq HTTP ' + r.status);
+      lastErr = new Error(msg);
+      /* 열쇠·권한 문제(400·401·403)는 모델을 바꿔도 같으니 곧바로 알린다 */
+      if (r.status === 400 || r.status === 401 || r.status === 403) throw lastErr;
+      const low = String(msg).toLowerCase();
+      const retryable = (r.status === 429 || r.status === 503 || r.status === 404 ||
+        low.indexOf('rate limit') !== -1 || low.indexOf('too many requests') !== -1 ||
+        low.indexOf('over capacity') !== -1 || low.indexOf('overloaded') !== -1 ||
+        low.indexOf('high demand') !== -1 || low.indexOf('unavailable') !== -1 ||
+        low.indexOf('decommissioned') !== -1 || low.indexOf('does not exist') !== -1 ||
+        low.indexOf('try again') !== -1);
+      if (!retryable) throw lastErr;
+      try { console.warn('[groq] ' + mdl + ' 응답 없음(' + (r.status || '') + ' ' + msg + ') — 예비 모델로 재시도'); } catch (e) { /* 무시 */ }
+    }
+    throw lastErr || new Error('Groq 응답을 받지 못했습니다.');
   }
 
   /* 좌의정 클로드 — Anthropic Messages API */
