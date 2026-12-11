@@ -531,10 +531,42 @@
   .final-row b{display:block;font-size:.68rem;letter-spacing:.1em;color:var(--red-dk);margin-bottom:2px}
   .final-row p{margin:0;font-size:.84rem;line-height:1.62;white-space:pre-wrap;word-break:break-word}
   .meet-actions{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}
+  /* 1라운드 표제 · 2~5라운드 토론 */
+  .meet-sub{display:flex;align-items:baseline;gap:6px;margin:2px 0 6px;font-size:.7rem;font-weight:700;letter-spacing:.06em;color:var(--red-dk)}
+  .meet-sub small{font-weight:400;letter-spacing:0;font-size:.64rem;color:var(--ink-2)}
+  .mr{margin-top:10px;border-top:1px dashed rgba(91,63,41,.3);padding-top:9px}
+  .mr-head{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+  .mr-n{flex:0 0 auto;font-size:.64rem;letter-spacing:.06em;color:#f2fbf7;background:linear-gradient(180deg,#2f6f63,#1f564c);border-radius:5px;padding:2px 7px}
+  .mr-t{font-size:.72rem;font-weight:700;color:var(--wood-dk)}
+  .mr-time{margin-left:auto;font-size:.66rem;color:var(--ink-2)}
+  .mr-steer{margin:0 0 7px;font-size:.72rem;line-height:1.55;color:#8a5a1e;background:rgba(201,162,39,.13);
+    border-left:2px solid rgba(201,162,39,.75);border-radius:6px;padding:5px 8px;word-break:break-word}
+  .mr-turns{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+  .turn{border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:#fffefa;min-width:0}
+  .turn.gemini{border-left:3px solid #2563eb}
+  .turn.claude{border-left:3px solid #6d28d9}
+  .turn.muze{border-left:3px solid #0e7f6d}
+  .turn-head{display:flex;align-items:center;gap:4px;font-size:.7rem;font-weight:700;color:var(--wood-dk);margin-bottom:3px}
+  .turn-head small{font-weight:400;font-size:.62rem;color:var(--ink-2);margin-left:1px}
+  .turn-body{font-size:.78rem;line-height:1.6;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+  .turn-body.err{color:var(--red-dk)}
+  .turn-body.typing{display:flex;gap:4px;align-items:center;padding:6px 2px}
+  .turn-body.typing i{width:5px;height:5px;border-radius:50%;background:rgba(163,38,29,.55);animation:blink 1.2s infinite}
+  .turn-body.typing i:nth-child(2){animation-delay:.18s}.turn-body.typing i:nth-child(3){animation-delay:.36s}
+  .mr-fold{margin-top:10px;border-top:1px dashed rgba(91,63,41,.3);padding-top:8px}
+  .mr-fold>summary{cursor:pointer;font-size:.72rem;font-weight:700;color:var(--green)}
+  /* 이어서 토론 · 지금 결론 짓기 */
+  .meet-more{margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
+  .mr-form{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+  .mr-form input[type=text]{flex:1 1 180px;min-width:0;font-size:.82rem;padding:7px 10px}
+  .mr-btns{display:flex;gap:7px;margin-top:7px;flex-wrap:wrap}
+  .mr-hint{margin:7px 0 0;font-size:.68rem;line-height:1.5;color:var(--ink-2)}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
   .meet-list{padding:0 14px 8px;display:flex;flex-direction:column;gap:2px;max-height:min(60vh,620px);overflow-y:auto}
   .meet-list .meet{margin-top:0}
   @media (max-width:640px){
     .meet-grid{grid-template-columns:1fr}
+    .mr-turns{grid-template-columns:1fr}
     .meet-head h4{font-size:.86rem;flex:1 1 100%;order:3}
   }
 
@@ -765,6 +797,6 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="assets/floor-sun.js?v=20261204single1"></script>
-<script src="app.js?v=20261211flow1"></script>
+<script src="app.js?v=20261211debate1"></script>
 </body>
 </html>
