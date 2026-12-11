@@ -674,17 +674,39 @@ async function callAI(history, seatId, opts) {
       systemInstruction: { parts: [{ text: sys }] },
       generationConfig: { maxOutputTokens: maxTok, temperature: 0.8 }
     };
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(ai.key), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
+    /* 기본 모델이 붐비면(503·429·high demand·overloaded·unavailable·quota) 예비 모델로 넘어간다 */
+    const modelsToTry = [];
+    [model, 'gemini-2.5-flash', 'gemini-2.5-flash-lite'].forEach(function (m) {
+      if (m && modelsToTry.indexOf(m) === -1) modelsToTry.push(m);
     });
-    const d = await r.json().catch(function () { return {}; });
-    if (!r.ok) throw new Error(errText(d) || ('Gemini HTTP ' + r.status));
-    const cand = d.candidates && d.candidates[0];
-    const parts = (cand && cand.content && cand.content.parts) ? cand.content.parts : [];
-    const out = parts.map(function (p) { return p.text || ''; }).join('').trim();
-    return out || '(빈 응답)';
+    let lastErr = null;
+    for (let mi = 0; mi < modelsToTry.length; mi++) {
+      const mdl = modelsToTry[mi];
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mdl) + ':generateContent?key=' + encodeURIComponent(ai.key), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const d = await r.json().catch(function () { return {}; });
+      if (r.ok) {
+        if (mi > 0) { try { console.info('[gemini] ' + modelsToTry[0] + ' 대신 ' + mdl + '로 응답'); } catch (e) { /* 무시 */ } }
+        const cand = d.candidates && d.candidates[0];
+        const parts = (cand && cand.content && cand.content.parts) ? cand.content.parts : [];
+        const out = parts.map(function (p) { return p.text || ''; }).join('').trim();
+        return out || '(빈 응답)';
+      }
+      const msg = errText(d) || ('Gemini HTTP ' + r.status);
+      lastErr = new Error(msg);
+      /* 열쇠 문제(400·401·403)는 모델을 바꿔도 같으니 곧바로 알린다 */
+      if (r.status === 400 || r.status === 401 || r.status === 403) throw lastErr;
+      const low = String(msg).toLowerCase();
+      const retryable = (r.status === 429 || r.status === 503 || r.status === 404 ||
+        low.indexOf('high demand') !== -1 || low.indexOf('overloaded') !== -1 ||
+        low.indexOf('unavailable') !== -1 || low.indexOf('quota') !== -1);
+      if (!retryable) throw lastErr;
+      try { console.warn('[gemini] ' + mdl + ' 응답 없음(' + (r.status || '') + ' ' + msg + ') — 예비 모델로 재시도'); } catch (e) { /* 무시 */ }
+    }
+    throw lastErr || new Error('Gemini 응답을 받지 못했습니다.');
   }
 
   /* 대제학 Muze — Groq OpenAI 호환 API */
