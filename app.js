@@ -1146,9 +1146,19 @@ var Stage = (function () {
       others.push(o);
     }
     var best = null, bestD = -1;
-    for (var i = 0; i < 48; i++) {
-      var x = b.x0 + Math.random() * (b.x1 - b.x0);
-      var y = b.y0 + Math.random() * (b.y1 - b.y0);
+    /* 마루를 세 칸 × 두 줄로 나눠, 이미 사람이 선 칸은 피한다 —
+       네 신하가 한쪽 구석에 몰려 서지 않고 마루 전체에 흩어지게. */
+    var COLS = 3, ROWS = 2;
+    var occ = [0, 0, 0, 0, 0, 0];
+    var bw = Math.max(1, b.x1 - b.x0), bh = Math.max(1, b.y1 - b.y0);
+    others.forEach(function (o) {
+      var cc = Math.min(COLS - 1, Math.floor((o.x - b.x0) / bw * COLS));
+      var rr = Math.min(ROWS - 1, Math.floor((o.y - b.y0) / bh * ROWS));
+      occ[rr * COLS + cc] += 1;
+    });
+    for (var i = 0; i < 64; i++) {
+      var x = b.x0 + Math.random() * bw;
+      var y = b.y0 + Math.random() * bh;
       if (!pointInPoly(x, y, poly)) continue;
       if (inKeepOut(x, y)) continue;
       var d = 1e9;
@@ -1157,9 +1167,13 @@ var Stage = (function () {
         var dd = Math.sqrt(dx * dx + dy * dy);
         if (dd < d) d = dd;
       }
-      if (d > bestD) { bestD = d; best = { x: x, y: y }; }
-      /* 다른 이와 충분히 떨어진 자리를 찾았으면 바로 그 자리로 */
-      if (d > 210) return { x: x, y: y };
+      var cc2 = Math.min(COLS - 1, Math.floor((x - b.x0) / bw * COLS));
+      var rr2 = Math.min(ROWS - 1, Math.floor((y - b.y0) / bh * ROWS));
+      var here = occ[rr2 * COLS + cc2];
+      var score = d - here * 120;
+      if (score > bestD) { bestD = score; best = { x: x, y: y }; }
+      /* 다른 이와 멀고 아무도 없는 칸이면 바로 그 자리로 */
+      if (d > 210 && here === 0) return { x: x, y: y };
     }
     if (best) return best;
     var c = centroid(poly);
