@@ -79,6 +79,20 @@ const AI_SEATS = {
     sys: '당신은 조선 궁궐 비서실의 대제학 "Muze"입니다. 문장과 창작, 기획을 총괄하며 영의정 소신·좌의정 클로드·우의정 제미나이와 함께 전하를 모십니다. 전하를 "전하"라 부르고, 짧고 반듯한 사극 말투로 세 문장 이내로 답합니다. 사실과 실무 정보는 정확히 전합니다.'
   }
 };
+/* 집현전 회의에 함께 앉는 다섯 자리 — 제미나이·클로드·Muze 는 브라우저가 직접 부르고,
+   영의정 소신(sosin)과 도승지 요(doseungji)는 각자의 자리에서 office/meetings 에 발언을 올려 합류한다. */
+const MEET_SEATS = {
+  sosin:     { id: 'sosin',     name: '영의정 소신',    mark: '소', color: '#a3261d', role: '총괄·전략',
+    wait: '아직 합류 전이옵니다 — 영의정 소신이 의견을 올리면 여기에 함께 실립니다.' },
+  gemini:    { id: 'gemini',    name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '속도·실용' },
+  claude:    { id: 'claude',    name: '좌의정 클로드',   mark: '좌', color: '#6d28d9', role: '전략·검토' },
+  muze:      { id: 'muze',      name: '대제학 Muze',    mark: '뮤', color: '#0e7f6d', role: '문장·기획' },
+  doseungji: { id: 'doseungji', name: '도승지 요',      mark: '요', color: '#1e3a5f', role: '실무·조율',
+    wait: '아직 합류 전이옵니다 — 도승지 요가 의견을 올리면 여기에 함께 실립니다.' }
+};
+/* 자리 순서 — 영의정이 맨 앞, 도승지가 맨 끝 */
+const MEET_SEAT_ORDER = ['sosin', 'gemini', 'claude', 'muze', 'doseungji'];
+
 /* 대청마루 호칭 → 부를 정승 */
 const AI_MENTIONS = {
   '클로드': ['claude'], 'claude': ['claude'], '좌의정': ['claude'], '좌의정클로드': ['claude'],
@@ -236,11 +250,11 @@ const Store = (function () {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return (await r.json()) || {};
   }
-  async function fbPut(path, value) {
+  async function fbWrite(path, value, method) {
     if (mode !== 'fb') return;
     try {
       const r = await fetch(fbUrl(path), {
-        method: 'PUT',
+        method: method || 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(value)
       });
@@ -249,6 +263,10 @@ const Store = (function () {
       fail('실시간 DB 저장에 실패했습니다 (' + err.message + ')');
     }
   }
+  function fbPut(path, value) { return fbWrite(path, value, 'PUT'); }
+  /* PATCH 는 하위 칸을 지우지 않고 합쳐 쓴다 — 같은 회의에 영의정 소신·도승지가 따로 넣은
+     발언을 통째로 덮어쓰지 않게 한다 */
+  function fbPatch(path, value) { return fbWrite(path, value, 'PATCH'); }
   function adopt(remote) {
     const s = emptyState();
     COLLS.forEach(function (c) {
@@ -481,10 +499,16 @@ const Store = (function () {
       put('meetings', item.id, item);
       return item;
     },
+    /* 회의록은 소신·도승지가 같은 회의에 따로 발언을 넣는다 — 바뀐 칸만 합쳐 쓴다 */
     setMeeting: function (id, patch) {
       const cur = state.meetings[id];
       if (!cur) return;
-      put('meetings', id, Object.assign({}, cur, patch));
+      const next = Object.assign({}, cur, patch);
+      state.meetings[id] = next;
+      writeLocal('meetings');
+      if (bc) { try { bc.postMessage({ coll: 'meetings', id: id, item: next }); } catch (e) { /* 무시 */ } }
+      fbPatch('meetings/' + id, patch);
+      emit();
     },
     delMeeting: function (id) { del('meetings', id); },
     rerollToken: function (id) { put('tokens', id, { token: makeToken(), ts: nowMs() }); }
@@ -2366,7 +2390,7 @@ const App = (function () {
         '<input id="meetInput" type="text" maxlength="300" placeholder="안건을 적으시오 — 예) 12월 고객 상담 카드 정리 자동화">' +
         '<button type="submit" class="btn btn-primary">🏛️ 회의 소집</button>' +
         '</form>' +
-        '<p class="hint">우의정 제미나이(속도·실용) · 좌의정 클로드(전략·검토) · 대제학 Muze(문장·기획)가 <b>1라운드 입장 발표</b>로 시작해, 2라운드 상호 반론·보완 → 3라운드 재반박·절충 → 4라운드 실행 쟁점 → 5라운드 최종 합의까지 <b>서로 이름을 짚어 가며 다섯 라운드</b> 토론하고, 끝에 한 신하가 <b>📜 최종 통합 의견</b>을 정리합니다. 중간에 [지금 결론 짓기]를 누르시면 그 자리에서 결론을 올리고, 한 말씀을 적어 보내시면 그 점을 파고들어 한 바퀴 더 토론합니다.</p>' +
+        '<p class="hint">우의정 제미나이(속도·실용) · 좌의정 클로드(전략·검토) · 대제학 Muze(문장·기획)가 <b>1라운드 입장 발표</b>로 시작해, 2라운드 상호 반론·보완 → 3라운드 재반박·절충 → 4라운드 실행 쟁점 → 5라운드 최종 합의까지 <b>서로 이름을 짚어 가며 다섯 라운드</b> 토론하고, 끝에 한 신하가 <b>📜 최종 통합 의견</b>을 정리합니다. <b>영의정 소신과 도승지 요</b>도 회의를 지켜보다 자기 자리에서 의견을 올려 함께 토론합니다. 중간에 [지금 결론 짓기]를 누르시면 그 자리에서 결론을 올리고, 한 말씀을 적어 보내시면 그 점을 파고들어 한 바퀴 더 토론합니다.</p>' +
         '<div id="meetNow"></div>' +
         '<h3 class="sec-title">근래의 회의록</h3>' +
         '<div class="meet-list" id="meetList"></div>' +
@@ -2717,13 +2741,10 @@ const App = (function () {
     claude: '당신은 조선 궁궐 집현전의 회의에 나온 좌의정 "클로드"입니다. 전략과 검토를 맡아, 전체 그림·우선순위·위험과 빠지기 쉬운 함정을 짚으며 의견을 올립니다. 전하를 "전하"라 부르고, 사극 말투로 간결하게, 번호 없이 3~5줄로만 아뢰시오. 사실과 실무 정보는 정확히 전합니다.',
     muze: '당신은 조선 궁궐 집현전의 회의에 나온 대제학 "Muze"입니다. 문장과 창작, 기획을 맡아, 표현과 구성·이름·문구를 다듬고 이야기를 어떻게 풀어낼지 의견을 올립니다. 전하를 "전하"라 부르고, 사극 말투로 간결하게, 번호 없이 3~5줄로만 아뢰시오. 사실과 실무 정보는 정확히 전합니다.'
   };
-  const MEET_FINAL_SYS = '당신은 조선 궁궐 집현전의 의결을 정리하는 신하입니다. 아래에는 전하의 안건과, 정승·대제학이 여러 라운드에 걸쳐 주고받은 토론 전체가 있습니다. 1라운드의 입장 발표뿐 아니라 2라운드 이후의 반론·보완·절충까지 모두 반영해, 갈린 의견이 어떻게 좁혀졌는지 밝히고 영의정 소신이 실제로 실행할 역할까지 염두에 두어 전하께 올릴 최종 통합 의견을 작성하시오. 반드시 다음 두 표지를 그대로 써서 두 부분으로 나누시오.\n[요약]\n(두세 문장으로 핵심만 — 무엇이 합의되고 무엇이 남았는지)\n[추천 실행안]\n(1. 2. 3. 세 가지 이내, 각 한 줄)';
+  const MEET_FINAL_SYS = '당신은 조선 궁궐 집현전의 의결을 정리하는 신하입니다. 아래에는 전하의 안건과, 정승·대제학·영의정 소신·도승지 요가 여러 라운드에 걸쳐 주고받은 토론 전체가 있습니다. 1라운드의 입장 발표뿐 아니라 2라운드 이후의 반론·보완·절충까지 모두 반영해, 갈린 의견이 어떻게 좁혀졌는지 밝히고 영의정 소신이 실제로 실행할 역할까지 염두에 두어 전하께 올릴 최종 통합 의견을 작성하시오. 반드시 다음 두 표지를 그대로 써서 두 부분으로 나누시오.\n[요약]\n(두세 문장으로 핵심만 — 무엇이 합의되고 무엇이 남았는지)\n[추천 실행안]\n(1. 2. 3. 세 가지 이내, 각 한 줄)';
 
   function roleOf(seat) {
-    if (seat === 'gemini') return '속도·실용';
-    if (seat === 'claude') return '전략·검토';
-    if (seat === 'muze') return '문장·기획';
-    return '정승';
+    return (MEET_SEATS[seat] && MEET_SEATS[seat].role) || '정승';
   }
 
   /* 다자 상호 토론 — 1라운드 입장 발표 뒤 2~5라운드를 이어 붙인다 */
@@ -2743,14 +2764,21 @@ const App = (function () {
   };
 
   function meetRoundTitle(n) { return MEET_ROUND_TITLE[n] || '토론'; }
-  function seatName(seat) { return AI_SEATS[seat] ? AI_SEATS[seat].name : seat; }
+  function seatName(seat) { return (MEET_SEATS[seat] && MEET_SEATS[seat].name) || seat; }
   function opText(op) { return (op && op.state === 'done' && op.text) ? String(op.text) : ''; }
   function meetRounds(m) { return (m && m.rounds && m.rounds.length) ? m.rounds : []; }
   /* 끝난 라운드 수 — 1라운드는 기존 opinions 칸을 그대로 쓴다(옛 회의록 호환) */
   function meetRoundCount(m) { return 1 + meetRounds(m).length; }
-  /* 이 자리에 함께 토론하는 신하들(열쇠가 있는 사람) */
-  function meetMateSeats(seat) {
-    return AI_ORDER.filter(function (s) { return s !== seat && hasKey(s); });
+  /* 지금까지 발언이 오른 자리 — 브라우저 AI 뿐 아니라 소신·도승지가 올린 발언도 함께 센다 */
+  function meetSpokeSeats(m) {
+    return MEET_SEAT_ORDER.filter(function (s) {
+      if (m && m.opinions && opText(m.opinions[s])) return true;
+      return meetRounds(m).some(function (r) { return opText(r.items && r.items[s]); });
+    });
+  }
+  /* 이 자리에 함께 토론하는 신하들(발언이 오른 사람) */
+  function meetMateSeats(m, seat) {
+    return meetSpokeSeats(m).filter(function (s) { return s !== seat; });
   }
   /* 한 사람만 열쇠가 있으면 동료 대신 자기 앞선 말을 비판하게 한다 */
   const MEET_SOLO_RULE = {
@@ -2759,8 +2787,8 @@ const App = (function () {
     4: '실행 쟁점만 남기시오 — 무엇을 누가 언제까지, 비용과 위험은 무엇인지. 남는 위험을 한 가지 밝히시오.',
     5: '새 주장을 늘리지 말고, 1~4라운드에서 좁혀진 결론의 뼁대를 다드미시오.'
   };
-  function meetRoundRule(seat, n) {
-    if (!meetMateSeats(seat).length) return MEET_SOLO_RULE[n] || MEET_SOLO_RULE[5];
+  function meetRoundRule(seat, n, mates) {
+    if (!mates || !mates.length) return MEET_SOLO_RULE[n] || MEET_SOLO_RULE[5];
     return MEET_ROUND_RULE[n] || MEET_ROUND_RULE[5];
   }
 
@@ -2777,14 +2805,14 @@ const App = (function () {
   /* 지금까지의 회의 내용을 한 편의 회의록으로 만든다(라운드·발언자 순서 유지) */
   function meetTranscript(m) {
     let out = '[1라운드 · 입장 발표]\n';
-    AI_ORDER.forEach(function (s) {
+    MEET_SEAT_ORDER.forEach(function (s) {
       const t = opText(m.opinions && m.opinions[s]);
       if (t) out += seatName(s) + ': ' + t + '\n';
     });
     out += '\n';
     meetRounds(m).forEach(function (r) {
       out += '[' + r.n + '라운드 · ' + meetRoundTitle(r.n) + ']' + (r.steer ? ' — 전하의 말씀: ' + r.steer : '') + '\n';
-      AI_ORDER.forEach(function (s) {
+      MEET_SEAT_ORDER.forEach(function (s) {
         const t = opText(r.items && r.items[s]);
         if (t) out += seatName(s) + ': ' + t + '\n';
       });
@@ -2793,25 +2821,25 @@ const App = (function () {
     return out;
   }
 
-  function meetDebateSys(seat, n) {
-    const mates = meetMateSeats(seat);
+  function meetDebateSys(m, seat, n) {
+    const mates = meetMateSeats(m, seat);
     return MEET_SYS[seat] +
       '\n\n지금은 집현전 토론의 ' + n + '라운드(' + meetRoundTitle(n) + ')입니다. ' +
       (mates.length
         ? '혼자 발표하는 자리가 아니라 동료 신하와 의견을 주고받는 자리이니, '
         : '이번 회의에는 너 한 사람만 열었으니, ') +
-      meetRoundRule(seat, n) +
+      meetRoundRule(seat, n, mates) +
       ' 반드시 2~4줄로 짧게 아뢰고, 더 할 말이 없으면 억지로 늘리지 마시오.';
   }
 
   function meetDebateBody(m, seat, n, steer) {
-    const mates = meetMateSeats(seat);
+    const mates = meetMateSeats(m, seat);
     return '[전하의 안건]\n' + m.query + '\n\n' +
       meetTranscript(m) +
       (steer ? '[전하의 이번 말씀 — 이 점을 중심으로 파고들라 하셨다]\n' + steer + '\n\n' : '') +
       '[이번 ' + n + '라운드 · ' + meetRoundTitle(n) + ']\n' +
       '동료: ' + (mates.length ? mates.map(seatName).join(' · ') : '(없음 — 네 앞선 발언을 스스로 비판하라)') + '\n' +
-      meetRoundRule(seat, n) + ' 2~4줄로 아뢰시오.';
+      meetRoundRule(seat, n, mates) + ' 2~4줄로 아뢰시오.';
   }
 
   function meetingList() {
@@ -2896,7 +2924,7 @@ const App = (function () {
       renderMeeting();
       try {
         const text = await callAI([{ role: 'user', content: meetDebateBody(m, seat, n, steer) }], seat, {
-          sys: meetDebateSys(seat, n), maxTokens: 320
+          sys: meetDebateSys(m, seat, n), maxTokens: 320
         });
         round.items[seat] = { state: 'done', text: text, name: seatName(seat) };
         Stage.sayTo(seat, n + '라운드 의견 올렸사옵니다', 2600);
@@ -2964,19 +2992,24 @@ const App = (function () {
     /* ?demo=1 — 열쇠가 있어도 예시 회의(5라운드)의 모습을 보여 준다 */
     const demo = /[?&]demo=1/.test(location.search);
     if (!ready.length || demo) {
-      const ex = function (g, c, z) {
-        return {
+      const ex = function (g, c, z, s, d) {
+        const out = {
           gemini: { state: 'done', text: g, name: AI_SEATS.gemini.name },
           claude: { state: 'done', text: c, name: AI_SEATS.claude.name },
           muze: { state: 'done', text: z, name: AI_SEATS.muze.name }
         };
+        if (s) out.sosin = { state: 'done', text: s, name: MEET_SEATS.sosin.name };
+        if (d) out.doseungji = { state: 'done', text: d, name: MEET_SEATS.doseungji.name };
+        return out;
       };
       stubMeet = {
         id: 'stub', ts: nowMs(), query: q, status: 'done', stub: true,
         opinions: ex(
           '예시 — 상담 카드 양식을 세 칸(고객·증상·수술명)으로 줄여 오늘 바로 쓰게 하고, 엑셀 붙여넣기 한 번으로 입력되면 반나절이면 정리가 끝나옵니다.',
           '예시 — 먼저 12월 상담 건을 재방문·신규로 나눠 우선순위를 정하시고, 카드에 동의·고지 이력을 함께 남겨 나중 분쟁을 막는 구조가 좋겠습니다.',
-          '예시 — 카드 이름은 ‘상담 카드’보다 ‘고객 한눈 카드’가 알아보기 쉽고, 첫 줄에 고객 이름을 크게 두면 현장에서 바로 읽힙니다.'
+          '예시 — 카드 이름은 ‘상담 카드’보다 ‘고객 한눈 카드’가 알아보기 쉽고, 첫 줄에 고객 이름을 크게 두면 현장에서 바로 읽힙니다.',
+          '예시 — 세 대감 초안을 받아 실행은 제가 맡겠사옵니다. 오늘은 카드 세 칸과 엑셀 입력만 정하고, 문구 손질은 내일로 미루면 상담 현장이 흔들리지 않겠사옵니다.',
+          '예시 — 실무로 보면 카드가 셋을 넘으면 현장에서 안 씁니다. 입력은 엑셀 한 줄, 확인은 하루 한 번이면 충분하옵니다.'
         ),
         rounds: [
           {
@@ -2984,7 +3017,9 @@ const App = (function () {
             items: ex(
               '예시 — 좌의정 대감의 이력 보존은 옳으나, 칸을 다 늘리면 현장에서 다시 손으로 적게 되옵니다. 보이는 칸만 셋으로 줄이자는 말씀이옵니다.',
               '예시 — 우의정 대감의 즉시 실행안은 좋으나, 이력 없이 정리하면 분쟁 때 근거가 사라지옵니다. 이력은 접어 두되 남겨야 하옵니다.',
-              '예시 — 두 대감 말씀을 합치면 ‘세 칸만 보이게, 이력은 접어서’가 되옵니다. 문구도 세 줄로 줄이면 현장에서 읽히옵니다.'
+              '예시 — 두 대감 말씀을 합치면 ‘세 칸만 보이게, 이력은 접어서’가 되옵니다. 문구도 세 줄로 줄이면 현장에서 읽히옵니다.',
+              '예시 — 우의정 대감의 반나절 일정에 따르되, 엑셀 입력이 막히면 하루가 밀리옵니다. 제가 오늘 저녁 입력을 한 번 거들겠사옵니다.',
+              '예시 — 좌의정 대감 지적대로 이력은 접어 두되, 접힌 칸 이름은 ‘동의·고지’로 분명히 하여 새 직원이 놓치지 않게 하옵니다.'
             )
           },
           {
@@ -2992,7 +3027,8 @@ const App = (function () {
             items: ex(
               '예시 — 접어 두는 선에서 저도 물러서겠사옵니다. 다만 입력은 엑셀 한 줄 붙여넣기로 끝나야 반나절이 하루로 늘지 않습니다.',
               '예시 — 대제학 대감의 세 줄 문구에 따르겠사옵니다. 이력은 ‘동의·고지’ 두 항목만 접힌 칸에 남기는 것으로 절충하지요.',
-              '예시 — 절충안이라면 제가 첫 화면 문구와 칸 이름을 세 줄 안에서 다듬어 올리겠사옵니다.'
+              '예시 — 절충안이라면 제가 첫 화면 문구와 칸 이름을 세 줄 안에서 다듬어 올리겠사옵니다.',
+              '예시 — 세 대감이 절충한 선에서 제가 입력을 거들어 마감을 맞추겠사옵니다. 남는 위험은 제가 보고에 적어 올리옵니다.'
             )
           },
           {
@@ -3000,7 +3036,9 @@ const App = (function () {
             items: ex(
               '예시 — 실행은 이렇게 — 오늘 카드 양식 세 칸으로 줄이고, 내일 12월 건을 엑셀로 한 번에 옮깁니다.',
               '예시 — 위험은 하나이옵니다. 이력 칸을 접은 탓에 새 직원이 고지 이력을 놓칠 수 있으니, 접힌 칸 제목을 ‘동의·고지’로 분명히 쓰십시오.',
-              '예시 — 칸 이름과 안내 문구는 제가 세 줄로 정리해 오늘 중으로 올리겠사옵니다.'
+              '예시 — 칸 이름과 안내 문구는 제가 세 줄로 정리해 오늘 중으로 올리겠사옵니다.',
+              '예시 — 실행은 이렇게 — 오늘 제가 카드 세 칸 양식을 정하고, 내일 오전에 12월 건 입력을 마치겠사옵니다.',
+              '예시 — 제가 내일 오전까지 입력을 끝내고, 오후에 누락이 없는지 한 번 훑어 올리겠사옵니다.'
             )
           },
           {
@@ -3008,7 +3046,8 @@ const App = (function () {
             items: ex(
               '예시 — 세 칸·엑셀 입력·오늘 착수로 좁혔사옵니다. 좌의정 대감 지적대로 이력은 접어서 남기지요.',
               '예시 — 위험까지 적어 두었으니 이대로 진행함이 좋겠사옵니다. 좌의정으로서 이견 없사옵니다.',
-              '예시 — 문구는 제가 맡겠사옵니다. 세 대감 뜻이 모아졌으니 전하께 올릴 결론을 정리하겠사옵니다.'
+              '예시 — 문구는 제가 맡겠사옵니다. 세 대감 뜻이 모아졌으니 전하께 올릴 결론을 정리하겠사옵니다.',
+              '예시 — 세 대감 뜻대로 오늘 착수, 내일 마감으로 정하겠사옵니다. 모자란 부분은 제가 뒤에서 메우옵니다.'
             )
           }
         ],
@@ -3050,16 +3089,29 @@ const App = (function () {
     }
   }
 
-  function opBlock(seat, op, missing) {
-    const s = AI_SEATS[seat];
+  function opBlock(seat, op, missing, waitText) {
+    const s = MEET_SEATS[seat] || AI_SEATS[seat];
     const role = roleOf(seat);
     let body;
     if (missing) body = '<div class="op-body dim">열쇠가 없어 이번 회의에는 참석하지 못했사옵니다 — ⚙️ 설정 → AI 비서</div>';
-    else if (!op) body = '<div class="op-body dim">아직 의견이 없습니다.</div>';
+    else if (!op) body = '<div class="op-body dim">' + esc(waitText || '아직 의견이 없습니다.') + '</div>';
     else if (op.state === 'typing') body = '<div class="op-body typing"><i></i><i></i><i></i></div>';
     else if (op.state === 'error') body = '<div class="op-body err">' + esc(op.text) + '</div>';
     else body = '<div class="op-body">' + esc(op.text) + '</div>';
     return '<div class="op ' + seat + '"><div class="op-head"><i class="op-mark">' + esc(s.mark) + '</i>' + esc(s.name) + '<small>' + role + '</small></div>' + body + '</div>';
+  }
+
+  /* 1라운드 — 영의정 소신이 맨 앞, 도승지 요가 맨 끝. 열쇠로 부르는 세 자리와 달리
+     이 둘은 각자의 자리에서 합류하므로, 아직 발언이 없으면 '합류 대기'로 자리를 보인다. */
+  function meetOpinionGrid(m) {
+    const missing = m.missing || [];
+    const waiting = !m.stub && m.status !== 'done';
+    return MEET_SEAT_ORDER.map(function (seat) {
+      const op = m.opinions && m.opinions[seat];
+      const isAI = AI_ORDER.indexOf(seat) >= 0;
+      if (!isAI && !op && !waiting) return '';
+      return opBlock(seat, op, isAI && missing.indexOf(seat) >= 0, isAI ? '' : MEET_SEATS[seat].wait);
+    }).join('');
   }
 
   function meetMoreHtml(m) {
@@ -3087,7 +3139,7 @@ const App = (function () {
   }
 
   function turnBlock(seat, op, label) {
-    const s = AI_SEATS[seat];
+    const s = MEET_SEATS[seat] || AI_SEATS[seat];
     let body;
     if (op.state === 'typing') body = '<div class="turn-body typing"><i></i><i></i><i></i></div>';
     else if (op.state === 'error') body = '<div class="turn-body err">' + esc(op.text) + '</div>';
@@ -3098,9 +3150,12 @@ const App = (function () {
 
   function roundBlock(r) {
     const label = { 2: '반론', 3: '절충', 4: '쟁점', 5: '합의' }[r.n] || '토론';
-    const turns = AI_ORDER.map(function (seat) {
+    /* 소신·도승지가 넣은 발언도 있는 자리만, 정한 순서대로 */
+    const turns = MEET_SEAT_ORDER.filter(function (seat) {
       const op = r.items && r.items[seat];
-      return op ? turnBlock(seat, op, label) : '';
+      return !!op && (opText(op) !== '' || op.state !== 'done');
+    }).map(function (seat) {
+      return turnBlock(seat, r.items[seat], label);
     }).join('');
     return '<section class="mr"><div class="mr-head"><span class="mr-n">' + r.n + '라운드</span>' +
       '<span class="mr-t">' + esc(meetRoundTitle(r.n)) + '</span>' +
@@ -3112,7 +3167,6 @@ const App = (function () {
 
   function meetCard(m, opts) {
     opts = opts || {};
-    const missing = m.missing || [];
     const fin = m.final;
     const list = meetRounds(m);
     const n = meetRoundCount(m);
@@ -3121,8 +3175,9 @@ const App = (function () {
     else if (fin.state === 'typing') finalHtml = '<div class="meet-final"><div class="op-head">📜 최종 통합 의견 · 정리 중</div><div class="op-body typing"><i></i><i></i><i></i></div></div>';
     else if (fin.state === 'error') finalHtml = '<div class="meet-final err"><div class="op-head">📜 최종 통합 의견 · 실패</div><div class="op-body">' + esc(fin.text) + '</div></div>';
     else {
-      const by = fin.by && AI_SEATS[fin.by] ? AI_SEATS[fin.by].name : '정승';
-      finalHtml = '<div class="meet-final"><div class="op-head">📜 최종 통합 의견 <small>' + esc(by) + ' 정리 · 영의정 소신 실행</small></div>' +
+      const by = fin.by ? (MEET_SEATS[fin.by] ? MEET_SEATS[fin.by].name : String(fin.by)) : '정승';
+      finalHtml = '<div class="meet-final"><div class="op-head">📜 최종 통합 의견 <small>' +
+        (fin.by === 'sosin' ? '영의정 소신 정리' : esc(by) + ' 정리 · 영의정 소신 실행') + '</small></div>' +
         '<div class="final-row"><b>요약</b><p>' + esc(fin.summary) + '</p></div>' +
         (fin.action ? '<div class="final-row"><b>추천 실행안</b><p>' + esc(fin.action) + '</p></div>' : '') +
         '</div>';
@@ -3144,11 +3199,7 @@ const App = (function () {
       (m.status === 'open' ? ' · 회의 중 ' + n + '/' + MEET_MAX_ROUNDS + '라운드' : '') + '</span></header>' +
       (m.stub ? '<p class="meet-note">⚙️ AI 열쇠가 없어 예시로 보이는 회의입니다. 열쇠를 넣으면 키 있는 신하끼리 5라운드 토론을 거쳐 통합안이 올라옵니다.</p>' : '') +
       '<div class="meet-sub">1라운드 · 입장 발표<small>각자 첫 의견</small></div>' +
-      '<div class="meet-grid">' +
-      opBlock('gemini', m.opinions && m.opinions.gemini, missing.indexOf('gemini') >= 0) +
-      opBlock('claude', m.opinions && m.opinions.claude, missing.indexOf('claude') >= 0) +
-      opBlock('muze', m.opinions && m.opinions.muze, missing.indexOf('muze') >= 0) +
-      '</div>' + roundsHtml + finalHtml + (opts.live ? meetMoreHtml(m) : '') + actions + reopen + '</article>';
+      '<div class="meet-grid">' + meetOpinionGrid(m) + '</div>' + roundsHtml + finalHtml + (opts.live ? meetMoreHtml(m) : '') + actions + reopen + '</article>';
   }
 
   function renderMeeting() {
