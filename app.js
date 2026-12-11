@@ -2748,6 +2748,21 @@ const App = (function () {
   function meetRounds(m) { return (m && m.rounds && m.rounds.length) ? m.rounds : []; }
   /* 끝난 라운드 수 — 1라운드는 기존 opinions 칸을 그대로 쓴다(옛 회의록 호환) */
   function meetRoundCount(m) { return 1 + meetRounds(m).length; }
+  /* 이 자리에 함께 토론하는 신하들(열쇠가 있는 사람) */
+  function meetMateSeats(seat) {
+    return AI_ORDER.filter(function (s) { return s !== seat && hasKey(s); });
+  }
+  /* 한 사람만 열쇠가 있으면 동료 대신 자기 앞선 말을 비판하게 한다 */
+  const MEET_SOLO_RULE = {
+    2: '네 1라운드 의견에서 가장 약한 곳을 스스로 짚어, 무엇이 위험하고 어떻게 보완할지 아뢰시오.',
+    3: '앞 라운드의 네 보완안을 다시 반박하거나 절충점으로 좁히시오.',
+    4: '실행 쟁점만 남기시오 — 무엇을 누가 언제까지, 비용과 위험은 무엇인지. 남는 위험을 한 가지 밝히시오.',
+    5: '새 주장을 늘리지 말고, 1~4라운드에서 좁혀진 결론의 뼁대를 다드미시오.'
+  };
+  function meetRoundRule(seat, n) {
+    if (!meetMateSeats(seat).length) return MEET_SOLO_RULE[n] || MEET_SOLO_RULE[5];
+    return MEET_ROUND_RULE[n] || MEET_ROUND_RULE[5];
+  }
 
   let meetBusy = false;
   let meetStop = false;
@@ -2779,20 +2794,24 @@ const App = (function () {
   }
 
   function meetDebateSys(seat, n) {
+    const mates = meetMateSeats(seat);
     return MEET_SYS[seat] +
-      '\n\n지금은 집현전 토론의 ' + n + '라운드(' + meetRoundTitle(n) + ')입니다. 혼자 발표하는 자리가 아니라 동료 신하와 의견을 주고받는 자리이니, ' +
-      (MEET_ROUND_RULE[n] || MEET_ROUND_RULE[5]) +
+      '\n\n지금은 집현전 토론의 ' + n + '라운드(' + meetRoundTitle(n) + ')입니다. ' +
+      (mates.length
+        ? '혼자 발표하는 자리가 아니라 동료 신하와 의견을 주고받는 자리이니, '
+        : '이번 회의에는 너 한 사람만 열었으니, ') +
+      meetRoundRule(seat, n) +
       ' 반드시 2~4줄로 짧게 아뢰고, 더 할 말이 없으면 억지로 늘리지 마시오.';
   }
 
   function meetDebateBody(m, seat, n, steer) {
-    const others = AI_ORDER.filter(function (s) { return s !== seat; }).map(seatName).join(' · ');
+    const mates = meetMateSeats(seat);
     return '[전하의 안건]\n' + m.query + '\n\n' +
       meetTranscript(m) +
       (steer ? '[전하의 이번 말씀 — 이 점을 중심으로 파고들라 하셨다]\n' + steer + '\n\n' : '') +
       '[이번 ' + n + '라운드 · ' + meetRoundTitle(n) + ']\n' +
-      '동료: ' + (others || '(없음)') + '\n' +
-      (MEET_ROUND_RULE[n] || MEET_ROUND_RULE[5]) + ' 2~4줄로 아뢰시오.';
+      '동료: ' + (mates.length ? mates.map(seatName).join(' · ') : '(없음 — 네 앞선 발언을 스스로 비판하라)') + '\n' +
+      meetRoundRule(seat, n) + ' 2~4줄로 아뢰시오.';
   }
 
   function meetingList() {
@@ -3062,7 +3081,8 @@ const App = (function () {
       '</div>' +
       '<p class="mr-hint">' + (full
         ? '5라운드 토론을 마쳤사옵니다 — 새로 토론하려면 위에 새 안건으로 소집하시오.'
-        : '지금 ' + n + '라운드까지 마쳤사옵니다 · 최대 ' + MEET_MAX_ROUNDS + '라운드') + '</p>' +
+        : '지금 ' + n + '라운드까지 마쳤사옵니다 · 최대 ' + MEET_MAX_ROUNDS + '라운드') +
+      (anyKey().length < 2 ? ' · 열쇠가 하나뿐이라 동료 대신 스스로 검토하는 방식으로 이어가옵니다.' : '') + '</p>' +
       '</div>';
   }
 
