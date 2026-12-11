@@ -1658,7 +1658,9 @@ var Stage = (function () {
       var s = DEPTH_MIN + (DEPTH_MAX - DEPTH_MIN) * depth;
       var base = baseHeight();
       var hh = Math.max(26, base * s);
-      var ww = hh * 0.76;
+      /* 그림 칸은 넓게 잡고 img 는 object-fit:contain — 두루마리를 펼친 넓은 스프라이트(대제학)도
+         높이를 줄이지 않고 다른 신하와 같은 키로 서게 한다. */
+      var ww = hh * 0.88;
       var fp = artPoint(a.x, a.y);
       var px = fp.x;
       var py = fp.y;
