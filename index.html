@@ -592,7 +592,8 @@
   .mk-time{flex:0 0 auto;font-size:.62rem;color:var(--ink-2)}
   .mk-form{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:7px}
   .mk-form input[type=text]{flex:1 1 180px;min-width:0;font-size:.82rem;padding:7px 10px}
-  @media (max-width:640px){ .mk-time{display:none} .mk-head small{margin-left:0;flex:1 1 100%} }
+  @media (max-width:640px){ .mk-time{display:none} .mk-head small{margin-left:0;flex:1 1 100%}
+    .mk-form{justify-content:flex-end} .mk-form input[type=text]{flex:1 1 100%} }
   .btn[disabled]{opacity:.45;cursor:not-allowed}
   .meet-list{padding:0 14px 8px;display:flex;flex-direction:column;gap:2px;max-height:min(60vh,620px);overflow-y:auto}
   .meet-list .meet{margin-top:0}
