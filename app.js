@@ -677,9 +677,10 @@ async function callAI(history, seatId, opts) {
       systemInstruction: { parts: [{ text: sys }] },
       generationConfig: { maxOutputTokens: maxTok, temperature: 0.8 }
     };
-    /* 기본 모델이 붐비면(503·429·high demand·overloaded·unavailable·quota) 예비 모델로 넘어간다 */
+    /* 기본 모델이 붐비면(503·429·high demand·overloaded·unavailable·quota) 예비 모델로 넘어간다.
+       gemini-2.5-flash-lite 는 구글이 새 사용자에게 닫아(no longer available to new users) 404 가 나므로 예비에서 뺀다. */
     const modelsToTry = [];
-    [model, 'gemini-2.5-flash', 'gemini-2.5-flash-lite'].forEach(function (m) {
+    [model, 'gemini-2.5-flash', 'gemini-3-flash-preview'].forEach(function (m) {
       if (m && modelsToTry.indexOf(m) === -1) modelsToTry.push(m);
     });
     let lastErr = null;
@@ -3115,29 +3116,45 @@ const App = (function () {
   async function synthesize(id, query) {
     const m = state.meetings[id] || meetDraft;
     if (!m) return;
-    const seat = hasKey('gemini') ? 'gemini' : (hasKey('claude') ? 'claude' : 'muze');
-    try {
-      const body =
-        '[전하의 안건]\n' + (query || m.query) + '\n\n' +
-        meetTranscript(m) +
-        (meetKingNotes(m).length ? '[전하의 중간 말씀]이 회의록 첫머리에 있다 — 결론은 그 뜻을 우선해 정리하고, 요약 첫머리에 어떻게 반영했는지 한 줄로 밝히시오.\n\n' : '') +
-        '[영의정 소신] 전하 곁에서 실제 실행·보고를 맡습니다.' +
-        (meetStop && meetRoundCount(m) < MEET_MAX_ROUNDS ? '\n(전하께서 중간에 결론을 지으라 하셨으니, 지금까지의 토론만으로 결론을 내시오.)' : '');
-      m.final = { state: 'typing', by: seat, summary: '', action: '' };
+    /* 대표는 1초 즉답을 맡는 제미나이 — 없으면 클로드, 그것도 없으면 Muze.
+       대표가 막혀도(폐기된 모델·한도·열쇠) 키가 있는 다른 신하가 대신 최종 의견을 끝까지 낸다. */
+    const primary = hasKey('gemini') ? 'gemini' : (hasKey('claude') ? 'claude' : 'muze');
+    const order = [primary].concat(AI_ORDER.filter(function (s) { return s !== primary && hasKey(s); }));
+    const body =
+      '[전하의 안건]\n' + (query || m.query) + '\n\n' +
+      meetTranscript(m) +
+      (meetKingNotes(m).length ? '[전하의 중간 말씀]이 회의록 첫머리에 있다 — 결론은 그 뜻을 우선해 정리하고, 요약 첫머리에 어떻게 반영했는지 한 줄로 밝히시오.\n\n' : '') +
+      '[영의정 소신] 전하 곁에서 실제 실행·보고를 맡습니다.' +
+      (meetStop && meetRoundCount(m) < MEET_MAX_ROUNDS ? '\n(전하께서 중간에 결론을 지으라 하셨으니, 지금까지의 토론만으로 결론을 내시오.)' : '');
+    const tried = [];
+    let finalOp = null;
+    for (let i = 0; i < order.length; i++) {
+      const seat = order[i];
+      if (i > 0) { try { console.info('[meeting] 최종 통합 의견 — ' + seatName(order[0]) + ' 대신 ' + seatName(seat) + '가 정리'); } catch (e) { /* 무시 */ } }
+      m.final = { state: 'typing', by: seat, summary: '', action: '', tried: tried.slice() };
       Store.setMeeting(id, { final: m.final });
-      renderMeeting();
-      const text = await callAI([{ role: 'user', content: body }], seat, { sys: MEET_FINAL_SYS, maxTokens: 700 });
-      const parts = splitFinal(text);
-      m.final = { state: 'done', by: seat, summary: parts.summary, action: parts.action, text: text };
-      Stage.sayTo(seat, '통합 의견 올렸사옵니다', 3600);
-    } catch (err) {
-      m.final = {
-        state: 'error', by: seat, summary: '', action: '',
-        text: (err && err.message) ? err.message : '통합 의견을 정리하지 못했습니다'
-      };
+      try { renderMeeting(); } catch (e) { /* 무시 */ }
+      try {
+        const text = await callAI([{ role: 'user', content: body }], seat, { sys: MEET_FINAL_SYS, maxTokens: 700 });
+        /* 빈 응답은 통합 의견이 아니다 — 다음 신하에게 넘긴다 */
+        if (!text || text === '(빈 응답)') throw new Error('빈 응답을 받았사옵니다');
+        const parts = splitFinal(text);
+        finalOp = { state: 'done', by: seat, summary: parts.summary, action: parts.action, text: text };
+        if (i > 0) finalOp.fallbackFrom = order[0];
+        try { Stage.sayTo(seat, i > 0 ? '대신 통합 의견 올렸사옵니다' : '통합 의견 올렸사옵니다', 3600); } catch (e) { /* 무시 */ }
+        break;
+      } catch (err) {
+        tried.push({ seat: seat, msg: (err && err.message) ? err.message : '응답을 받지 못했습니다' });
+        finalOp = {
+          state: 'error', by: seat, summary: '', action: '', tried: tried.slice(),
+          text: tried.map(function (t) { return seatName(t.seat) + ' — ' + t.msg; }).join(' / ') || '통합 의견을 정리하지 못했습니다'
+        };
+        try { console.warn('[meeting] ' + seatName(seat) + ' 통합 의견 실패 — 다음 신하로 넘어간다: ' + tried[tried.length - 1].msg); } catch (e) { /* 무시 */ }
+      }
     }
     /* 어떤 경우에도 회의를 끝맺어 카드가 ‘정리 중’에 갇히지 않게 한다 */
-    if (!m.final) m.final = { state: 'error', by: seat, summary: '', action: '', text: '통합 의견을 정리하지 못했습니다' };
+    if (!finalOp) finalOp = { state: 'error', by: primary, summary: '', action: '', text: '통합 의견을 정리하지 못했습니다' };
+    m.final = finalOp;
     Store.setMeeting(id, { final: m.final, status: 'done', waitingRound: null, waitUntil: null });
     try { renderMeeting(); } catch (e) { console.error(e); }
   }
@@ -3657,8 +3674,12 @@ const App = (function () {
     else if (fin.state === 'error') finalHtml = '<div class="meet-final err"><div class="op-head">📜 최종 통합 의견 · 실패</div><div class="op-body">' + esc(fin.text) + '</div></div>';
     else {
       const by = fin.by ? (MEET_SEATS[fin.by] ? MEET_SEATS[fin.by].name : String(fin.by)) : '정승';
+      /* 대표 신하가 막혀 다른 신하가 대신 정리했으면 그 사실을 작게 밝힌다 */
+      const alt = (fin.fallbackFrom && fin.fallbackFrom !== fin.by)
+        ? ' (' + esc(MEET_SEATS[fin.fallbackFrom] ? MEET_SEATS[fin.fallbackFrom].name : String(fin.fallbackFrom)) + ' 대신)'
+        : '';
       finalHtml = '<div class="meet-final"><div class="op-head">📜 최종 통합 의견 <small>' +
-        (fin.by === 'sosin' ? '영의정 소신 정리' : esc(by) + ' 정리 · 영의정 소신 실행') + '</small></div>' +
+        (fin.by === 'sosin' ? '영의정 소신 정리' : esc(by) + ' 정리 · 영의정 소신 실행') + alt + '</small></div>' +
         '<div class="final-row"><b>요약</b><p>' + esc(fin.summary) + '</p></div>' +
         (fin.action ? '<div class="final-row"><b>추천 실행안</b><p>' + esc(fin.action) + '</p></div>' : '') +
         '</div>';
