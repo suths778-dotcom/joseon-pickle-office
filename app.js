@@ -3578,7 +3578,17 @@ const App = (function () {
       '<small>합류 대기</small></div><div class="turn-body dim">' + esc(s.name + '의 자리에서 의견을 올리면 여기에 실립니다.') + '</div></div>';
   }
 
-  function meetMoreHtml(m) {
+  /* 5라운드를 다 마친 회의 — 더 토론할 수 없사오니 잠긴 입력칸·비활성 버튼을 걸어 두지 않고,
+     지나간 안내와 다음에 할 일(홍문관 일감·상소문·지우기)만 깔끔하게 남긴다. */
+  function meetClosedHtml(m, actions) {
+    return '<div class="meet-more meet-closed">' +
+      '<p class="mr-hint">' + MEET_MAX_ROUNDS + '라운드 토론을 마쳤사옵니다 — 새로 토론하려면 위에 새 안건으로 소집하시오.' +
+      (anyKey().length < 2 ? ' 열쇠가 하나뿐이라 동료 대신 스스로 검토하는 방식으로 이어갔사옵니다.' : '') + '</p>' +
+      (actions || '<div class="meet-actions"><button class="btn btn-mini btn-ghost" type="button" data-action="meet-del" data-meet="' + esc(m.id) + '">지우기</button></div>') +
+      '</div>';
+  }
+
+  function meetMoreHtml(m, closedActions) {
     const n = meetRoundCount(m);
     if (m.stub) {
       return '<div class="meet-more"><p class="mr-hint">예시 회의입니다 — ⚙️ 설정 → AI 비서에 열쇠를 넣으면 열쇠가 있는 신하끼리 ' +
@@ -3589,20 +3599,19 @@ const App = (function () {
         esc(meetWaitWho(m, m.waitingRound)) + '의 합류를 기다리는 중이옵니다 — [지금 바로 다음 라운드 진행]을 누르시면 기다리지 않고 넘어가옵니다.</p>' +
         '<div class="mr-btns"><button class="btn btn-mini btn-ghost" type="button" data-action="meet-finish" data-meet="' + esc(m.id) + '">🧾 지금 결론 짓기</button></div></div>';
     }
-    const full = n >= MEET_MAX_ROUNDS;
+    /* 라운드를 다 마쳤으면 이어갈 칸 자체가 없다 — 안내와 다음 일만 남긴다 */
+    if (n >= MEET_MAX_ROUNDS) return meetClosedHtml(m, closedActions || '');
     return '<div class="meet-more">' +
       '<form class="mr-form" id="meetMoreForm" data-meet="' + esc(m.id) + '" autocomplete="off">' +
-      '<input id="meetMoreInput" type="text" maxlength="300"' + (full ? ' disabled' : '') +
+      '<input id="meetMoreInput" type="text" maxlength="300"' +
       ' placeholder="전하의 한 말씀 — 예) 비용 부분만 더 파고들어 보라">' +
-      '<button class="btn btn-mini" type="submit"' + (full ? ' disabled' : '') + '>말씀 전하고 토론</button>' +
+      '<button class="btn btn-mini" type="submit">말씀 전하고 토론</button>' +
       '</form>' +
       '<div class="mr-btns">' +
-      '<button class="btn btn-mini" type="button" data-action="meet-round" data-meet="' + esc(m.id) + '"' + (full ? ' disabled' : '') + '>🗣️ 한 바퀴 더 토론</button>' +
+      '<button class="btn btn-mini" type="button" data-action="meet-round" data-meet="' + esc(m.id) + '">🗣️ 한 바퀴 더 토론</button>' +
       '<button class="btn btn-mini btn-ghost" type="button" data-action="meet-finish" data-meet="' + esc(m.id) + '">🧾 지금 결론 짓기</button>' +
       '</div>' +
-      '<p class="mr-hint">' + (full
-        ? '5라운드 토론을 마쳤사옵니다 — 새로 토론하려면 위에 새 안건으로 소집하시오.'
-        : '지금 ' + n + '라운드까지 마쳤사옵니다 · 최대 ' + MEET_MAX_ROUNDS + '라운드') +
+      '<p class="mr-hint">지금 ' + n + '라운드까지 마쳤사옵니다 · 최대 ' + MEET_MAX_ROUNDS + '라운드' +
       (anyKey().length < 2 ? ' · 열쇠가 하나뿐이라 동료 대신 스스로 검토하는 방식으로 이어가옵니다.' : '') + '</p>' +
       '</div>';
   }
@@ -3662,6 +3671,8 @@ const App = (function () {
       '</div>';
     const reopen = opts.compact ? '<button class="btn btn-mini btn-ghost" type="button" data-action="meet-open" data-meet="' + esc(m.id) + '">↩ 이 회의 이어 보기</button>' : '';
     const roundBlocks = list.map(function (r) { return roundBlock(r, m); }).join('');
+    /* 5라운드를 마친 회의 — 이어갈 칸을 숨기고, 그 자리에 다음 일 버튼을 세운다 */
+    const closed = !!opts.live && !m.stub && !m.waitingRound && n >= MEET_MAX_ROUNDS;
     const roundsHtml = !list.length ? '' : (opts.compact
       ? '<details class="mr-fold"><summary>2~' + n + '라운드 토론 ' + list.length + '바퀴 · 펼쳐 보기</summary>' + roundBlocks + '</details>'
       : roundBlocks);
@@ -3673,7 +3684,8 @@ const App = (function () {
       meetWaitHtml(m) +
       meetKingHtml(m, opts) +
       '<div class="meet-sub">1라운드 · 입장 발표<small>각자 첫 의견 · 소신·도승지는 합류를 기다립니다</small></div>' +
-      '<div class="meet-grid">' + meetOpinionGrid(m) + '</div>' + meetMissedNote(m, 1) + roundsHtml + finalHtml + (opts.live ? meetMoreHtml(m) : '') + actions + reopen + '</article>';
+      '<div class="meet-grid">' + meetOpinionGrid(m) + '</div>' + meetMissedNote(m, 1) + roundsHtml + finalHtml +
+      (opts.live ? meetMoreHtml(m, closed ? actions : '') : '') + (closed ? '' : actions) + reopen + '</article>';
   }
 
   function renderMeeting() {

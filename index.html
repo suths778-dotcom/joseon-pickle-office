@@ -578,6 +578,9 @@
   .mr-form input[type=text]{flex:1 1 180px;min-width:0;font-size:.82rem;padding:7px 10px}
   .mr-btns{display:flex;gap:7px;margin-top:7px;flex-wrap:wrap}
   .mr-hint{margin:7px 0 0;font-size:.68rem;line-height:1.5;color:var(--ink-2)}
+  /* 5라운드를 마친 회의 — 잠긴 입력칸 대신 안내 문구와 다음 일 버튼만 */
+  .meet-closed .mr-hint{margin-top:0;font-size:.72rem}
+  .meet-closed .meet-actions{margin-top:8px}
   /* 👑 전하 의견 보태기 — 회의 중 언제든(합류 대기 중에도) 말씀을 남기는 칸.
      한지 카드에 묻히지 않게 어전 붉은 옻칠 테두리 + 따뜻한 상아빛 바탕으로 또렷하게 세운다. */
   .meet-king{margin:0 0 10px;padding:10px 12px 11px;border:2px solid #9a2a1f;border-left:4px solid #9a2a1f;
@@ -848,6 +851,6 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="assets/floor-sun.js?v=20261204single1"></script>
-<script src="app.js?v=20261211sync4"></script>
+<script src="app.js?v=20261211sync5"></script>
 </body>
 </html>
