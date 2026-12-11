@@ -3084,6 +3084,7 @@ const App = (function () {
       if (!m) return false;
       if (meetJoinedAll(m, n)) break;   /* 영의정 소신 · 도승지 요 합류 */
       if (meetStop) break;              /* 전하께서 결론을 지으라 하심 */
+      if (m.status === 'done' || (m.final && m.final.state === 'done')) break;  /* 다른 화면이 결론을 지음 */
       if (m.skipWait && Number(m.skipWait) === Number(n)) {
         Store.setMeeting(id, { skipWait: null });
         break;                          /* 전하께서 [지금 바로 진행]을 누르심 */
@@ -3096,7 +3097,14 @@ const App = (function () {
       await sleep(1200);
     }
     const live = state.meetings[id];
-    const left = live ? meetPendingSeats(live, n) : [];
+    if (!live) return false;
+    if (live.status === 'done' || (live.final && live.final.state === 'done')) {
+      /* 다른 화면이 이미 결론을 지었으면 기다리던 자리만 걷어 내고 멈춘다 */
+      meetWaitClockStop();
+      try { renderMeeting(); } catch (e) { /* 무시 */ }
+      return false;
+    }
+    const left = meetPendingSeats(live, n);
     const patch = { waitingRound: null, waitUntil: null };
     if (left.length && live) {
       /* 못 온 자리를 회의록에 남겨, 화면에서 ‘기다렸으나 못 왔다’가 보이게 한다 */
@@ -3116,7 +3124,7 @@ const App = (function () {
     for (let n = start; n <= MEET_MAX_ROUNDS; n++) {
       if (meetStop) return;
       const m = state.meetings[id];
-      if (!m) return;
+      if (!m || m.status === 'done') return;
       Store.setMeeting(id, { driver: MEET_HOST, driverTs: nowMs() });
       await meetOneRound(m, n, n === start ? steer : '');
       if (meetStop) return;
