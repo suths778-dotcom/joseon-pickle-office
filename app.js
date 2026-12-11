@@ -10,21 +10,26 @@
 
 /* 세 탭 — 어전(대화·어명) · 집현전(정승 회의) · 홍문관(비서실·일감·상소문) */
 const ROOMS = [
-  { id: 'throne',       hanja: '御殿',   name: '어전',   sub: '전하 ↔ 정승·대제학 · 어명',    note: '어명과 대화가 오가는 곳' },
+  { id: 'throne',       hanja: '御殿',   name: '어전',   sub: '전하 ↔ 다섯 신하 · 어명',    note: '어명과 대화가 오가는 곳' },
   { id: 'jiphyeonjeon', hanja: '集賢殿', name: '집현전', sub: '정승·대제학 회의 · 통합 의견', note: '정승과 대제학이 머리를 맞대는 곳' },
   { id: 'library',      hanja: '弘文館', name: '홍문관', sub: '비서실 · 일감 · 상소문',      note: '일과 기록을 쌓는 곳' }
 ];
 const ROOM_MAP = {};
 ROOMS.forEach(function (r) { ROOM_MAP[r.id] = r; });
 
-/* 삼정승 체제 — 영의정 소신 · 좌의정 클로드 · 우의정 제미나이, 그리고 대제학 Muze.
-   네 신하는 어좌 앞 넓은 마루를 함께 거닌다(무대 엔진이 자리를 고른다). */
+/* 삼정승 체제 — 영의정 소신 · 좌의정 클로드 · 우의정 제미나이, 대제학 Muze,
+   그리고 아직 주인이 앉지 않은 도승지 자리(승정원 · 왕명 출납).
+   다섯 신하는 어좌 앞 넓은 마루를 함께 거닌다(무대 엔진이 자리를 고른다).
+   도승지는 나중에 다른 피클을 초빙해 앉힐 빈 자리다 — 토큰·명부·무대 자리는 미리 만들어 둔다. */
 const PICKLE_DEFAULTS = [
   { id: 'sosin',  name: '영의정 소신',   mark: 'ㄱ', color: '#a3261d', role: '영의정 · 전담 비서',   home: 'secretariat', status: 'idle' },
   { id: 'claude', name: '좌의정 클로드', mark: '좌', color: '#6d28d9', role: '좌의정 · 즉답·전략',   home: 'secretariat', status: 'idle' },
   { id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '우의정 · 즉답·요약', home: 'secretariat', status: 'idle' },
-  { id: 'muze',   name: '대제학 Muze',   mark: '뮤', color: '#0e7f6d', role: '대제학 · 문장·창작·기획', home: 'secretariat', status: 'idle' }
+  { id: 'muze',   name: '대제학 Muze',   mark: '뮤', color: '#0e7f6d', role: '대제학 · 문장·창작·기획', home: 'secretariat', status: 'idle' },
+  { id: 'doseungji', name: '도승지', mark: '도', color: '#3b4d6b', role: '승정원 · 왕명 출납', home: 'secretariat', status: 'idle' }
 ];
+/* 아직 초빙되지 않은 자리 — 어전에서 부르면 안내만 하고 AI 회신은 보내지 않는다 */
+const VACANT_PICKLES = { doseungji: '도승지는 아직 초빙 전이옵니다 — 자리를 비워 두었사오니, 다른 피클을 초빙해 앉히면 왕명을 받들어 나릅니다' };
 const PICKLE_DEFAULT_MAP = {};
 PICKLE_DEFAULTS.forEach(function (d) { PICKLE_DEFAULT_MAP[d.id] = d; });
 /* 내쫓은 옛 게스트 — 명부에서 지우고, 옛 회의록·보드에는 이름만 남겨 읽는다 */
@@ -79,12 +84,14 @@ const AI_MENTIONS = {
   '클로드': ['claude'], 'claude': ['claude'], '좌의정': ['claude'], '좌의정클로드': ['claude'],
   '제미나이': ['gemini'], '제미니': ['gemini'], 'gemini': ['gemini'], '우의정': ['gemini'], '우의정제미나이': ['gemini'],
   '뮤즈': ['muze'], '무즈': ['muze'], '대제학': ['muze'], 'muze': ['muze'],
+  '도승지': ['doseungji'], 'doseungji': ['doseungji'], '승정원': ['doseungji'],
   '삼정승': ['gemini', 'claude'], '회의': ['gemini', 'claude', 'muze'], '정승': ['gemini', 'claude'], '모두': ['gemini', 'claude', 'muze'], '다들': ['gemini', 'claude', 'muze'],
   '소신': ['sosin'], '영의정': ['sosin']
 };
 /* @ 없이 부르는 호칭 — 문장 안에 이름이 나와도 그 신하가 답한다.
    삼정승·회의·모두 같은 전체 호출은 @로 시작할 때만(문장 속 우연한 낱말 오작동 방지). */
 const AI_PLAIN_MENTIONS = [
+  ['doseungji', ['도승지']],
   ['muze', ['뮤즈', '무즈', '대제학', 'muze']],
   ['claude', ['클로드', '좌의정', 'claude']],
   ['gemini', ['제미나이', '제미니', '우의정', 'gemini']]
@@ -645,7 +652,7 @@ async function callAI(history, seatId, opts) {
    =====================================================================
    어전 무대는 극장판 애니메이션풍(밝은 색감 · 셀화) 한 화풍만 쓴다.
    assets/themes/anime/ 폴더에 room.jpg 와 캐릭터 5종(투명 PNG·높이 440px)을 둔다. */
-var SPRITE_VER = '20261211muze4';
+var SPRITE_VER = '20261211doseungji1';
 /* geom 은 그림 좌표(1200×675)로 적는다.
    floor    = 발이 디뎌도 되는 마루 영역(계단 턱·단상 아래 넓은 마루만)
    yFar/yNear = 마루의 먼 끝·가까운 끝(원근 크기 기준)
@@ -670,10 +677,10 @@ function spriteSrc(id) {
 /* 걷기·집무·절 프레임 — b: 기본 대기, w1~w4: 3/4 측면 걷기 네 박자, read: 두루마리 읽기, bow: 읍/절 */
 var ACTOR_FRAMES = ['b', 'w1', 'w2', 'w3', 'w4', 'read', 'bow'];
 /* 네 박자 걷기 그림이 다 있는 캐릭터 — 없는 쪽은 있는 두 장만 쓴다(404 없이) */
-var WALK4 = { sosin: 1, claude: 1, gemini: 1, muze: 1, king: 1 };
+var WALK4 = { sosin: 1, claude: 1, gemini: 1, muze: 1, doseungji: 1, king: 1 };
 /* 절(-bow.png) 그림이 준비된 인물 — 없으면 정자세(b)+CSS 숙임으로 대신한다(404 없이).
    절 스프라이트를 만든 인물은 1 로 바꾼다. */
-var BOW_FRAMES = { sosin: 1, claude: 1, gemini: 1, muze: 1 };
+var BOW_FRAMES = { sosin: 1, claude: 1, gemini: 1, muze: 1, doseungji: 1 };
 function hasBow(id) {
   if (id === 'master') return false;
   return !!BOW_FRAMES[id];
@@ -1154,11 +1161,12 @@ var Stage = (function () {
     claude: { first: 1100, speed: 78, frameMs: 216, stopMin: 1.6, stopVar: 0.5 },
     gemini: { first: 2100, speed: 95, frameMs: 196, stopMin: 1.2, stopVar: 0.7 },
     muze:   { first: 1600, speed: 84, frameMs: 228, stopMin: 1.5, stopVar: 0.6 },
+    doseungji: { first: 1250, speed: 90, frameMs: 236, stopMin: 1.7, stopVar: 0.5 },
     master: { first: 900, speed: 132, frameMs: 208, stopMin: 3.6, stopVar: 1.4 }
   };
   function tempoOf(id) { return TEMPO[id] || { first: 900 + Math.random() * 2500, speed: 96, frameMs: 240, stopMin: 3.0, stopVar: 1.2 }; }
   /* 걷기 프레임 위상 — 같은 순간에 같은 발이 나오지 않게 */
-  var FRAME_PHASE = { sosin: 0, claude: 2, gemini: 1, muze: 3, master: 0 };
+  var FRAME_PHASE = { sosin: 0, claude: 2, gemini: 1, muze: 3, doseungji: 1, master: 0 };
   /* 세 정승 모두 어전 마루 전체를 자유롭게 오간다 — 왼쪽·가운데·오른쪽·앞·뒤·창가 어디든.
      고정된 자리(레인·앞뒤 구역)는 두지 않고, 다른 이와 겹치지 않는 자리를 골라 걸어간다. */
   function pickSpot(room, id) {
@@ -1173,10 +1181,10 @@ var Stage = (function () {
       others.push(o);
     }
     var best = null, bestD = -1;
-    /* 마루를 세 칸 × 두 줄로 나눠, 이미 사람이 선 칸은 피한다 —
-       네 신하가 한쪽 구석에 몰려 서지 않고 마루 전체에 흩어지게. */
-    var COLS = 3, ROWS = 2;
-    var occ = [0, 0, 0, 0, 0, 0];
+    /* 마루를 네 칸 × 두 줄(8칸)로 나눠, 이미 사람이 선 칸은 피한다 —
+       다섯 신하가 한쪽 구석에 몰려 서지 않고 마루 전체에 흩어지게. */
+    var COLS = 4, ROWS = 2;
+    var occ = [0, 0, 0, 0, 0, 0, 0, 0];
     var bw = Math.max(1, b.x1 - b.x0), bh = Math.max(1, b.y1 - b.y0);
     others.forEach(function (o) {
       var cc = Math.min(COLS - 1, Math.floor((o.x - b.x0) / bw * COLS));
@@ -2077,7 +2085,7 @@ const App = (function () {
         '<div class="chat-wrap">' +
         '<div class="chat-list" id="chatList"></div>' +
         '<form class="composer" id="chatForm" autocomplete="off">' +
-        '<input id="chatInput" type="text" maxlength="1000" placeholder="정승·대제학께 말씀을 올리시오… (@클로드 · @제미나이 · @대제학 · @모두)">' +
+        '<input id="chatInput" type="text" maxlength="1000" placeholder="신하들에게 말씀을 올리시오… (@클로드 · @제미나이 · @대제학 · @모두)">' +
         '<button type="button" class="chip' + (aiOn ? ' on' : '') + '" id="aiToggle" aria-pressed="' + (aiOn ? 'true' : 'false') + '">⚑ AI 비서</button>' +
         '<button type="submit" class="btn btn-primary">올리기</button>' +
         '</form>' +
@@ -2215,6 +2223,12 @@ const App = (function () {
     let targets = parsed.targets;
     if (targets && targets.length === 1 && targets[0] === 'sosin') {
       toast('영의정 소신은 전하 곁에서 직접 아뢰옵니다 — AI 회신은 @제미나이 · @클로드 · @대제학 · @모두로 부르시오');
+      renderChat();
+      return;
+    }
+    /* 아직 초빙 전인 자리(도승지) — 자리는 있고 주인만 없다고 안내한다 */
+    if (targets && targets.length === 1 && VACANT_PICKLES[targets[0]]) {
+      toast(VACANT_PICKLES[targets[0]]);
       renderChat();
       return;
     }
