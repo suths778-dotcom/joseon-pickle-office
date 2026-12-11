@@ -3066,20 +3066,21 @@ const App = (function () {
       '</div>';
   }
 
-  function turnBlock(seat, op) {
+  function turnBlock(seat, op, label) {
     const s = AI_SEATS[seat];
     let body;
     if (op.state === 'typing') body = '<div class="turn-body typing"><i></i><i></i><i></i></div>';
     else if (op.state === 'error') body = '<div class="turn-body err">' + esc(op.text) + '</div>';
     else body = '<div class="turn-body">' + esc(op.text) + '</div>';
     return '<div class="turn ' + seat + '"><div class="turn-head"><i class="op-mark">' + esc(s.mark) + '</i>' + esc(s.name) +
-      '<small>' + (op.state === 'typing' ? '발언 중' : '반론·보완') + '</small></div>' + body + '</div>';
+      '<small>' + (op.state === 'typing' ? '발언 중' : (label || '반론·보완')) + '</small></div>' + body + '</div>';
   }
 
   function roundBlock(r) {
+    const label = { 2: '반론', 3: '절충', 4: '쟁점', 5: '합의' }[r.n] || '토론';
     const turns = AI_ORDER.map(function (seat) {
       const op = r.items && r.items[seat];
-      return op ? turnBlock(seat, op) : '';
+      return op ? turnBlock(seat, op, label) : '';
     }).join('');
     return '<section class="mr"><div class="mr-head"><span class="mr-n">' + r.n + '라운드</span>' +
       '<span class="mr-t">' + esc(meetRoundTitle(r.n)) + '</span>' +
