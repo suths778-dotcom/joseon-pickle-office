@@ -79,9 +79,36 @@ const AI_MENTIONS = {
   '클로드': ['claude'], 'claude': ['claude'], '좌의정': ['claude'], '좌의정클로드': ['claude'],
   '제미나이': ['gemini'], '제미니': ['gemini'], 'gemini': ['gemini'], '우의정': ['gemini'], '우의정제미나이': ['gemini'],
   '뮤즈': ['muze'], '무즈': ['muze'], '대제학': ['muze'], 'muze': ['muze'],
-  '삼정승': ['gemini', 'claude'], '회의': ['gemini', 'claude', 'muze'], '정승': ['gemini', 'claude'], '모두': ['gemini', 'claude', 'muze'],
+  '삼정승': ['gemini', 'claude'], '회의': ['gemini', 'claude', 'muze'], '정승': ['gemini', 'claude'], '모두': ['gemini', 'claude', 'muze'], '다들': ['gemini', 'claude', 'muze'],
   '소신': ['sosin'], '영의정': ['sosin']
 };
+/* @ 없이 부르는 호칭 — 문장 안에 이름이 나와도 그 신하가 답한다.
+   삼정승·회의·모두 같은 전체 호출은 @로 시작할 때만(문장 속 우연한 낱말 오작동 방지). */
+const AI_PLAIN_MENTIONS = [
+  ['muze', ['뮤즈', '무즈', '대제학', 'muze']],
+  ['claude', ['클로드', '좌의정', 'claude']],
+  ['gemini', ['제미나이', '제미니', '우의정', 'gemini']]
+];
+/* 문장에서 가장 먼저 나온 호칭 하나를 찾는다 — 같은 자리면 긴 호칭이 이긴다 */
+function findPlainMention(text) {
+  const low = String(text || '').toLowerCase();
+  let best = null;
+  AI_PLAIN_MENTIONS.forEach(function (pair) {
+    pair[1].forEach(function (word) {
+      const latin = /^[a-z]+$/.test(word);
+      for (let at = low.indexOf(word); at !== -1; at = low.indexOf(word, at + 1)) {
+        /* muze·claude 같은 영문 호칭은 다른 영문 낱말 속에서 걸리지 않게 */
+        const clear = !latin || (!/[a-z0-9]/.test(low.charAt(at - 1)) && !/[a-z0-9]/.test(low.charAt(at + word.length)));
+        if (!clear) continue;
+        if (!best || at < best.index || (at === best.index && word.length > best.word.length)) {
+          best = { index: at, word: word, seat: pair[0] };
+        }
+        break;
+      }
+    });
+  });
+  return best;
+}
 
 /* ------------------------------ 작은 도구 ------------------------------ */
 
@@ -2157,16 +2184,24 @@ const App = (function () {
     });
   }
 
-  /* ‘@호칭 본문’ 을 호칭과 본문으로 가른다 */
+  /* ‘@호칭 본문’ 과 ‘@ 없는 호칭’ 을 모두 호칭과 본문으로 가른다
+     — 호칭만 부른 경우에는 원문을 그대로 넘겨 빈 content 가 AI로 가지 않게 한다 */
   function parseChatInput(raw) {
     const s = String(raw || '').trim();
-    if (s.charAt(0) !== '@') return { text: s, targets: null };
+    if (!s) return { text: '', targets: null };
+    if (s.charAt(0) !== '@') {
+      const found = findPlainMention(s);
+      if (!found) return { text: s, targets: null };
+      const hit = AI_MENTIONS[found.word] || [found.seat];
+      return { text: s, targets: hit.slice() };
+    }
     const body = s.slice(1).trim();
     const m = body.match(/^([^\s,]+)\s*([\s\S]*)$/);
-    if (!m) return { text: body, targets: null };
-    const hit = AI_MENTIONS[m[1].replace(/[.,:;·]+$/, '').toLowerCase()];
-    if (!hit) return { text: body, targets: null };
-    return { text: m[2].replace(/^[\s,.:;·]+/, '').trim(), targets: hit.slice() };
+    if (!m) return { text: body || s, targets: null };
+    const hit = AI_MENTIONS[m[1].replace(/[.,:;·!?]+$/, '').toLowerCase()];
+    if (!hit) return { text: body || s, targets: null };
+    const rest = m[2].replace(/^[\s,.:;·!?]+/, '').trim();
+    return { text: rest || s, targets: hit.slice() };
   }
 
   function seatLabel(seat) { return AI_SEATS[seat] ? AI_SEATS[seat].name : seat; }
