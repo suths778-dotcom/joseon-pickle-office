@@ -506,6 +506,14 @@
   .meet-badge{flex:0 0 auto;font-size:.66rem;letter-spacing:.1em;color:#fff6e3;background:linear-gradient(180deg,#b8362b,#8d1f17);border-radius:5px;padding:2px 7px}
   .meet-time{font-size:.68rem;color:var(--ink-2);white-space:nowrap}
   .meet-note{margin:0 0 9px;font-size:.72rem;color:#8a5a1e;background:rgba(201,162,39,.12);border-radius:7px;padding:6px 9px;line-height:1.55}
+  /* 합류 대기 — 지금 누구를 기다리는지, 남은 시간, 바로 넘기기 */
+  .meet-wait{margin:0 0 10px;border:1px solid rgba(201,162,39,.6);border-left:3px solid #c9a227;border-radius:9px;
+    background:rgba(201,162,39,.14);padding:8px 10px}
+  .mw-head{font-size:.76rem;font-weight:700;color:#8a5a1e;letter-spacing:.02em}
+  .mw-body{margin:3px 0 7px;font-size:.73rem;line-height:1.55;color:#6a5843;word-break:break-word}
+  .mw-body #meetWaitLeft{font-weight:700;color:#8a5a1e}
+  .meet-wait .btn{background:#fffaf0}
+  .mr-missed{margin:7px 0 0;font-size:.68rem;line-height:1.5;color:#8a5a1e}
   .meet-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
   .op{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fffdf7;min-width:0}
   .op.gemini{border-left:3px solid #2563eb}
@@ -559,6 +567,9 @@
   .turn-body.typing{display:flex;gap:4px;align-items:center;padding:6px 2px}
   .turn-body.typing i{width:5px;height:5px;border-radius:50%;background:rgba(163,38,29,.55);animation:blink 1.2s infinite}
   .turn-body.typing i:nth-child(2){animation-delay:.18s}.turn-body.typing i:nth-child(3){animation-delay:.36s}
+  .turn.waiting{border-style:dashed;background:#fffaf0}
+  .turn.waiting .op-mark{background:#b9a98f}
+  .turn.waiting .turn-body{color:#8a7a63}
   .mr-fold{margin-top:10px;border-top:1px dashed rgba(91,63,41,.3);padding-top:8px}
   .mr-fold>summary{cursor:pointer;font-size:.72rem;font-weight:700;color:var(--green)}
   /* 이어서 토론 · 지금 결론 짓기 */
@@ -805,6 +816,6 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="assets/floor-sun.js?v=20261204single1"></script>
-<script src="app.js?v=20261211debate8"></script>
+<script src="app.js?v=20261211sync1"></script>
 </body>
 </html>

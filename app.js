@@ -545,6 +545,10 @@ const Store = (function () {
         final: data.final || null,
         missing: data.missing || []
       };
+      /* 합류 대기·끌고 가는 화면 표식 — 새 회의를 열 때도 함께 저장한다 */
+      ['waitingRound', 'waitUntil', 'driver', 'driverTs'].forEach(function (k) {
+        if (data[k] != null) item[k] = data[k];
+      });
       put('meetings', item.id, item);
       return item;
     },
@@ -2164,6 +2168,14 @@ const App = (function () {
 
     const saved = loadCfg();
     Store.subscribe(function (s, m) { state = s; mode = m; render(); });
+    /* 합류를 기다리다 멈춘 회의를 이어받는다 — 화면을 닫았다 다시 열어도 회의가 죽지 않게 */
+    meetResumeWatch();
+    window.addEventListener('pagehide', function () {
+      const id = curMeetId;
+      const mm = id && state.meetings[id];
+      if (!mm || !mm.waitingRound) return;
+      Store.setMeeting(id, { driver: null, driverTs: 0 });
+    });
     if (saved && saved.url) {
       Store.connect(saved).catch(function () {
         Store.useLocal();
@@ -2799,6 +2811,14 @@ const App = (function () {
 
   /* 다자 상호 토론 — 1라운드 입장 발표 뒤 2~5라운드를 이어 붙인다 */
   const MEET_MAX_ROUNDS = 5;
+  /* 영의정 소신(sosin)·도승지 요(doseungji)는 브라우저 열쇠 없이 각자의 자리에서
+     5분 주기로 의견을 올린다. 그래서 라운드마다 이 둘의 합류를 기다렸다가 다음 라운드로 간다. */
+  const MEET_JOIN_SEATS = ['sosin', 'doseungji'];
+  const MEET_WAIT_MS = 5 * 60 * 1000;            /* 라운드마다 기다리는 시간 */
+  /* 1라운드 첫 합류는 5분 주기 감시가 한 번은 걸리도록 조금 길게 잡는다 */
+  const MEET_FIRST_WAIT_MS = 7 * 60 * 1000;
+  const MEET_DRIVER_STALE_MS = 2 * 60 * 1000;    /* 이만큼 조용하면 다른 화면이 이어받는다 */
+  const MEET_HOST = 'h-' + uid();                /* 이 화면이 회의를 끌고 가는 표식 */
   const MEET_ROUND_TITLE = {
     1: '입장 발표',
     2: '상호 반론·보완',
@@ -2842,6 +2862,44 @@ const App = (function () {
     return MEET_ROUND_RULE[n] || MEET_ROUND_RULE[5];
   }
 
+  /* --- 소신·도승지 합류 대기 --- */
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  /* 한 라운드의 발언 칸 — 1라운드는 opinions, 2~5라운드는 rounds[n-2].items */
+  function meetRoundItems(m, n) {
+    if (!m) return {};
+    if (Number(n) <= 1) return m.opinions || {};
+    const r = meetRounds(m)[Number(n) - 2];
+    return (r && r.items) || {};
+  }
+  /* 이 자리가 지금까지 어느 라운드에서든 발언을 올렸는가 */
+  function meetSeatJoined(m, seat) {
+    if (opText(m && m.opinions && m.opinions[seat])) return true;
+    return meetRounds(m).some(function (r) { return opText(r.items && r.items[seat]); });
+  }
+  /* 이 라운드에서 기다릴 자리 — 1라운드는 둘 다, 2라운드부터는 한 번이라도 합류한 자리만.
+     한 번도 못 온 자리를 5라운드까지 매번 기다리면 회의가 25분씩 붙잡히므로, 첫 기회만 준다. */
+  function meetWaitSeats(m, n) {
+    if (Number(n) <= 1) return MEET_JOIN_SEATS.slice();
+    return MEET_JOIN_SEATS.filter(function (s) { return meetSeatJoined(m, s); });
+  }
+  function meetWaitMs(n) { return Number(n) <= 1 ? MEET_FIRST_WAIT_MS : MEET_WAIT_MS; }
+  function meetPendingSeats(m, n) {
+    const items = meetRoundItems(m, n);
+    return meetWaitSeats(m, n).filter(function (s) { return !opText(items[s]); });
+  }
+  function meetJoinedAll(m, n) { return meetPendingSeats(m, n).length === 0; }
+  function meetWaitLeftText(m) {
+    const left = Math.max(0, Number(m && m.waitUntil ? m.waitUntil : 0) - nowMs());
+    if (left <= 0) return '기다린 시간이 다 되었사옵니다 — 곧 다음 라운드로 넘어갑니다';
+    const sec = Math.ceil(left / 1000);
+    const mm = Math.floor(sec / 60);
+    const ss = sec % 60;
+    return '남은 시간 ' + (mm ? mm + '분 ' : '') + (ss < 10 ? '0' : '') + ss + '초';
+  }
+  function meetWaitWho(m, n) {
+    return meetPendingSeats(m, n).map(seatName).join(' · ');
+  }
+
   let meetBusy = false;
   let meetStop = false;
   let curMeetId = null;
@@ -2850,6 +2908,11 @@ const App = (function () {
 
   function findMeeting(id) {
     return state.meetings[id] || (stubMeet && stubMeet.id === id ? stubMeet : null);
+  }
+  /* 화면 가운데 펼쳐 보이는 회의 — 예시 회의가 있으면 그것, 없으면 가장 최근에 연 회의 */
+  function curMeeting() {
+    if (stubMeet) return stubMeet;
+    return (curMeetId && state.meetings[curMeetId]) || null;
   }
 
   /* 지금까지의 회의 내용을 한 편의 회의록으로 만든다(라운드·발언자 순서 유지) */
@@ -2915,18 +2978,24 @@ const App = (function () {
 
   async function askOpinion(id, seat, query) {
     const s = AI_SEATS[seat];
-    meetDraft.opinions[seat] = { state: 'typing', text: '' };
-    Store.setMeeting(id, { opinions: meetDraft.opinions });
+    /* 실시간 갱신으로 회의 칸이 통째로 갈렸을 수 있으니, 저장할 때마다 지금 회의를 다시 잡는다 */
+    const save = function (op) {
+      const m = state.meetings[id] || meetDraft;
+      if (!m) return;
+      if (!m.opinions) m.opinions = {};
+      m.opinions[seat] = op;
+      Store.setMeeting(id, { opinions: m.opinions });
+    };
+    save({ state: 'typing', text: '' });
     renderMeeting();
     const userText = '전하의 안건: ' + query + '\n\n영의정 소신이 실행을 맡습니다. 너의 관점에서 의견을 올리시오.';
     try {
       const text = await callAI([{ role: 'user', content: userText }], seat, { sys: MEET_SYS[seat], maxTokens: 500 });
-      meetDraft.opinions[seat] = { state: 'done', text: text, name: s.name };
+      save({ state: 'done', text: text, name: s.name });
       Stage.sayTo(seat, '의견 올렸사옵니다', 3200);
     } catch (err) {
-      meetDraft.opinions[seat] = { state: 'error', text: (err && err.message) ? err.message : '응답을 받지 못했습니다' };
+      save({ state: 'error', text: (err && err.message) ? err.message : '응답을 받지 못했습니다' });
     }
-    Store.setMeeting(id, { opinions: meetDraft.opinions });
     renderMeeting();
   }
 
@@ -2955,12 +3024,15 @@ const App = (function () {
     }
     /* 어떤 경우에도 회의를 끝맺어 카드가 ‘정리 중’에 갇히지 않게 한다 */
     if (!m.final) m.final = { state: 'error', by: seat, summary: '', action: '', text: '통합 의견을 정리하지 못했습니다' };
-    Store.setMeeting(id, { final: m.final, status: 'done' });
+    Store.setMeeting(id, { final: m.final, status: 'done', waitingRound: null, waitUntil: null });
     try { renderMeeting(); } catch (e) { console.error(e); }
   }
 
   /* 한 라운드 — 키가 있는 신하가 차례로 발언해, 앞 사람 말을 듣고 받아친다 */
   async function meetOneRound(m, n, steer) {
+    /* 실시간 갱신으로 회의 칸이 통째로 갈렸을 수 있으니, 지금 저장된 회의를 다시 잡는다 */
+    m = (m && m.id && state.meetings[m.id]) || m;
+    if (!m) return null;
     const ready = AI_ORDER.filter(hasKey);
     const round = { n: n, ts: nowMs(), steer: String(steer || ''), items: {} };
     m.rounds = meetRounds(m).concat([round]);
@@ -2987,11 +3059,134 @@ const App = (function () {
     return round;
   }
 
-  async function meetRoundsFlow(m, fromN, toN, steer) {
-    for (let n = fromN; n <= Math.min(toN, MEET_MAX_ROUNDS); n++) {
-      if (meetStop) return;
-      await meetOneRound(m, n, n === fromN ? steer : '');
+  /* 한 라운드를 마친 뒤 소신·도승지가 합류하기를 기다렸다가 다음 라운드로 넘어간다.
+     둘 다 왔거나, 기다릴 시간(1라운드 7분·이후 5분)이 다 되었거나, 전하가 [바로 다음 라운드 진행]을 누르면 넘어간다.
+     돌려주는 값: 이 라운드에 둘 다 합류했으면 true */
+  let meetWaitClock = null;
+  async function meetAwaitJoin(id, n) {
+    let m = state.meetings[id];
+    if (!m || m.stub) return false;
+    if (meetJoinedAll(m, n)) return true;
+    /* 화면을 다시 열어 이어받은 경우에는 원래 기다리던 마감을 그대로 쓴다 */
+    const prev = Number(m.waitUntil) || 0;
+    const until = (prev > nowMs() && Number(m.waitingRound) === Number(n)) ? prev : nowMs() + meetWaitMs(n);
+    m.waitingRound = n;
+    m.waitUntil = until;
+    Store.setMeeting(id, {
+      waitingRound: n, waitUntil: until, status: 'open',
+      driver: MEET_HOST, driverTs: nowMs()
+    });
+    meetWaitClockStart();
+    try { renderMeeting(); } catch (e) { /* 무시 */ }
+    let beat = nowMs();
+    while (true) {
+      m = state.meetings[id];
+      if (!m) return false;
+      if (meetJoinedAll(m, n)) break;   /* 영의정 소신 · 도승지 요 합류 */
+      if (meetStop) break;              /* 전하께서 결론을 지으라 하심 */
+      if (m.skipWait && Number(m.skipWait) === Number(n)) {
+        Store.setMeeting(id, { skipWait: null });
+        break;                          /* 전하께서 [지금 바로 진행]을 누르심 */
+      }
+      if (nowMs() >= Number(m.waitUntil || until)) break;   /* 기다린 시간이 다 됨 */
+      if (nowMs() - beat > 15000) {
+        beat = nowMs();
+        Store.setMeeting(id, { driver: MEET_HOST, driverTs: nowMs() });
+      }
+      await sleep(1200);
     }
+    const live = state.meetings[id];
+    const left = live ? meetPendingSeats(live, n) : [];
+    const patch = { waitingRound: null, waitUntil: null };
+    if (left.length && live) {
+      /* 못 온 자리를 회의록에 남겨, 화면에서 ‘기다렸으나 못 왔다’가 보이게 한다 */
+      const missed = Object.assign({}, live.missed || {});
+      missed[n] = left;
+      patch.missed = missed;
+    }
+    Store.setMeeting(id, patch);
+    meetWaitClockStop();
+    try { renderMeeting(); } catch (e) { /* 무시 */ }
+    return left.length === 0;
+  }
+
+  /* 2~5라운드 — 한 라운드를 돌리고, 그 라운드에 소신·도승지가 합류하기를 기다린 뒤 다음으로 */
+  async function meetContinueFrom(id, fromN, steer) {
+    const start = Math.max(2, Number(fromN) || 2);
+    for (let n = start; n <= MEET_MAX_ROUNDS; n++) {
+      if (meetStop) return;
+      const m = state.meetings[id];
+      if (!m) return;
+      Store.setMeeting(id, { driver: MEET_HOST, driverTs: nowMs() });
+      await meetOneRound(m, n, n === start ? steer : '');
+      if (meetStop) return;
+      await meetAwaitJoin(id, n);
+    }
+  }
+
+  /* 이 화면이 회의를 끌고 갈 수 있는지 — 다른 화면이 끌고 가고 있으면 양보한다 */
+  async function meetClaim(id) {
+    Store.setMeeting(id, { driver: MEET_HOST, driverTs: nowMs() });
+    await sleep(600);
+    const m = state.meetings[id];
+    return !!m && m.driver === MEET_HOST;
+  }
+  function meetStale(m) {
+    return !m || !m.driverTs || (nowMs() - Number(m.driverTs)) > MEET_DRIVER_STALE_MS;
+  }
+  /* 합류를 기다리다 화면이 닫힌 회의만 이어받는다 — 지난 회의를 함부로 다시 돌리지 않게 */
+  function meetResumeTarget() {
+    return meetingList().filter(function (m) {
+      return m && !m.stub && m.status !== 'done' && m.waitingRound && meetStale(m);
+    })[0] || null;
+  }
+  async function resumeMeeting(id) {
+    const m0 = state.meetings[id];
+    if (!m0 || m0.stub || meetBusy) return;
+    if (!anyKey().length) return;
+    meetBusy = true;
+    meetStop = false;
+    stubMeet = null;
+    curMeetId = id;
+    try {
+      if (!(await meetClaim(id))) return;
+      const n = Number(m0.waitingRound) || 0;
+      toast(n ? '전하, ' + n + '라운드 합류 대기부터 이어 가겠사옵니다' : '멈춘 회의를 이어 가겠사옵니다');
+      try { renderMeeting(); } catch (e) { /* 무시 */ }
+      if (n) await meetAwaitJoin(id, n);
+      const live = state.meetings[id];
+      if (!live) return;
+      const done = meetRoundCount(live);          /* 1 + 끝난 라운드 수 */
+      if (done < MEET_MAX_ROUNDS) await meetContinueFrom(id, done + 1, '');
+      await synthesize(id, live.query);
+    } catch (err) {
+      toast((err && err.message) ? err.message : '회의를 이어 가지 못했습니다');
+    } finally {
+      meetBusy = false;
+      meetStop = false;
+      try { renderMeeting(); } catch (e) { /* 무시 */ }
+    }
+  }
+  let meetResumeTimer = null;
+  function meetResumeWatch() {
+    if (meetResumeTimer) return;
+    meetResumeTimer = setInterval(function () {
+      if (meetBusy || !anyKey().length) return;
+      const m = meetResumeTarget();
+      if (m) resumeMeeting(m.id);
+    }, 6000);
+  }
+  function meetWaitClockStart() {
+    if (meetWaitClock) return;
+    meetWaitClock = setInterval(function () {
+      const m = curMeeting();
+      if (!m || !m.waitingRound) { meetWaitClockStop(); return; }
+      const box = $('#meetWaitLeft');
+      if (box) box.textContent = meetWaitLeftText(m);
+    }, 1000);
+  }
+  function meetWaitClockStop() {
+    if (meetWaitClock) { clearInterval(meetWaitClock); meetWaitClock = null; }
   }
 
   /* 한 바퀴 더 — 이미 마친 라운드 다음부터 새 라운드 하나를 더 돌리고 통합안을 다시 정리한다 */
@@ -3007,6 +3202,7 @@ const App = (function () {
     meetBusy = true; meetStop = false; meetDraft = m; curMeetId = id;
     try {
       await meetOneRound(m, doneN + 1, steer);
+      if (!meetStop) await meetAwaitJoin(id, doneN + 1);
       await synthesize(id, m.query);
     } catch (err) {
       toast((err && err.message) ? err.message : '토론을 이어가지 못했습니다');
@@ -3118,7 +3314,8 @@ const App = (function () {
     const id = uid();
     meetDraft = {
       id: id, ts: nowMs(), query: q, status: 'open', opinions: {}, rounds: [],
-      final: null, missing: AI_ORDER.filter(function (s) { return !hasKey(s); })
+      final: null, missing: AI_ORDER.filter(function (s) { return !hasKey(s); }),
+      waitingRound: null, waitUntil: null, driver: MEET_HOST, driverTs: nowMs()
     };
     curMeetId = id;
     Store.addMeeting(meetDraft);
@@ -3126,8 +3323,12 @@ const App = (function () {
     Stage.command(null, '집현전에 회의를 소집하노라!', 2600);
     renderMeeting();
     try {
+      /* 1라운드 입장 발표 — 열쇠가 있는 정승들이 각자 첫 의견을 올린다 */
       await Promise.all(ready.map(function (seat) { return askOpinion(id, seat, q); }));
-      await meetRoundsFlow(meetDraft, 2, MEET_MAX_ROUNDS, '');
+      /* 영의정 소신·도승지 요가 자기 자리에서 1라운드 의견을 올릴 때까지 기다린다 (최대 7분) */
+      await meetAwaitJoin(id, 1);
+      /* 2~5라운드 — 라운드마다 두 신하의 합류를 기다렸다가 다음 라운드로 */
+      await meetContinueFrom(id, 2, '');
       await synthesize(id, q);
       if (meetStop) toast('전하의 말씀대로 결론을 먼저 지었사옵니다');
     } catch (err) {
@@ -3164,11 +3365,43 @@ const App = (function () {
     }).join('');
   }
 
+  /* 지금 어느 라운드에서 누구의 합류를 기다리는지 — 카드 맨 위에 한눈에 보이게 */
+  function meetWaitHtml(m) {
+    if (!m || !m.waitingRound || m.stub) return '';
+    const n = Number(m.waitingRound);
+    const who = meetWaitWho(m, n);
+    if (!who) return '';
+    return '<div class="meet-wait">' +
+      '<div class="mw-head">⏳ ' + n + '라운드 · ' + esc(who) + ' 합류 대기 중</div>' +
+      '<p class="mw-body">' + esc(who) + '의 자리에서 의견을 올리면 그 말까지 읽고 곧바로 ' +
+      (n < MEET_MAX_ROUNDS ? (n + 1) + '라운드로' : '최종 통합 의견으로') + ' 넘어가옵니다. ' +
+      '<span id="meetWaitLeft">' + esc(meetWaitLeftText(m)) + '</span></p>' +
+      '<button class="btn btn-mini" type="button" data-action="meet-skip" data-meet="' + esc(m.id) + '" data-round="' + n + '">⏭ 지금 바로 다음 라운드 진행</button>' +
+      '</div>';
+  }
+  /* 기다렸으나 제때 오지 못한 자리 — 회의록에 남긴다 */
+  function meetMissedNote(m, n) {
+    const miss = m && m.missed && m.missed[n];
+    if (!miss || !miss.length) return '';
+    return '<p class="mr-missed">⏳ ' + n + '라운드에는 ' + esc(miss.map(seatName).join(' · ')) +
+      '가 기다린 시간 안에 합류하지 못했사옵니다.</p>';
+  }
+  function waitTurnBlock(seat) {
+    const s = MEET_SEATS[seat] || { name: seat, mark: '·' };
+    return '<div class="turn ' + seat + ' waiting"><div class="turn-head"><i class="op-mark">' + esc(s.mark) + '</i>' + esc(s.name) +
+      '<small>합류 대기</small></div><div class="turn-body dim">' + esc(s.name + '의 자리에서 의견을 올리면 여기에 실립니다.') + '</div></div>';
+  }
+
   function meetMoreHtml(m) {
     const n = meetRoundCount(m);
     if (m.stub) {
       return '<div class="meet-more"><p class="mr-hint">예시 회의입니다 — ⚙️ 설정 → AI 비서에 열쇠를 넣으면 열쇠가 있는 신하끼리 ' +
         MEET_MAX_ROUNDS + '라운드까지 실제로 토론하고, 중간에 전하께서 결론을 지으실 수도 있습니다.</p></div>';
+    }
+    if (m.waitingRound) {
+      return '<div class="meet-more"><p class="mr-hint">⏳ ' + Number(m.waitingRound) + '라운드 · ' +
+        esc(meetWaitWho(m, m.waitingRound)) + '의 합류를 기다리는 중이옵니다 — [지금 바로 다음 라운드 진행]을 누르시면 기다리지 않고 넘어가옵니다.</p>' +
+        '<div class="mr-btns"><button class="btn btn-mini btn-ghost" type="button" data-action="meet-finish" data-meet="' + esc(m.id) + '">🧾 지금 결론 짓기</button></div></div>';
     }
     const full = n >= MEET_MAX_ROUNDS;
     return '<div class="meet-more">' +
@@ -3198,20 +3431,23 @@ const App = (function () {
       '<small>' + (op.state === 'typing' ? '발언 중' : (label || '반론·보완')) + '</small></div>' + body + '</div>';
   }
 
-  function roundBlock(r) {
+  function roundBlock(r, m) {
     const label = { 2: '반론', 3: '절충', 4: '쟁점', 5: '합의' }[r.n] || '토론';
-    /* 소신·도승지가 넣은 발언도 있는 자리만, 정한 순서대로 */
-    const turns = MEET_SEAT_ORDER.filter(function (seat) {
+    /* 정한 순서대로 — 발언이 온 자리는 그 발언, 지금 기다리는 자리는 비워 둔 자리로 보인다 */
+    const pend = (m && !m.stub && Number(m.waitingRound) === Number(r.n)) ? meetPendingSeats(m, r.n) : [];
+    const parts = [];
+    MEET_SEAT_ORDER.forEach(function (seat) {
       const op = r.items && r.items[seat];
-      return !!op && (opText(op) !== '' || op.state !== 'done');
-    }).map(function (seat) {
-      return turnBlock(seat, r.items[seat], label);
-    }).join('');
+      if (op && (opText(op) !== '' || op.state !== 'done')) { parts.push(turnBlock(seat, op, label)); return; }
+      if (pend.indexOf(seat) >= 0) parts.push(waitTurnBlock(seat));
+    });
+    const turns = parts.join('');
     return '<section class="mr"><div class="mr-head"><span class="mr-n">' + r.n + '라운드</span>' +
       '<span class="mr-t">' + esc(meetRoundTitle(r.n)) + '</span>' +
       (r.ts ? '<span class="mr-time">' + timeOf(r.ts) + '</span>' : '') + '</div>' +
       (r.steer ? '<p class="mr-steer">殿 전하의 말씀 · ' + esc(r.steer) + '</p>' : '') +
       (turns ? '<div class="mr-turns">' + turns + '</div>' : '<p class="empty small">발언이 없습니다.</p>') +
+      meetMissedNote(m, r.n) +
       '</section>';
   }
 
@@ -3239,7 +3475,7 @@ const App = (function () {
       (opts.compact ? '' : '<button class="btn btn-mini btn-ghost" type="button" data-action="meet-del" data-meet="' + esc(m.id) + '">지우기</button>') +
       '</div>';
     const reopen = opts.compact ? '<button class="btn btn-mini btn-ghost" type="button" data-action="meet-open" data-meet="' + esc(m.id) + '">↩ 이 회의 이어 보기</button>' : '';
-    const roundBlocks = list.map(roundBlock).join('');
+    const roundBlocks = list.map(function (r) { return roundBlock(r, m); }).join('');
     const roundsHtml = !list.length ? '' : (opts.compact
       ? '<details class="mr-fold"><summary>2~' + n + '라운드 토론 ' + list.length + '바퀴 · 펼쳐 보기</summary>' + roundBlocks + '</details>'
       : roundBlocks);
@@ -3248,8 +3484,9 @@ const App = (function () {
       '<span class="meet-time">' + dateOf(m.ts) + ' ' + timeOf(m.ts) +
       (m.status === 'open' ? ' · 회의 중 ' + n + '/' + MEET_MAX_ROUNDS + '라운드' : '') + '</span></header>' +
       (m.stub ? '<p class="meet-note">⚙️ AI 열쇠가 없어 예시로 보이는 회의입니다. 열쇠를 넣으면 키 있는 신하끼리 5라운드 토론을 거쳐 통합안이 올라옵니다.</p>' : '') +
-      '<div class="meet-sub">1라운드 · 입장 발표<small>각자 첫 의견</small></div>' +
-      '<div class="meet-grid">' + meetOpinionGrid(m) + '</div>' + roundsHtml + finalHtml + (opts.live ? meetMoreHtml(m) : '') + actions + reopen + '</article>';
+      meetWaitHtml(m) +
+      '<div class="meet-sub">1라운드 · 입장 발표<small>각자 첫 의견 · 소신·도승지는 합류를 기다립니다</small></div>' +
+      '<div class="meet-grid">' + meetOpinionGrid(m) + '</div>' + meetMissedNote(m, 1) + roundsHtml + finalHtml + (opts.live ? meetMoreHtml(m) : '') + actions + reopen + '</article>';
   }
 
   function renderMeeting() {
@@ -3264,8 +3501,10 @@ const App = (function () {
       const old = $('#meetMoreInput');
       const typed = old ? old.value : '';
       const hadFocus = !!(old && document.activeElement === old);
-      const m = stubMeet || (curMeetId && state.meetings[curMeetId]) || null;
+      const m = curMeeting();
       now.innerHTML = m ? meetCard(m, { live: true }) : '<p class="empty small">아직 소집된 회의가 없습니다. 위에 안건을 적고 [회의 소집]을 누르시오.</p>';
+      if (m && !m.stub && m.waitingRound) meetWaitClockStart();
+      else meetWaitClockStop();
       if (m && !m.stub) {
         const box = $('#meetMoreInput');
         if (box && typed) {
@@ -3390,6 +3629,18 @@ const App = (function () {
         }
         if (a === 'meet-finish') {
           concludeNow(act.getAttribute('data-meet'));
+          return;
+        }
+        if (a === 'meet-skip') {
+          /* 기다리지 않고 바로 다음 라운드로 — 이 화면이 끌고 가지 않으면 이어받아 진행한다 */
+          const mid = act.getAttribute('data-meet');
+          const rn = Number(act.getAttribute('data-round')) || 0;
+          const mm = state.meetings[mid];
+          if (!mm) return;
+          Store.setMeeting(mid, { skipWait: rn });
+          if (meetBusy) toast('기다리지 않고 바로 ' + (rn + 1 > MEET_MAX_ROUNDS ? '결론으로' : '다음 라운드로') + ' 넘기겠사옵니다');
+          else if (anyKey().length) resumeMeeting(mid);
+          else toast('전하의 말씀을 실시간 DB에 올렸사옵니다 — 회의를 끌고 가는 화면이 곧 넘길 것이옵니다');
           return;
         }
         if (a === 'meet-open') {
