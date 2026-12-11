@@ -40,6 +40,20 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
+/* 같은 파일의 옛 버전(?v=...) 캐시는 지워 캐시가 계속 불어나지 않게 한다 */
+async function pruneOldVersions(cache, url) {
+  try {
+    const keys = await cache.keys();
+    await Promise.all(keys.map((key) => {
+      const keyUrl = new URL(key.url);
+      if (keyUrl.pathname === url.pathname && keyUrl.search !== url.search) {
+        return cache.delete(key);
+      }
+      return null;
+    }));
+  } catch (err) { /* 정리 실패는 무시 */ }
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -57,6 +71,7 @@ self.addEventListener('fetch', (event) => {
         const fresh = await fetch(request, { cache: 'no-store' });
         if (fresh && fresh.ok && fresh.type === 'basic') {
           cache.put(request, fresh.clone()).catch(() => {});
+          pruneOldVersions(cache, url);
         }
         return fresh;
       } catch (err) {
@@ -78,6 +93,7 @@ self.addEventListener('fetch', (event) => {
       const fresh = await fetch(request);
       if (fresh && fresh.ok && fresh.type === 'basic') {
         cache.put(request, fresh.clone()).catch(() => {});
+        pruneOldVersions(cache, url);
       }
       return fresh;
     })());
