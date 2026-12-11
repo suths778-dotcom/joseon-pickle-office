@@ -1112,9 +1112,9 @@ var Stage = (function () {
       var o = actors[id];
       if (!o || o.seated) continue;
       var dx = x - o.x, dy = y - o.y;
-      if (Math.abs(dx) < 56 && Math.abs(dy) < 36) {
-        x += (dx >= 0 ? 1 : -1) * 60;
-        y += (dy >= 0 ? 1 : -1) * 22;
+      if (Math.abs(dx) < 72 && Math.abs(dy) < 44) {
+        x += (dx >= 0 ? 1 : -1) * 76;
+        y += (dy >= 0 ? 1 : -1) * 26;
       }
     }
     return clampFloor(x, y);
@@ -1221,7 +1221,7 @@ var Stage = (function () {
           var dirO = m.tx - m.x;
           /* 같은 방향으로 나란히 몰리지 않게, 같은 목적지도 피한다 */
           if (Math.abs(dirO) > 10 && dirO * dirMe > 0) score -= 220;
-          if (Math.abs(m.tx - sp.x) < 100) score -= 140;
+          if (Math.abs(m.tx - sp.x) < 150) score -= 200;
           /* 지금 걸어가는 이와 같은 쪽으로 또 나서지 않는다 */
           if (dirO > 10 && dirMe > 40) score -= 420;
           if (dirO < -10 && dirMe < -40) score -= 420;
@@ -1480,8 +1480,8 @@ var Stage = (function () {
         var sx = (a.x - o.x) * ff.sc;
         var sy = (a.y - o.y) * ff.sc;
         /* 인물 크기에 맞춘 간격 — 화면이 좁아도 앞뒤로 갈라서게 */
-        var sepX = Math.max(78, (a.h || 120) * 0.5);
-        var sepY = Math.max(34, (a.h || 120) * 0.28);
+        var sepX = Math.max(96, (a.h || 120) * 0.62);
+        var sepY = Math.max(42, (a.h || 120) * 0.30);
         if (Math.abs(sy) > sepY * 1.7 || Math.abs(sx) > sepX * 1.7) continue;
         var kk = a.walking ? 0.85 : 1.0;
         if (Math.abs(sx) < sepX) {
