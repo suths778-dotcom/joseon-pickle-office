@@ -223,6 +223,10 @@ ai.html?db=<DB주소>&pickle=sosin&token=<토큰>&status=working
 | `tools/sprite_cutout.py` | 흰 배경 캐릭터 시트 → 투명 PNG |
 | `tools/align_frames.py` | 걷기 프레임의 머리 중심을 정자세에 맞춰 가로 정렬 |
 | `tools/make_bow.py` | 흰 배경 절 그림 → 투명 PNG 를 서 있는 그림과 같은 축척으로 앉힘 |
+| `manifest.webmanifest` | 홈 화면 설치(PWA) 설정 — 이름·아이콘·standalone·테마색 |
+| `sw.js` | 서비스워커 — 화면·코드는 네트워크 우선, 아이콘만 캐시 우선 |
+| `icons/` | 앱 아이콘 192·512 (any) + maskable 192·512 |
+| `tools/make_icons.py` | 진홍·금빛 전각 아이콘 생성기 (Pillow) |
 | `_preview.html` | 폰(390×844) 어전 화면을 띄우는 검증용 미리보기 |
 | `.nojekyll` | GitHub Pages 에서 파일을 그대로 서빙 |
 
@@ -234,3 +238,13 @@ git add . && git commit -m "조선 궁궐 피클 비서실" && git push origin m
 
 저장소 **Settings → Pages → Source: Deploy from a branch → `main` / `(root)`** 을 선택하면
 `https://<사용자>.github.io/joseon-pickle-office/` 에서 열립니다.
+
+## 8. 폰 홈 화면에 앱처럼 설치 (PWA)
+
+`manifest.webmanifest` + `sw.js` + `icons/` 로 **홈 화면 아이콘을 누르면 주소창 없는 앱 창**으로 열립니다.
+
+- **안드로이드(크롬)**: 주소창 오른쪽 ⋮ → **앱 설치**(또는 **홈 화면에 추가**)
+- **아이폰(사파리)**: 공유 버튼 → **홈 화면에 추가**
+- 아이콘은 진홍 `#8f1d24` 옻칠 바탕에 금빛 `#e7c270` 겹지붕 전각. `python3 tools/make_icons.py` 로 다시 만들 수 있습니다.
+- 배포 뒤에는 `index.html`·`_preview.html` 의 `?v=` 값을 올려 주세요(지금은 `20261211app1`).
+  서비스워커는 화면·코드·매니페스트를 **네트워크 우선**으로 받고, `?v=` 가 바뀐 옛 캐시는 스스로 지웁니다.
