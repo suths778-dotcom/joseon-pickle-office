@@ -275,6 +275,30 @@ const Store = (function () {
     });
     state = s;
   }
+  /* 'meetings/{id}/opinions/sosin' 같은 깊은 경로도 제자리에만 담는다.
+     통째로 갈아 끼우면 같은 회의에 따로 들어온 소신·도승지 발언이 화면에서 사라진다. */
+  function applyUpdate(path, value) {
+    const segs = String(path || '').split('/').filter(Boolean);
+    if (!segs.length) return;
+    if (COLLS.indexOf(segs[0]) < 0) return;
+    if (segs.length === 1) {
+      state[segs[0]] = (value && typeof value === 'object') ? value : {};
+      return;
+    }
+    let cur = state;
+    for (let i = 0; i < segs.length - 1; i++) {
+      const s = segs[i];
+      if (!cur[s] || typeof cur[s] !== 'object') cur[s] = /^\d+$/.test(segs[i + 1]) ? [] : {};
+      cur = cur[s];
+    }
+    const last = segs[segs.length - 1];
+    if (value === null) {
+      if (Array.isArray(cur) && /^\d+$/.test(last)) cur.splice(Number(last), 1);
+      else delete cur[last];
+    } else {
+      cur[last] = value;
+    }
+  }
   function startStream() {
     stopStream();
     try {
@@ -287,28 +311,27 @@ const Store = (function () {
         let d = null;
         try { d = JSON.parse(ev.data); } catch (e) { return; }
         if (!d) return;
-        if (d.path === '/' || d.path === '' || typeof d.path === 'undefined') {
+        const path = String(typeof d.path === 'undefined' || d.path === null ? '/' : d.path);
+        /* 멀티패스(patch) 갱신은 바뀐 칸만 오므로 하나씩 제자리에 담는다 */
+        const isPatch = ev.type === 'patch' && d.data && typeof d.data === 'object';
+        if (path === '/' || path === '') {
+          if (isPatch) {
+            Object.keys(d.data).forEach(function (k) { applyUpdate(k, d.data[k]); });
+            emit();
+            return;
+          }
           adopt(d.data);
           seed();
           emit();
           return;
         }
-        const parts = String(d.path).split('/').filter(Boolean);
-        const coll = parts[0];
+        const rel = path.replace(/^\//, '');
+        const coll = rel.split('/')[0];
         if (COLLS.indexOf(coll) < 0) return;
-        if (parts.length === 1) {
-          if (ev.type === 'patch' && d.data && typeof d.data === 'object') {
-            Object.keys(d.data).forEach(function (k) {
-              if (d.data[k] === null) delete state[coll][k];
-              else state[coll][k] = d.data[k];
-            });
-          } else {
-            state[coll] = d.data || {};
-          }
+        if (isPatch) {
+          Object.keys(d.data).forEach(function (k) { applyUpdate(rel + '/' + k, d.data[k]); });
         } else {
-          const id = parts[1];
-          if (d.data === null) delete state[coll][id];
-          else state[coll][id] = d.data;
+          applyUpdate(rel, d.data);
         }
         emit();
       }
@@ -423,6 +446,32 @@ const Store = (function () {
     emit();
   }
 
+  /* 회의록은 소신·도승지가 같은 회의에 따로 발언을 넣는다. 통째로 덮으면 그 발언이 지워지므로,
+     발언자 칸까지 나눈 멀티패스 갱신으로 바뀐 칸만 합쳐 쓴다. */
+  function meetingUpdatePaths(patch) {
+    const out = {};
+    Object.keys(patch || {}).forEach(function (k) {
+      const v = patch[k];
+      if (k === 'opinions' && v && typeof v === 'object') {
+        Object.keys(v).forEach(function (seat) { out['opinions/' + seat] = v[seat]; });
+      } else if (k === 'rounds' && Array.isArray(v)) {
+        v.forEach(function (r, i) {
+          if (!r || typeof r !== 'object') return;
+          ['n', 'ts', 'steer'].forEach(function (f) {
+            if (typeof r[f] !== 'undefined') out['rounds/' + i + '/' + f] = r[f];
+          });
+          const items = (r.items && typeof r.items === 'object') ? r.items : {};
+          Object.keys(items).forEach(function (seat) {
+            out['rounds/' + i + '/items/' + seat] = items[seat];
+          });
+        });
+      } else {
+        out[k] = v;   /* status · missing · final(한 덩어리 칸) */
+      }
+    });
+    return out;
+  }
+
   /* --- 공개 API --- */
   return {
     subscribe: function (fn) { subs.push(fn); fn(state, mode); },
@@ -507,7 +556,8 @@ const Store = (function () {
       state.meetings[id] = next;
       writeLocal('meetings');
       if (bc) { try { bc.postMessage({ coll: 'meetings', id: id, item: next }); } catch (e) { /* 무시 */ } }
-      fbPatch('meetings/' + id, patch);
+      const paths = meetingUpdatePaths(patch);
+      if (Object.keys(paths).length) fbPatch('meetings/' + id, paths);
       emit();
     },
     delMeeting: function (id) { del('meetings', id); },
