@@ -1264,6 +1264,9 @@ var Stage = (function () {
         if (dd < d) d = dd;
       }
       var score = d;
+      /* 길목에서 마주칠 사람 바로 앞자리는 고르지 않는다 — 다섯이라 서로 스치기 쉽다 */
+      if (d < 170) score -= 420;
+      else if (d < 240) score -= 160;
       var dirMe = sp.x - a.x;
       for (var k = 0; k < others.length; k++) {
         var m = others[k];
@@ -1530,16 +1533,16 @@ var Stage = (function () {
         var sx = (a.x - o.x) * ff.sc;
         var sy = (a.y - o.y) * ff.sc;
         /* 인물 크기에 맞춘 간격 — 화면이 좁아도 앞뒤로 갈라서게 */
-        var sepX = Math.max(96, (a.h || 120) * 0.62);
-        var sepY = Math.max(42, (a.h || 120) * 0.30);
+        var sepX = Math.max(96, (a.h || 120) * 0.74);
+        var sepY = Math.max(42, (a.h || 120) * 0.34);
         if (Math.abs(sy) > sepY * 1.7 || Math.abs(sx) > sepX * 1.7) continue;
         var kk = a.walking ? 0.85 : 1.0;
         if (Math.abs(sx) < sepX) {
-          var push = ((sepX - Math.abs(sx)) / ff.sc) * kk * dt * 1.6;
+          var push = ((sepX - Math.abs(sx)) / ff.sc) * kk * dt * 3.2;
           a.x += (sx >= 0 ? 1 : -1) * push;
         }
         if (Math.abs(sy) < sepY) {
-          var pushY = ((sepY - Math.abs(sy)) / ff.sc) * kk * dt * 1.6;
+          var pushY = ((sepY - Math.abs(sy)) / ff.sc) * kk * dt * 3.2;
           a.y += (sy >= 0 ? 1 : -1) * pushY;
         }
       }
