@@ -1139,15 +1139,16 @@ var Stage = (function () {
     return [dest];
   }
 
-  /* 다른 정승이 서 있는 바로 그 자리로는 가지 않는다 — 두 사람이 겹쳐 서면 이름표까지 겹친다 */
+  /* 다른 신하가 서 있는 바로 그 자리로는 가지 않는다 — 두 사람이 겹쳐 서면 이름표까지 겹친다.
+     다섯 신하가 된 뒤로는 서로의 몸(그림 좌표 100px 남짓)이 닿지 않게 간격을 넓혔다. */
   function separate(a, x, y) {
     for (var id in actors) {
       if (id === a.id) continue;
       var o = actors[id];
       if (!o || o.seated) continue;
       var dx = x - o.x, dy = y - o.y;
-      if (Math.abs(dx) < 72 && Math.abs(dy) < 44) {
-        x += (dx >= 0 ? 1 : -1) * 76;
+      if (Math.abs(dx) < 96 && Math.abs(dy) < 46) {
+        x += (dx >= 0 ? 1 : -1) * 100;
         y += (dy >= 0 ? 1 : -1) * 26;
       }
     }
@@ -1205,10 +1206,10 @@ var Stage = (function () {
       var cc2 = Math.min(COLS - 1, Math.floor((x - b.x0) / bw * COLS));
       var rr2 = Math.min(ROWS - 1, Math.floor((y - b.y0) / bh * ROWS));
       var here = occ[rr2 * COLS + cc2];
-      var score = d - here * 120;
+      var score = d - here * 150;
       if (score > bestD) { bestD = score; best = { x: x, y: y }; }
       /* 다른 이와 멀고 아무도 없는 칸이면 바로 그 자리로 */
-      if (d > 210 && here === 0) return { x: x, y: y };
+      if (d > 235 && here === 0) return { x: x, y: y };
     }
     if (best) return best;
     var c = centroid(poly);
