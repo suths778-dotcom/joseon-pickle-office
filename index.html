@@ -481,7 +481,7 @@
   .ai-seat a{color:#1f6f66}
   .tok-row{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:.8rem;border-bottom:1px dotted rgba(91,63,41,.18)}
   .tok-row:last-child{border-bottom:none}
-  .tok-name{flex:0 0 72px;font-weight:600}
+  .tok-name{flex:0 0 auto;min-width:72px;max-width:40%;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tok-row code{flex:1;min-width:0;font-family:ui-monospace,'SFMono-Regular',Menlo,monospace;font-size:.74rem;background:rgba(91,63,41,.08);border-radius:5px;padding:2px 6px;overflow:hidden;text-overflow:ellipsis}
 
   /* ---------- 토스트 ---------- */
@@ -765,6 +765,6 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="assets/floor-sun.js?v=20261204single1"></script>
-<script src="app.js?v=20261211muze5"></script>
+<script src="app.js?v=20261211muze6"></script>
 </body>
 </html>
