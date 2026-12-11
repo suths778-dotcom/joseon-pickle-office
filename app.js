@@ -1052,26 +1052,6 @@ var Stage = (function () {
     if (L < 1e-4) return avoidWalls(a, ux, uy, k);
     return avoidWalls(a, dx / L, dy / L, k);
   }
-  /* 몸이 거의 닿을 만큼 마주치면 한 사람만 걸음을 늦춰 길을 비켜 준다(양보).
-     둘 다 멈추지 않게 순번은 이름으로 정해 두고, 늦춘 속도도 끼임으로 오인하지 않을 만큼은 낸다. */
-  function yieldTo(a, ux, uy) {
-    var k = keepFor(a);
-    var give = 1;
-    for (var oid in actors) {
-      if (oid === a.id) continue;
-      var o = actors[oid];
-      if (!o || o.seated) continue;
-      var rx = o.x - a.x, ry = o.y - a.y;
-      var jx = Math.abs(rx) / k.x, jy = Math.abs(ry) / (k.y * 1.05);
-      var j = jx > jy ? jx : jy;
-      if (j > 0.62) continue;
-      if (rx * ux + ry * uy < -k.y * 0.2) continue;   // 뒤에 있으면 그냥 간다
-      if (!o.walking) { give = Math.min(give, 0.5); continue; }
-      if (a.id < (o.id || '')) continue;              // 내가 먼저 — 저쪽이 비켜 준다
-      give = Math.min(give, 0.3);
-    }
-    return give;
-  }
   /* 몸이 겹쳤을 때의 마지막 정리 — 한 프레임에 조금씩만, 덜 겹친 축으로 민다.
      예전처럼 축마다 힘을 크게 주면 두 사람이 매 프레임 서로를 튕겨 진동했다. */
   function resolveCrowd(dt) {
@@ -1318,7 +1298,7 @@ var Stage = (function () {
 
   function goTo(a, x, y) {
     var p = separate(a, x, y);
-    a.path = routeVia(a.x, a.y, p.x, p.y, a.id);
+    a.path = routeVia(a.x, a.y, p.x, p.y);
     a.tx = a.path[0].x;
     a.ty = a.path[0].y;
     a.walking = true;
@@ -1340,19 +1320,15 @@ var Stage = (function () {
     }
     return true;
   }
-  /* 어좌 앞을 가로지르지 않게 — 단 앞쪽을 돌아가는 길목을 하나 끼운다.
-     다섯이 같은 길목으로 몰려 서로 부딪히지 않게, 신하마다 돌아가는 깊이를 조금씩 달리한다. */
-  function routeVia(x0, y0, x1, y1, id) {
+  /* 어좌 앞을 가로지르지 않게 — 단 앞쪽을 돌아가는 길목을 하나 끼운다 */
+  function routeVia(x0, y0, x1, y1) {
     var dest = { x: x1, y: y1 };
-    var off = 0;
-    if (id) for (var c = 0; c < id.length; c++) off += id.charCodeAt(c);
-    off = off % 3;
     for (var i = 0; i < KEEP_OUT.length; i++) {
       var r = KEEP_OUT[i];
       if (!segHitsRect(x0, y0, x1, y1, r)) continue;
-      var wy = r.y1 + 24 + off * 11;
-      if (wy > FLOOR.yNear - 20) wy = r.y1 - 30 - off * 9;
-      var wx = Math.min(Math.max((x0 + x1) / 2 + (off - 1) * 24, r.x0 + 18), r.x1 - 18);
+      var wy = r.y1 + 30;
+      if (wy > FLOOR.yNear - 20) wy = r.y1 - 30;
+      var wx = Math.min(Math.max((x0 + x1) / 2, r.x0 + 18), r.x1 - 18);
       return [{ x: wx, y: wy }, dest];
     }
     return [dest];
@@ -1757,10 +1733,8 @@ var Stage = (function () {
       } else {
         var ux = dx / dist, uy = dy / dist;
         var dir = steerDir(a, ux, uy);
-        /* 아주 가까이 마주치면 한 사람이 잠깐 걸음을 늦춰 길을 비켜 준다 — 서로 밀어붙이지 않게 */
-        var give = yieldTo(a, ux, uy);
-        a.x += dir.x * sp * give;
-        a.y += dir.y * sp * give;
+        a.x += dir.x * sp;
+        a.y += dir.y * sp;
         if (dir.x < -0.12) a.face = -1;
         else if (dir.x > 0.12) a.face = 1;
       }
