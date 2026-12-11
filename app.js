@@ -652,7 +652,7 @@ async function callAI(history, seatId, opts) {
    =====================================================================
    어전 무대는 극장판 애니메이션풍(밝은 색감 · 셀화) 한 화풍만 쓴다.
    assets/themes/anime/ 폴더에 room.jpg 와 캐릭터 5종(투명 PNG·높이 440px)을 둔다. */
-var SPRITE_VER = '20261211doseungji1';
+var SPRITE_VER = '20261211flow1';
 /* geom 은 그림 좌표(1200×675)로 적는다.
    floor    = 발이 디뎌도 되는 마루 영역(계단 턱·단상 아래 넓은 마루만)
    yFar/yNear = 마루의 먼 끝·가까운 끝(원근 크기 기준)
@@ -735,6 +735,12 @@ var Stage = (function () {
   var FLOOR_CLIP = [];                               // 화면에 보이는 만큼만 잘라낸 마루
   var TAG_GUARD_PX = 46;                             // 마루 끝에서 이름표까지 남기는 화면 여백(px)
   var bgSeat = false;
+  /* 다섯 신하가 서로 부딪히지 않게 두는 '개인 간격'(그림 좌표).
+     예전에는 화면 픽셀 96px 고정이라, 폰(390px)에서는 그림 좌표 140px 이 되어
+     마루 폭(340px 남짓)보다 커졌다 — 다섯이면 발 디딜 틈이 없어 매 프레임 서로 밀어냈다.
+     그래서 그림 좌표로 재고, 마루가 좁으면 아래 keepScale() 로 함께 줄인다. */
+  var KEEP_X = 118, KEEP_Y = 50;
+  var KSCALE = 1;                                    // 화면 폭에 맞춘 간격 배율(measure 에서 다시 잰다)
 
   function applyGeom() {
     var g = THEME.geom;
@@ -775,6 +781,7 @@ var Stage = (function () {
     var simg = document.querySelector('.hall-img-seat');
     if (simg) simg.style.objectPosition = (focusX() * 100).toFixed(1) + '% 50%';
     clipFloor();
+    KSCALE = computeKeepScale();
     settleActors();
   }
 
@@ -949,6 +956,162 @@ var Stage = (function () {
     return clamp((y - FLOOR.yFar) / Math.max(1, FLOOR.yNear - FLOOR.yFar), 0, 1);
   }
 
+  /* ---------- 다섯이 부딪히지 않고 지나가기 ---------- */
+
+  /* 걸을 수 있는 마루의 가로·세로 길이로 간격 배율을 정한다.
+     다섯 신하가 두 줄로 늘어서도 숨 쉴 틈이 남게 — 좁은 폰에서는 간격을 줄이고,
+     넓은 화면에서는 원래 간격을 그대로 쓴다. */
+  function computeKeepScale() {
+    var poly = walkPoly();
+    if (!poly || poly.length < 3) return 1;
+    var b = polyBBox(poly);
+    var w = Math.max(1, b.x1 - b.x0), h = Math.max(1, b.y1 - b.y0);
+    var sx = w / (3.4 * KEEP_X);     // 가로로 세 칸 남짓
+    var sy = h / (2.4 * KEEP_Y);     // 세로로 두 줄 남짓
+    return clamp(Math.min(sx, sy), 0.55, 1);
+  }
+  /* 이 신하가 서 있을 때 몸이 닿지 않는 가로·세로 간격(그림 좌표) */
+  function keepFor(a) {
+    var d = 0.9 + 0.24 * depthOf(a ? a.y : FLOOR.yNear);   // 앞에 설수록 몸이 크다
+    return { x: KEEP_X * KSCALE * d, y: KEEP_Y * KSCALE * d };
+  }
+  /* 그 자리에 서면 얼마나 여유가 있는가 — 마루 밖·어좌 금지구역이면 0.
+     동료와의 거리와 마루 경계까지의 거리를 함께 본다. */
+  function clearanceAt(a, x, y) {
+    var poly = walkPoly();
+    if (!poly || poly.length < 3) return 0;
+    if (!pointInPoly(x, y, poly) || inKeepOut(x, y)) return 0;
+    var best = 1e9;
+    for (var oid in actors) {
+      if (!a || oid === a.id) continue;
+      var o = actors[oid];
+      if (!o || o.seated) continue;
+      var ddx = o.x - x, ddy = (o.y - y) * 1.3;
+      var d = Math.sqrt(ddx * ddx + ddy * ddy);
+      if (d < best) best = d;
+    }
+    var p = nearestOnPoly(x, y, poly);
+    var bd = p ? Math.sqrt((p.x - x) * (p.x - x) + (p.y - y) * (p.y - y)) : 0;
+    return Math.min(best, bd * 1.6);
+  }
+  /* 진행 방향이 마루 밖·금지구역으로 향하면 안쪽으로 방향을 틀어 준다 */
+  function avoidWalls(a, dx, dy, k) {
+    var poly = walkPoly();
+    if (!poly || poly.length < 3) return { x: dx, y: dy };
+    var probe = Math.max(24, (k ? k.y : KEEP_Y) * 0.85);
+    for (var i = 0; i < 6; i++) {
+      var turn = Math.ceil(i / 2) * (Math.PI / 6) * (i % 2 ? -1 : 1);
+      var c = Math.cos(turn), s = Math.sin(turn);
+      var tx = dx * c - dy * s, ty = dx * s + dy * c;
+      if (pointInPoly(a.x + tx * probe, a.y + ty * probe, poly) &&
+          !inKeepOut(a.x + tx * probe, a.y + ty * probe)) return { x: tx, y: ty };
+    }
+    return { x: dx, y: dy };
+  }
+  /* 걸어갈 방향 — 목표 쪽으로 가되, 앞을 가로막는 동료는 뒤로 밀지 않고
+     진행 방향의 수직(접선)으로 비켜 스쳐 지나간다. */
+  function steerDir(a, ux, uy) {
+    var k = keepFor(a);
+    var ax = 0, ay = 0;
+    for (var oid in actors) {
+      if (oid === a.id) continue;
+      var o = actors[oid];
+      if (!o || o.seated) continue;
+      var rx = o.x - a.x, ry = o.y - a.y;
+      if (Math.abs(rx) > k.x * 2.6 || Math.abs(ry) > k.y * 3.2) continue;
+      var jx = Math.abs(rx) / k.x, jy = Math.abs(ry) / (k.y * 1.05);
+      var j = jx > jy ? jx : jy;                     // 1 이면 몸이 닿는 거리
+      if (j >= 2.4) continue;
+      var near = (2.4 - j) / 2.4;                    // 가까울수록 1 에 가깝다
+      var w = Math.min(1, Math.max(0, (1.35 - j) / 1.35));
+      var ahead = rx * ux + ry * uy;                 // 내 진행 방향으로 앞쪽(+)
+      if (ahead > -k.y * 0.35) {
+        /* 앞쪽 동료 — 옆으로 흐르게 한다 */
+        var cross = ux * ry - uy * rx;               // 동료가 내 오른쪽(+)/왼쪽(-)
+        var sgn;
+        if (Math.abs(cross) > k.x * 0.22) sgn = cross > 0 ? -1 : 1;
+        else {
+          /* 정면으로 마주 봄 — 비어 있는 쪽으로 서로 갈라진다 */
+          var left = clearanceAt(a, a.x - uy * k.x * 1.1, a.y + ux * k.x * 1.1);
+          var right = clearanceAt(a, a.x + uy * k.x * 1.1, a.y - ux * k.x * 1.1);
+          sgn = left >= right ? -1 : 1;
+        }
+        ax += -uy * sgn * w * 1.55;
+        ay += ux * sgn * w * 1.55;
+      } else {
+        /* 뒤에서 따라오는 동료 — 잠깐 앞으로 서둘러 자리를 비켜 준다 */
+        ax += ux * w * 0.55;
+        ay += uy * w * 0.55;
+      }
+      /* 어느 쪽이든 몸이 가까우면 살짝 비켜서는 힘 — 맞부딪히기 전에 미리 떨어진다 */
+      ax += (a.x - o.x) / (k.x * 2.4) * near * 1.4;
+      ay += (a.y - o.y) / (k.y * 2.4) * near * 1.1;
+    }
+    var dx = ux + ax, dy = uy + ay;
+    var L = Math.sqrt(dx * dx + dy * dy);
+    if (L < 1e-4) return avoidWalls(a, ux, uy, k);
+    return avoidWalls(a, dx / L, dy / L, k);
+  }
+  /* 몸이 겹쳤을 때의 마지막 정리 — 한 프레임에 조금씩만, 덜 겹친 축으로 민다.
+     예전처럼 축마다 힘을 크게 주면 두 사람이 매 프레임 서로를 튕겨 진동했다. */
+  function resolveCrowd(dt) {
+    var list = [];
+    for (var id in actors) { var a = actors[id]; if (a && !a.seated) list.push(a); }
+    var cap = Math.min(9, 55 * dt);                 // 프레임당·한 쌍당 최대 이동(그림 좌표) — 밀어붙여 튕기는 일이 없게
+    for (var i = 0; i < list.length; i++) {
+      for (var j = i + 1; j < list.length; j++) {
+        var A = list[i], B = list[j];
+        var ka = keepFor(A), kb = keepFor(B);
+        var kx = (ka.x + kb.x) / 2, ky = (ka.y + kb.y) / 2;
+        var dx = B.x - A.x, dy = B.y - A.y;
+        var ox = kx - Math.abs(dx), oy = ky - Math.abs(dy);
+        if (ox <= 0 || oy <= 0) continue;             // 몸이 떨어져 있다
+        var move = Math.min(Math.min(ox, oy), cap);
+        if (move < 0.02) continue;
+        /* 걷는 사람이 비켜 가는 것이 먼저다 — 서 있는 신하는 밀리지 않아 구석으로 흘러가지 않는다 */
+        var wa = A.walking ? 1 : 0, wb = B.walking ? 1 : 0;
+        if (!wa && !wb) { wa = 0.5; wb = 0.5; }
+        var tot = wa + wb;
+        var sx = dx >= 0 ? 1 : -1, sy = dy >= 0 ? 1 : -1;
+        if (ox <= oy) {
+          A.x -= sx * move * (wa / tot); B.x += sx * move * (wb / tot);
+        } else {
+          A.y -= sy * move * (wa / tot); B.y += sy * move * (wb / tot);
+        }
+      }
+    }
+    for (var n = 0; n < list.length; n++) {
+      var q = clampFloor(list[n].x, list[n].y);
+      list[n].x = q.x; list[n].y = q.y;
+    }
+  }
+  /* 걸음이 막혔을 때 옆으로 한 걸음 비켜서는 길목 — 그 뒤 원래 목적지로 이어 간다 */
+  function sidestep(a) {
+    var dx = a.tx - a.x, dy = a.ty - a.y;
+    var L = Math.sqrt(dx * dx + dy * dy);
+    if (L < 1) return false;
+    var ux = dx / L, uy = dy / L;
+    var px = -uy, py = ux;                           // 진행 방향의 수직
+    var k = keepFor(a);
+    var len = Math.max(k.x * 0.8, Math.min(k.x * 1.5, L * 0.55));
+    var opts = [
+      clampFloor(a.x + px * len, a.y + py * len),
+      clampFloor(a.x - px * len, a.y - py * len)
+    ];
+    var best = null, bestS = -1e9;
+    for (var i = 0; i < opts.length; i++) {
+      var s = clearanceAt(a, opts[i].x, opts[i].y);
+      /* 비켜선 자리에서 목적지 쪽으로 조금이라도 나아가는 쪽 */
+      s += ((opts[i].x - a.x) * ux + (opts[i].y - a.y) * uy) * 0.12;
+      if (s > bestS) { bestS = s; best = opts[i]; }
+    }
+    if (!best || bestS <= 1) return false;
+    a.path = [best, { x: a.tx, y: a.ty }];
+    a.tx = best.x; a.ty = best.y;
+    a.progT = 0; a.progX = a.x; a.progY = a.y;
+    return true;
+  }
+
   function boot() {
     root = document.getElementById('palace');
     layer = document.getElementById('stageActors');
@@ -1036,7 +1199,26 @@ var Stage = (function () {
     };
     if (a.seated) { a.x = STAND_SPOT.x; a.y = STAND_SPOT.y; }
     a.tx = a.x; a.ty = a.y;
-    if (!a.seated) { var p0 = clampFloor(a.x, a.y); a.x = p0.x; a.y = p0.y; a.tx = a.x; a.ty = a.y; }
+    if (!a.seated) {
+      var p0 = clampFloor(a.x, a.y); a.x = p0.x; a.y = p0.y;
+      /* 새로 들어온 신하가 이미 선 사람과 겹치지 않게 자리를 다듬는다 */
+      for (var pass = 0; pass < 14; pass++) {
+        var moved = false, kk = keepFor(a);
+        for (var oid3 in actors) {
+          var ob = actors[oid3];
+          if (!ob || ob.seated) continue;
+          var ddx3 = a.x - ob.x, ddy3 = a.y - ob.y;
+          if (Math.abs(ddx3) < kk.x && Math.abs(ddy3) < kk.y) {
+            a.x += (ddx3 >= 0 ? 1 : -1) * Math.min(kk.x - Math.abs(ddx3) + 3, kk.x * 0.6);
+            a.y += (ddy3 >= 0 ? 1 : -1) * Math.min(kk.y * 0.3, 14);
+            moved = true;
+          }
+        }
+        if (!moved) break;
+        var pp = clampFloor(a.x, a.y); a.x = pp.x; a.y = pp.y;
+      }
+      a.tx = a.x; a.ty = a.y;
+    }
     setTask(a, d.task);
     return a;
   }
@@ -1110,6 +1292,8 @@ var Stage = (function () {
     a.ty = a.path[0].y;
     a.walking = true;
     a.toWindow = false;
+    a.progT = 0; a.progX = a.x; a.progY = a.y;
+    a.jamT = 0; a.sideN = 0;
   }
 
   /* 선분이 사각형(금지구역)을 지나는가 — Liang·Barsky */
@@ -1140,17 +1324,29 @@ var Stage = (function () {
   }
 
   /* 다른 신하가 서 있는 바로 그 자리로는 가지 않는다 — 두 사람이 겹쳐 서면 이름표까지 겹친다.
-     다섯 신하가 된 뒤로는 서로의 몸(그림 좌표 100px 남짓)이 닿지 않게 간격을 넓혔다. */
+     비켜날 때는 사방 중 가장 조금만 움직이는 쪽을 고른다(예전에는 무조건 옆으로 밀어 벽구석으로 몰렸다). */
   function separate(a, x, y) {
+    var k = keepFor(a);
     for (var id in actors) {
       if (id === a.id) continue;
       var o = actors[id];
       if (!o || o.seated) continue;
       var dx = x - o.x, dy = y - o.y;
-      if (Math.abs(dx) < 96 && Math.abs(dy) < 46) {
-        x += (dx >= 0 ? 1 : -1) * 100;
-        y += (dy >= 0 ? 1 : -1) * 26;
+      if (Math.abs(dx) >= k.x || Math.abs(dy) >= k.y) continue;
+      var needX = k.x - Math.abs(dx) + 8, needY = k.y - Math.abs(dy) + 8;
+      var sx = dx >= 0 ? 1 : -1, sy = dy >= 0 ? 1 : -1;
+      var cands = [
+        { x: x + sx * needX, y: y }, { x: x - sx * needX, y: y },
+        { x: x, y: y + sy * needY }, { x: x, y: y - sy * needY }
+      ];
+      var poly = walkPoly(), best = null, bestS = -1e9;
+      for (var i = 0; i < cands.length; i++) {
+        var p = clampFloor(cands[i].x, cands[i].y);
+        if (!pointInPoly(p.x, p.y, poly)) continue;
+        var s = clearanceAt(a, p.x, p.y);
+        if (s > bestS) { bestS = s; best = p; }
       }
+      if (best) { x = best.x; y = best.y; }
     }
     return clampFloor(x, y);
   }
@@ -1181,7 +1377,9 @@ var Stage = (function () {
       if (!o || o.seated) continue;
       others.push(o);
     }
-    var best = null, bestD = -1;
+    var best = null, bestD = -1e9;
+    /* 몸이 닿지 않는 간격 — 화면이 좁으면 keepScale 이 함께 줄인다 */
+    var kx = KEEP_X * KSCALE, ky = KEEP_Y * KSCALE;
     /* 마루를 네 칸 × 두 줄(8칸)로 나눠, 이미 사람이 선 칸은 피한다 —
        다섯 신하가 한쪽 구석에 몰려 서지 않고 마루 전체에 흩어지게. */
     var COLS = 4, ROWS = 2;
@@ -1192,24 +1390,26 @@ var Stage = (function () {
       var rr = Math.min(ROWS - 1, Math.floor((o.y - b.y0) / bh * ROWS));
       occ[rr * COLS + cc] += 1;
     });
-    for (var i = 0; i < 64; i++) {
+    for (var i = 0; i < 72; i++) {
       var x = b.x0 + Math.random() * bw;
       var y = b.y0 + Math.random() * bh;
       if (!pointInPoly(x, y, poly)) continue;
       if (inKeepOut(x, y)) continue;
       var d = 1e9;
       for (var j = 0; j < others.length; j++) {
-        var dx = others[j].x - x, dy = (others[j].y - y) * 1.25;
+        var dx = others[j].x - x, dy = (others[j].y - y) * 1.3;
         var dd = Math.sqrt(dx * dx + dy * dy);
         if (dd < d) d = dd;
       }
       var cc2 = Math.min(COLS - 1, Math.floor((x - b.x0) / bw * COLS));
       var rr2 = Math.min(ROWS - 1, Math.floor((y - b.y0) / bh * ROWS));
       var here = occ[rr2 * COLS + cc2];
-      var score = d - here * 150;
+      /* 마루 가장자리에 붙은 자리는 조금 불리하게 — 끼일 구석을 고르지 않는다 */
+      var edge = Math.min(x - b.x0, b.x1 - x) / Math.max(1, kx);
+      var score = d - here * kx * 1.25 + Math.min(edge, 1.5) * 26;
       if (score > bestD) { bestD = score; best = { x: x, y: y }; }
-      /* 다른 이와 멀고 아무도 없는 칸이면 바로 그 자리로 */
-      if (d > 235 && here === 0) return { x: x, y: y };
+      /* 다른 이와 넉넉히 떨어졌고 아무도 없는 칸이면 바로 그 자리로 */
+      if (d > kx * 1.9 + ky * 0.6 && here === 0) return { x: x, y: y };
     }
     if (best) return best;
     var c = centroid(poly);
@@ -1254,6 +1454,7 @@ var Stage = (function () {
       }
     }
     var best = null, bestScore = -1e9;
+    var kx = KEEP_X * KSCALE;
     for (var i = 0; i < 9; i++) {
       var sp = pickSpot(a.room, a.id);
       var d = 1e9;
@@ -1265,8 +1466,8 @@ var Stage = (function () {
       }
       var score = d;
       /* 길목에서 마주칠 사람 바로 앞자리는 고르지 않는다 — 다섯이라 서로 스치기 쉽다 */
-      if (d < 170) score -= 420;
-      else if (d < 240) score -= 160;
+      if (d < kx * 1.45) score -= 420;
+      else if (d < kx * 2.05) score -= 160;
       var dirMe = sp.x - a.x;
       for (var k = 0; k < others.length; k++) {
         var m = others[k];
@@ -1274,7 +1475,7 @@ var Stage = (function () {
           var dirO = m.tx - m.x;
           /* 같은 방향으로 나란히 몰리지 않게, 같은 목적지도 피한다 */
           if (Math.abs(dirO) > 10 && dirO * dirMe > 0) score -= 220;
-          if (Math.abs(m.tx - sp.x) < 150) score -= 200;
+          if (Math.abs(m.tx - sp.x) < kx * 1.3) score -= 200;
           /* 지금 걸어가는 이와 같은 쪽으로 또 나서지 않는다 */
           if (dirO > 10 && dirMe > 40) score -= 420;
           if (dirO < -10 && dirMe < -40) score -= 420;
@@ -1492,7 +1693,7 @@ var Stage = (function () {
 
   function step(a, t, dt) {
     var tp = tempoOf(a.id);
-    /* 걷기 */
+    /* 걷기 — 목표를 향해 걸으되, 앞에 동료가 있으면 뒤로 밀지 않고 옆으로 비켜 스쳐 지나간다 */
     if (a.walking) {
       var dx = a.tx - a.x, dy = a.ty - a.y;
       var dist = Math.sqrt(dx * dx + dy * dy);
@@ -1503,9 +1704,11 @@ var Stage = (function () {
           /* 돌아가는 길목에 먼저 닿았다 — 다음 목적지로 */
           a.path.shift();
           a.tx = a.path[0].x; a.ty = a.path[0].y;
+          a.progT = 0; a.progX = a.x; a.progY = a.y; a.jamT = 0;
         } else {
           a.path = null;
           a.walking = false;
+          a.jamT = 0; a.sideN = 0;
           if (a.wantSeat) { seatNow(a); }
           /* 걸음을 마치면 제자리에서 숨을 고른다 — 정승마다 쉬는 길이가 다르다 */
           a.next = t + (tp.stopMin + Math.random() * tp.stopVar) * 1000;
@@ -1517,37 +1720,56 @@ var Stage = (function () {
           }
         }
       } else {
-        a.x += dx / dist * sp;
-        a.y += dy / dist * sp;
-        if (Math.abs(dx) > 1.4) a.face = dx < 0 ? -1 : 1;
+        var ux = dx / dist, uy = dy / dist;
+        var dir = steerDir(a, ux, uy);
+        a.x += dir.x * sp;
+        a.y += dir.y * sp;
+        if (dir.x < -0.12) a.face = -1;
+        else if (dir.x > 0.12) a.face = 1;
       }
     }
 
-    /* 서로 겹치지 않게 (앉은 전하는 제외) — 화면 픽셀로 재고 마루 안쪽으로 밀어낸다 */
-    if (!a.seated) {
-      var ff = fit();
-      for (var oid in actors) {
-        if (oid === a.id) continue;
-        var o = actors[oid];
-        if (o.seated) continue;
-        var sx = (a.x - o.x) * ff.sc;
-        var sy = (a.y - o.y) * ff.sc;
-        /* 인물 크기에 맞춘 간격 — 화면이 좁아도 앞뒤로 갈라서게 */
-        var sepX = Math.max(96, (a.h || 120) * 0.74);
-        var sepY = Math.max(42, (a.h || 120) * 0.34);
-        if (Math.abs(sy) > sepY * 1.7 || Math.abs(sx) > sepX * 1.7) continue;
-        var kk = a.walking ? 0.85 : 1.0;
-        if (Math.abs(sx) < sepX) {
-          var push = ((sepX - Math.abs(sx)) / ff.sc) * kk * dt * 3.2;
-          a.x += (sx >= 0 ? 1 : -1) * push;
-        }
-        if (Math.abs(sy) < sepY) {
-          var pushY = ((sepY - Math.abs(sy)) / ff.sc) * kk * dt * 3.2;
-          a.y += (sy >= 0 ? 1 : -1) * pushY;
+    /* 진행 감시 — 2초 남짓 나아가지 못하면 옆으로 비켜 보고, 그래도 막히면 목적지를 새로 고른다.
+       (예전에는 끼인 신하가 목적지에 닿지 못해 walking 이 풀리지 않고 제자리걸음만 했다) */
+    if (a.walking) {
+      if (a.progT == null) { a.progT = 0; a.progX = a.x; a.progY = a.y; a.jamT = 0; a.sideN = 0; }
+      a.progT += dt;
+      if (a.progT >= 0.4) {
+        var gain = Math.abs(a.x - a.progX) + Math.abs(a.y - a.progY) * 0.9;
+        a.progX = a.x; a.progY = a.y;
+        var rate = gain / a.progT;
+        a.progT = 0;
+        /* 걸음 속도(70~100)에 한참 못 미치면 막힌 것으로 본다 */
+        if (rate < 18) a.jamT += 0.4;
+        else a.jamT = Math.max(0, a.jamT - 0.4);
+      }
+      if (a.jamT >= 0.5 && a.sideN === 0) {
+        if (sidestep(a)) { a.sideN = 1; a.jamT = 0.15; a.progT = 0; }
+        else a.jamT = 1.5;
+      } else if (a.jamT >= 0.9 && a.sideN === 1) {
+        if (sidestep(a)) { a.sideN = 2; a.jamT = 0.15; a.progT = 0; }
+        else a.jamT = 1.5;
+      }
+      if (a.jamT >= 1.5) {
+        a.jamT = 0; a.sideN = 0;
+        /* 전하·어좌로 가는 길은 임의로 바꾸지 않는다 — 잠시 뒤 다시 걸으면 된다 */
+        if (a.id === 'master' || a.wantSeat) { a.next = t + 500; }
+        else {
+          a.path = null;
+          a.jamN = (a.jamN || 0) + 1;
+          /* 끼인 자리를 떠나 다른 빈 자리로 — 가까운 곳부터 고른다 */
+          if (!wanderOn(a)) { a.walking = false; a.next = t + 400 + Math.random() * 500; }
         }
       }
-      var pcc = clampFloor(a.x, a.y);
-      a.x = pcc.x; a.y = pcc.y;
+    } else {
+      a.jamT = 0; a.sideN = 0;
+    }
+
+    /* 몸이 맞부딪혔을 때의 정리 — 다섯 명 전부를 한 번에 보고 조금씩만 나눈다.
+       (예전에는 한 사람씩 축마다 화면 픽셀 96px 로 밀어, 폰에서는 마루보다 큰 힘이 되어 진동했다) */
+    if (!a.seated) {
+      var locked = clampFloor(a.x, a.y);
+      a.x = locked.x; a.y = locked.y;
     }
 
     /* 점프 */
@@ -1767,10 +1989,12 @@ var Stage = (function () {
     if (!W || !H) measure();
     var dt = lastT ? Math.min(0.05, Math.max(0, (t - lastT) / 1000)) : 0.016;
     lastT = t;
-    for (var id in actors) {
-      step(actors[id], t, dt);
-      draw(actors[id]);
-    }
+    var ids = [];
+    for (var id in actors) ids.push(id);
+    for (var i = 0; i < ids.length; i++) step(actors[ids[i]], t, dt);
+    /* 다섯이 서로 비키는 힘은 한 번에 계산해 조금씩만 나눈다 */
+    resolveCrowd(dt);
+    for (i = 0; i < ids.length; i++) draw(actors[ids[i]]);
     setSeatBg(actors.master && actors.master.seated);
   }
 
@@ -1797,7 +2021,8 @@ var Stage = (function () {
         var tr = a.tagEl ? a.tagEl.getBoundingClientRect() : { top: 0, bottom: 0 };
         out.actors.push({
           id: id, seated: !!a.seated, walking: !!a.walking, mode: a.mode, frame: a.frame,
-          x: Math.round(a.x), y: Math.round(a.y),
+          x: Math.round(a.x), y: Math.round(a.y), tx: Math.round(a.tx), ty: Math.round(a.ty),
+          jam: Math.round((a.jamT || 0) * 10) / 10, side: a.sideN || 0, retargets: a.jamN || 0,
           feetY: Math.round(r.bottom - pr.top), tagTop: Math.round(tr.top - pr.top), tagBottom: Math.round(tr.bottom - pr.top),
           clipped: tr.bottom > pr.bottom + 0.5
         });
