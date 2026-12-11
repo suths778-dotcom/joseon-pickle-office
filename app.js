@@ -618,7 +618,7 @@ async function callAI(history, seatId, opts) {
    =====================================================================
    어전 무대는 극장판 애니메이션풍(밝은 색감 · 셀화) 한 화풍만 쓴다.
    assets/themes/anime/ 폴더에 room.jpg 와 캐릭터 5종(투명 PNG·높이 440px)을 둔다. */
-var SPRITE_VER = '20261211muze1';
+var SPRITE_VER = '20261211muze4';
 /* geom 은 그림 좌표(1200×675)로 적는다.
    floor    = 발이 디뎌도 되는 마루 영역(계단 턱·단상 아래 넓은 마루만)
    yFar/yNear = 마루의 먼 끝·가까운 끝(원근 크기 기준)
