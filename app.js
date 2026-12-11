@@ -2942,7 +2942,9 @@ const App = (function () {
     if (!q) return;
     if (meetBusy) { toast('앞선 회의가 아직 진행 중이옵니다'); return; }
     const ready = anyKey();
-    if (!ready.length) {
+    /* ?demo=1 — 열쇠가 있어도 예시 회의(5라운드)의 모습을 보여 준다 */
+    const demo = /[?&]demo=1/.test(location.search);
+    if (!ready.length || demo) {
       const ex = function (g, c, z) {
         return {
           gemini: { state: 'done', text: g, name: AI_SEATS.gemini.name },
