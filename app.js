@@ -8,21 +8,22 @@
 
 /* ------------------------------ 기본 정의 ------------------------------ */
 
-/* 세 탭 — 어전(대화·어명) · 집현전(삼정승 회의) · 홍문관(비서실·일감·상소문) */
+/* 세 탭 — 어전(대화·어명) · 집현전(정승 회의) · 홍문관(비서실·일감·상소문) */
 const ROOMS = [
-  { id: 'throne',       hanja: '御殿',   name: '어전',   sub: '전하 ↔ 삼정승 · 어명',        note: '어명과 대화가 오가는 곳' },
-  { id: 'jiphyeonjeon', hanja: '集賢殿', name: '집현전', sub: '삼정승 회의 · 통합 의견',     note: '세 정승이 머리를 맞대는 곳' },
+  { id: 'throne',       hanja: '御殿',   name: '어전',   sub: '전하 ↔ 정승·대제학 · 어명',    note: '어명과 대화가 오가는 곳' },
+  { id: 'jiphyeonjeon', hanja: '集賢殿', name: '집현전', sub: '정승·대제학 회의 · 통합 의견', note: '정승과 대제학이 머리를 맞대는 곳' },
   { id: 'library',      hanja: '弘文館', name: '홍문관', sub: '비서실 · 일감 · 상소문',      note: '일과 기록을 쌓는 곳' }
 ];
 const ROOM_MAP = {};
 ROOMS.forEach(function (r) { ROOM_MAP[r.id] = r; });
 
-/* 삼정승 체제 — 영의정 소신 · 좌의정 클로드 · 우의정 제미나이.
-   세 정승은 어좌 앞 넓은 마루를 함께 거닌다(무대 엔진이 자리를 고른다). */
+/* 삼정승 체제 — 영의정 소신 · 좌의정 클로드 · 우의정 제미나이, 그리고 대제학 Muze.
+   네 신하는 어좌 앞 넓은 마루를 함께 거닌다(무대 엔진이 자리를 고른다). */
 const PICKLE_DEFAULTS = [
   { id: 'sosin',  name: '영의정 소신',   mark: 'ㄱ', color: '#a3261d', role: '영의정 · 전담 비서',   home: 'secretariat', status: 'idle' },
   { id: 'claude', name: '좌의정 클로드', mark: '좌', color: '#6d28d9', role: '좌의정 · 즉답·전략',   home: 'secretariat', status: 'idle' },
-  { id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '우의정 · 즉답·요약', home: 'secretariat', status: 'idle' }
+  { id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb', role: '우의정 · 즉답·요약', home: 'secretariat', status: 'idle' },
+  { id: 'muze',   name: '대제학 Muze',   mark: '뮤', color: '#0e7f6d', role: '대제학 · 문장·창작·기획', home: 'secretariat', status: 'idle' }
 ];
 const PICKLE_DEFAULT_MAP = {};
 PICKLE_DEFAULTS.forEach(function (d) { PICKLE_DEFAULT_MAP[d.id] = d; });
@@ -51,8 +52,8 @@ const AI_KEY = 'josen.ai.v1';
 const AI_TOGGLE_KEY = 'josen.ai.v1.toggle';
 const MAX_CHAT = 120;
 
-/* AI 정승 두 자리 — 제미나이(우의정) · 클로드(좌의정)를 함께 저장한다 */
-const AI_ORDER = ['gemini', 'claude'];
+/* AI 신하 자리 — 제미나이(우의정) · 클로드(좌의정) · Muze(대제학, Groq)를 함께 저장한다 */
+const AI_ORDER = ['gemini', 'claude', 'muze'];
 const AI_SEATS = {
   gemini: {
     id: 'gemini', name: '우의정 제미나이', mark: '우', color: '#2563eb',
@@ -65,13 +66,20 @@ const AI_SEATS = {
     label: 'Anthropic Claude', model: 'claude-sonnet-5-5',
     keyPlaceholder: 'sk-ant-…',
     sys: '당신은 조선 궁궐 비서실의 좌의정 \'클로드\'입니다. 전하를 모시며 영의정 \'소신\', 우의정 \'제미나이\'와 함께 일합니다. 간결하고 명쾌한 사극 말투 세 문장 이내로 답합니다.'
+  },
+  muze: {
+    id: 'muze', name: '대제학 Muze', mark: '뮤', color: '#0e7f6d',
+    provider: 'groq', label: 'Groq', model: 'openai/gpt-oss-120b',
+    keyPlaceholder: 'gsk_…',
+    sys: '당신은 조선 궁궐 비서실의 대제학 "Muze"입니다. 문장과 창작, 기획을 총괄하며 영의정 소신·좌의정 클로드·우의정 제미나이와 함께 전하를 모십니다. 전하를 "전하"라 부르고, 짧고 반듯한 사극 말투로 세 문장 이내로 답합니다. 사실과 실무 정보는 정확히 전합니다.'
   }
 };
 /* 대청마루 호칭 → 부를 정승 */
 const AI_MENTIONS = {
   '클로드': ['claude'], 'claude': ['claude'], '좌의정': ['claude'], '좌의정클로드': ['claude'],
   '제미나이': ['gemini'], '제미니': ['gemini'], 'gemini': ['gemini'], '우의정': ['gemini'], '우의정제미나이': ['gemini'],
-  '삼정승': ['gemini', 'claude'], '회의': ['gemini', 'claude'], '정승': ['gemini', 'claude'], '모두': ['gemini', 'claude'],
+  '뮤즈': ['muze'], '무즈': ['muze'], '대제학': ['muze'], 'muze': ['muze'],
+  '삼정승': ['gemini', 'claude'], '회의': ['gemini', 'claude', 'muze'], '정승': ['gemini', 'claude'], '모두': ['gemini', 'claude', 'muze'],
   '소신': ['sosin'], '영의정': ['sosin']
 };
 
@@ -450,17 +458,19 @@ const Store = (function () {
 
 /* ------------------------------ AI 연결 ------------------------------ */
 
-/* 새 구조: { v:2, gemini:{key,model}, claude:{key,model} }
+/* 새 구조: { v:2, gemini:{key,model}, claude:{key,model}, muze:{key,model} }
    옛 구조 { provider, key, model } 는 읽을 때 자동으로 새 칸으로 옮긴다. */
 function emptyAI() {
-  return { gemini: { key: '', model: '' }, claude: { key: '', model: '' } };
+  const out = {};
+  AI_ORDER.forEach(function (s) { out[s] = { key: '', model: '' }; });
+  return out;
 }
 function readAI() {
   const out = emptyAI();
   let o = null;
   try { o = JSON.parse(localStorage.getItem(AI_KEY) || 'null'); } catch (e) { o = null; }
   if (!o || typeof o !== 'object') return out;
-  if (o.gemini || o.claude) {
+  if (o.gemini || o.claude || o.muze) {
     AI_ORDER.forEach(function (s) {
       const v = o[s] || {};
       out[s] = { key: String(v.key || ''), model: String(v.model || '') };
@@ -473,6 +483,7 @@ function readAI() {
   const key = String(o.key || ''), model = String(o.model || '');
   if (key) {
     if (p === 'anthropic' || p === 'claude') out.claude = { key: key, model: model };
+    else if (p === 'groq' || p === 'muze') out.muze = { key: key, model: model };
     else if (p === 'gemini') out.gemini = { key: key, model: model };
     else out.legacy = { provider: p, key: key, model: model };   /* 다른 제공자 열쇠도 지우지 않는다 */
   }
@@ -481,7 +492,7 @@ function readAI() {
 function writeAI(o) {
   let prev = {};
   try { prev = JSON.parse(localStorage.getItem(AI_KEY) || '{}') || {}; } catch (e) { prev = {}; }
-  const next = { v: 2, gemini: { key: '', model: '' }, claude: { key: '', model: '' } };
+  const next = { v: 2 };
   AI_ORDER.forEach(function (s) {
     const v = (o && o[s]) || {};
     next[s] = { key: String(v.key || ''), model: String(v.model || '') };
@@ -503,7 +514,7 @@ function migrateAI() {
   if (o.v === 2 || o.gemini || o.claude) return;
   writeAI(readAI());
 }
-function hasKey(seat) { return !!(readAI()[seat] && readAI()[seat].key); }
+function hasKey(seat) { const s = readAI()[seat]; return !!(s && s.key); }
 function anyKey() { return AI_ORDER.filter(hasKey); }
 /* AI 비서 토글 기본값: 직접 끈 적이 없으면 열쇠가 하나라도 있을 때 켜 둔다 */
 function aiTogglePref() {
@@ -529,6 +540,7 @@ function pickResponder(prefer) {
   if (prefer && hasKey(prefer)) return prefer;
   if (hasKey('gemini')) return 'gemini';
   if (hasKey('claude')) return 'claude';
+  if (hasKey('muze')) return 'muze';
   return '';
 }
 
@@ -562,6 +574,28 @@ async function callAI(history, seatId, opts) {
     return out || '(빈 응답)';
   }
 
+  /* 대제학 Muze — Groq OpenAI 호환 API */
+  if (seat.provider === 'groq') {
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + ai.key
+      },
+      body: JSON.stringify({
+        model: model,
+        max_tokens: maxTok,
+        temperature: 0.8,
+        messages: [{ role: 'system', content: sys }].concat(history)
+      })
+    });
+    const d = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(errText(d) || ('Groq HTTP ' + r.status));
+    const msg = d.choices && d.choices[0] && d.choices[0].message;
+    const out = String((msg && msg.content) || '').trim();
+    return out || '(빈 응답)';
+  }
+
   /* 좌의정 클로드 — Anthropic Messages API */
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -584,7 +618,7 @@ async function callAI(history, seatId, opts) {
    =====================================================================
    어전 무대는 극장판 애니메이션풍(밝은 색감 · 셀화) 한 화풍만 쓴다.
    assets/themes/anime/ 폴더에 room.jpg 와 캐릭터 5종(투명 PNG·높이 440px)을 둔다. */
-var SPRITE_VER = '20261204single1';
+var SPRITE_VER = '20261211muze1';
 /* geom 은 그림 좌표(1200×675)로 적는다.
    floor    = 발이 디뎌도 되는 마루 영역(계단 턱·단상 아래 넓은 마루만)
    yFar/yNear = 마루의 먼 끝·가까운 끝(원근 크기 기준)
@@ -609,10 +643,10 @@ function spriteSrc(id) {
 /* 걷기·집무·절 프레임 — b: 기본 대기, w1~w4: 3/4 측면 걷기 네 박자, read: 두루마리 읽기, bow: 읍/절 */
 var ACTOR_FRAMES = ['b', 'w1', 'w2', 'w3', 'w4', 'read', 'bow'];
 /* 네 박자 걷기 그림이 다 있는 캐릭터 — 없는 쪽은 있는 두 장만 쓴다(404 없이) */
-var WALK4 = { sosin: 1, claude: 1, gemini: 1, king: 1 };
+var WALK4 = { sosin: 1, claude: 1, gemini: 1, muze: 1, king: 1 };
 /* 절(-bow.png) 그림이 준비된 인물 — 없으면 정자세(b)+CSS 숙임으로 대신한다(404 없이).
    절 스프라이트를 만든 인물은 1 로 바꾼다. */
-var BOW_FRAMES = { sosin: 1, claude: 1, gemini: 1 };
+var BOW_FRAMES = { sosin: 1, claude: 1, gemini: 1, muze: 1 };
 function hasBow(id) {
   if (id === 'master') return false;
   return !!BOW_FRAMES[id];
@@ -1092,11 +1126,12 @@ var Stage = (function () {
     sosin:  { first: 300, speed: 88, frameMs: 220, stopMin: 1.4, stopVar: 0.5 },
     claude: { first: 1100, speed: 78, frameMs: 216, stopMin: 1.6, stopVar: 0.5 },
     gemini: { first: 2100, speed: 95, frameMs: 196, stopMin: 1.2, stopVar: 0.7 },
+    muze:   { first: 1600, speed: 84, frameMs: 228, stopMin: 1.5, stopVar: 0.6 },
     master: { first: 900, speed: 132, frameMs: 208, stopMin: 3.6, stopVar: 1.4 }
   };
   function tempoOf(id) { return TEMPO[id] || { first: 900 + Math.random() * 2500, speed: 96, frameMs: 240, stopMin: 3.0, stopVar: 1.2 }; }
   /* 걷기 프레임 위상 — 같은 순간에 같은 발이 나오지 않게 */
-  var FRAME_PHASE = { sosin: 0, claude: 2, gemini: 1, master: 0 };
+  var FRAME_PHASE = { sosin: 0, claude: 2, gemini: 1, muze: 3, master: 0 };
   /* 세 정승 모두 어전 마루 전체를 자유롭게 오간다 — 왼쪽·가운데·오른쪽·앞·뒤·창가 어디든.
      고정된 자리(레인·앞뒤 구역)는 두지 않고, 다른 이와 겹치지 않는 자리를 골라 걸어간다. */
   function pickSpot(room, id) {
@@ -1976,11 +2011,14 @@ const App = (function () {
 
   /* --- 서식(템플릿) --- */
   function hallHint() {
-    const g = hasKey('gemini'), c = hasKey('claude');
-    if (g && c) return '⚑ AI 비서가 켜져 있으면 우의정 제미나이가 답합니다. @클로드 · @제미나이 · @삼정승 으로 부를 수 있습니다.';
-    if (g) return '⚑ AI 비서가 켜져 있으면 우의정 제미나이가 답합니다. @제미나이로 부를 수 있습니다 — 좌의정 클로드는 ⚙️ 설정에서 열쇠를 넣으면 합류합니다.';
-    if (c) return '⚑ AI 비서가 켜져 있으면 좌의정 클로드가 답합니다. @클로드로 부를 수 있습니다 — 우의정 제미나이는 ⚙️ 설정에서 열쇠를 넣으면 합류합니다.';
-    return 'AI 열쇠가 없습니다 — ⚙️ 설정 → AI 비서에 제미나이 또는 클로드 키를 넣으면 정승이 답합니다. ‘@’로 시작해도 됩니다.';
+    const g = hasKey('gemini'), c = hasKey('claude'), z = hasKey('muze');
+    const on = [];
+    if (g) on.push('@제미나이');
+    if (c) on.push('@클로드');
+    if (z) on.push('@대제학');
+    if (!on.length) return 'AI 열쇠가 없습니다 — ⚙️ 설정 → AI 비서에 정승이나 대제학 Muze의 키를 넣으면 답합니다. ‘@’로 시작해도 됩니다.';
+    return '⚑ AI 비서가 켜져 있으면 ' + (g ? '우의정 제미나이' : (c ? '좌의정 클로드' : '대제학 Muze')) +
+      '가 답합니다. ' + on.join(' · ') + ' · @모두(회의) 로 부를 수 있습니다.';
   }
   function template(id) {
     if (id === 'throne') {
@@ -1996,7 +2034,7 @@ const App = (function () {
         '<div class="chat-wrap">' +
         '<div class="chat-list" id="chatList"></div>' +
         '<form class="composer" id="chatForm" autocomplete="off">' +
-        '<input id="chatInput" type="text" maxlength="1000" placeholder="삼정승에게 말씀을 올리시오… (@클로드 · @제미나이 · @삼정승)">' +
+        '<input id="chatInput" type="text" maxlength="1000" placeholder="정승·대제학께 말씀을 올리시오… (@클로드 · @제미나이 · @대제학 · @모두)">' +
         '<button type="button" class="chip' + (aiOn ? ' on' : '') + '" id="aiToggle" aria-pressed="' + (aiOn ? 'true' : 'false') + '">⚑ AI 비서</button>' +
         '<button type="submit" class="btn btn-primary">올리기</button>' +
         '</form>' +
@@ -2008,9 +2046,9 @@ const App = (function () {
         '<div class="jiph">' +
         '<form class="composer" id="meetForm" autocomplete="off">' +
         '<input id="meetInput" type="text" maxlength="300" placeholder="안건을 적으시오 — 예) 12월 고객 상담 카드 정리 자동화">' +
-        '<button type="submit" class="btn btn-primary">🏛️ 삼정승 회의 소집</button>' +
+        '<button type="submit" class="btn btn-primary">🏛️ 회의 소집</button>' +
         '</form>' +
-        '<p class="hint">우의정 제미나이(속도·실용)와 좌의정 클로드(전략·검토)가 각각 의견을 올리고, 이어 한 정승이 두 의견과 영의정 소신의 실행 역할을 묶어 <b>📜 최종 통합 의견</b>을 정리합니다. 회의는 실시간으로 저장·동기화됩니다.</p>' +
+        '<p class="hint">우의정 제미나이(속도·실용) · 좌의정 클로드(전략·검토) · 대제학 Muze(문장·기획)가 각각 의견을 올리고, 이어 한 신하가 의견과 영의정 소신의 실행 역할을 묶어 <b>📜 최종 통합 의견</b>을 정리합니다. 회의는 실시간으로 저장·동기화됩니다.</p>' +
         '<div id="meetNow"></div>' +
         '<h3 class="sec-title">근래의 회의록</h3>' +
         '<div class="meet-list" id="meetList"></div>' +
@@ -2046,6 +2084,10 @@ const App = (function () {
     if (m.who === 'gemini') {
       const g = state.pickles.gemini || {};
       return { name: AI_SEATS.gemini.name, mark: '우', color: g.color || '#2563eb' };
+    }
+    if (m.who === 'muze') {
+      const z = state.pickles.muze || {};
+      return { name: AI_SEATS.muze.name, mark: '뮤', color: z.color || '#0e7f6d' };
     }
     /* who 없이 저장된 옛 기록(다른 기기·AI 페이지가 쓴 글)도 표식 ㄱ·이름 소신이면 영의정으로 본다 */
     if (m.who === 'sosin' || (!m.who && (m.mark === 'ㄱ' || m.name === '소신'))) {
@@ -2121,7 +2163,7 @@ const App = (function () {
 
     let targets = parsed.targets;
     if (targets && targets.length === 1 && targets[0] === 'sosin') {
-      toast('영의정 소신은 전하 곁에서 직접 아뢰옵니다 — AI 회신은 @제미나이 · @클로드 · @삼정승으로 부르시오');
+      toast('영의정 소신은 전하 곁에서 직접 아뢰옵니다 — AI 회신은 @제미나이 · @클로드 · @대제학 · @모두로 부르시오');
       renderChat();
       return;
     }
@@ -2131,7 +2173,7 @@ const App = (function () {
       targets = one ? [one] : [];
     }
     if (!targets.length) {
-      toast('AI 열쇠가 없습니다 — ⚙️ 설정 → AI 비서에 제미나이 또는 클로드 키를 넣으시오');
+      toast('AI 열쇠가 없습니다 — ⚙️ 설정 → AI 비서에 정승이나 대제학 Muze의 키를 넣으시오');
       renderChat();
       return;
     }
@@ -2175,7 +2217,7 @@ const App = (function () {
     const who = pickResponder();
     if (!who) {
       /* 어명 등록은 그대로 두고, 열쇠 설정만 안내한다 */
-      toast('어명은 내려졌습니다 — ⚙️ 설정 → AI 비서에 제미나이 또는 클로드 열쇠를 넣으면 정승이 바로 대답합니다');
+      toast('어명은 내려졌습니다 — ⚙️ 설정 → AI 비서에 정승이나 대제학 Muze의 열쇠를 넣으면 바로 대답합니다');
       return;
     }
     const seat = AI_SEATS[who];
@@ -2340,9 +2382,17 @@ const App = (function () {
   /* --- 집현전: 삼정승 회의 --- */
   const MEET_SYS = {
     gemini: '당신은 조선 궁궐 집현전의 회의에 나온 우의정 "제미나이"입니다. 속도와 실용을 맡아, 바로 오늘 해볼 수 있는 아이디어와 빠른 초안 위주로 의견을 올립니다. 전하를 "전하"라 부르고, 사극 말투로 간결하게, 번호 없이 4~6줄로만 아뢰시오. 사실과 실무 정보는 정확히 전합니다.',
-    claude: '당신은 조선 궁궐 집현전의 회의에 나온 좌의정 "클로드"입니다. 전략과 검토를 맡아, 전체 그림·우선순위·위험과 빠지기 쉬운 함정을 짚으며 의견을 올립니다. 전하를 "전하"라 부르고, 사극 말투로 간결하게, 번호 없이 4~6줄로만 아뢰시오. 사실과 실무 정보는 정확히 전합니다.'
+    claude: '당신은 조선 궁궐 집현전의 회의에 나온 좌의정 "클로드"입니다. 전략과 검토를 맡아, 전체 그림·우선순위·위험과 빠지기 쉬운 함정을 짚으며 의견을 올립니다. 전하를 "전하"라 부르고, 사극 말투로 간결하게, 번호 없이 4~6줄로만 아뢰시오. 사실과 실무 정보는 정확히 전합니다.',
+    muze: '당신은 조선 궁궐 집현전의 회의에 나온 대제학 "Muze"입니다. 문장과 창작, 기획을 맡아, 표현과 구성·이름·문구를 다듬고 이야기를 어떻게 풀어낼지 의견을 올립니다. 전하를 "전하"라 부르고, 사극 말투로 간결하게, 번호 없이 4~6줄로만 아뢰시오. 사실과 실무 정보는 정확히 전합니다.'
   };
-  const MEET_FINAL_SYS = '당신은 조선 궁궐 집현전의 의결을 정리하는 정승입니다. 아래에 전하의 안건과 두 정승(우의정 제미나이·좌의정 클로드)의 의견이 있습니다. 두 의견을 묶고, 영의정 소신이 실제로 실행할 역할까지 염두에 두어 전하께 올릴 최종 통합 의견을 작성하시오. 반드시 다음 두 표지를 그대로 써서 두 부분으로 나누시오.\n[요약]\n(두세 문장으로 핵심만)\n[추천 실행안]\n(1. 2. 3. 세 가지 이내, 각 한 줄)';
+  const MEET_FINAL_SYS = '당신은 조선 궁궐 집현전의 의결을 정리하는 신하입니다. 아래에 전하의 안건과 정승·대제학의 의견이 있습니다. 의견을 묶고, 영의정 소신이 실제로 실행할 역할까지 염두에 두어 전하께 올릴 최종 통합 의견을 작성하시오. 반드시 다음 두 표지를 그대로 써서 두 부분으로 나누시오.\n[요약]\n(두세 문장으로 핵심만)\n[추천 실행안]\n(1. 2. 3. 세 가지 이내, 각 한 줄)';
+
+  function roleOf(seat) {
+    if (seat === 'gemini') return '속도·실용';
+    if (seat === 'claude') return '전략·검토';
+    if (seat === 'muze') return '문장·기획';
+    return '정승';
+  }
 
   let meetBusy = false;
   let curMeetId = null;
@@ -2388,14 +2438,16 @@ const App = (function () {
   }
 
   async function synthesize(id, query) {
-    const seat = hasKey('gemini') ? 'gemini' : 'claude';
+    const seat = hasKey('gemini') ? 'gemini' : (hasKey('claude') ? 'claude' : 'muze');
     try {
       const g = meetDraft.opinions.gemini && meetDraft.opinions.gemini.state === 'done' ? meetDraft.opinions.gemini.text : '';
       const c = meetDraft.opinions.claude && meetDraft.opinions.claude.state === 'done' ? meetDraft.opinions.claude.text : '';
+      const z = meetDraft.opinions.muze && meetDraft.opinions.muze.state === 'done' ? meetDraft.opinions.muze.text : '';
       const body =
         '[전하의 안건]\n' + query + '\n\n' +
         '[우의정 제미나이 의견]\n' + (g || '(없음 — 열쇠 미보유)') + '\n\n' +
         '[좌의정 클로드 의견]\n' + (c || '(없음 — 열쇠 미보유)') + '\n\n' +
+        '[대제학 Muze 의견]\n' + (z || '(없음 — 열쇠 미보유)') + '\n\n' +
         '[영의정 소신] 전하 곁에서 실제 실행·보고를 맡습니다.';
       meetDraft.final = { state: 'typing', by: seat, summary: '', action: '' };
       Store.setMeeting(id, { final: meetDraft.final });
@@ -2426,7 +2478,8 @@ const App = (function () {
         id: 'stub', ts: nowMs(), query: q, status: 'done', stub: true,
         opinions: {
           gemini: { state: 'done', text: '예시 — 상담 카드 양식을 세 칸(고객·증상·수술명)으로 줄여 오늘 바로 쓰게 하고, 엑셀 붙여넣기 한 번으로 입력되게 하면 반나절이면 정리가 끝나옵니다.' },
-          claude: { state: 'done', text: '예시 — 먼저 12월 상담 건을 재방문·신규로 나눠 우선순위를 정하시고, 카드에 동의·고지 이력을 함께 남겨 나중 분쟁을 막는 구조가 좋겠습니다. 자동화는 그다음입니다.' }
+          claude: { state: 'done', text: '예시 — 먼저 12월 상담 건을 재방문·신규로 나눠 우선순위를 정하시고, 카드에 동의·고지 이력을 함께 남겨 나중 분쟁을 막는 구조가 좋겠습니다. 자동화는 그다음입니다.' },
+          muze: { state: 'done', text: '예시 — 카드 이름은 ‘상담 카드’보다 ‘고객 한눈 카드’가 알아보기 쉽고, 첫 줄에 고객 이름을 크게 두고 증상·수술명은 작은 글씨로 내리면 현장에서 바로 읽힙니다. 안내 문구도 세 문장으로 줄여 두면 좋겠습니다.' }
         },
         missing: [],
         final: {
@@ -2463,7 +2516,7 @@ const App = (function () {
 
   function opBlock(seat, op, missing) {
     const s = AI_SEATS[seat];
-    const role = seat === 'gemini' ? '속도·실용' : '전략·검토';
+    const role = roleOf(seat);
     let body;
     if (missing) body = '<div class="op-body dim">열쇠가 없어 이번 회의에는 참석하지 못했사옵니다 — ⚙️ 설정 → AI 비서</div>';
     else if (!op) body = '<div class="op-body dim">아직 의견이 없습니다.</div>';
@@ -2501,6 +2554,7 @@ const App = (function () {
       '<div class="meet-grid">' +
       opBlock('gemini', m.opinions && m.opinions.gemini, missing.indexOf('gemini') >= 0) +
       opBlock('claude', m.opinions && m.opinions.claude, missing.indexOf('claude') >= 0) +
+      opBlock('muze', m.opinions && m.opinions.muze, missing.indexOf('muze') >= 0) +
       '</div>' + finalHtml + actions + '</article>';
   }
 
@@ -2508,7 +2562,7 @@ const App = (function () {
     const now = $('#meetNow');
     if (now) {
       const m = stubMeet || (curMeetId && state.meetings[curMeetId]) || null;
-      now.innerHTML = m ? meetCard(m) : '<p class="empty small">아직 소집된 회의가 없습니다. 위에 안건을 적고 [삼정승 회의 소집]을 누르시오.</p>';
+      now.innerHTML = m ? meetCard(m) : '<p class="empty small">아직 소집된 회의가 없습니다. 위에 안건을 적고 [회의 소집]을 누르시오.</p>';
     }
     const list = $('#meetList');
     if (list) {
@@ -2576,7 +2630,7 @@ const App = (function () {
         t.classList.toggle('on', !on);
         try { localStorage.setItem(AI_TOGGLE_KEY, on ? '0' : '1'); } catch (err) { /* 무시 */ }
         if (!on && !anyKey().length) {
-          toast('⚙️ 설정 → AI 비서에 제미나이 또는 클로드 키를 넣으면 정승이 답합니다');
+          toast('⚙️ 설정 → AI 비서에 정승이나 대제학 Muze의 키를 넣으면 답합니다');
         }
         return;
       }

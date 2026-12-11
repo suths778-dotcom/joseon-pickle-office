@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>피클 비서실 · 조선 궁궐 웹 오피스</title>
 <script>window.__ERR__=[];addEventListener('error',function(e){try{window.__ERR__.push(String((e&&e.message)||e))}catch(x){}});addEventListener('unhandledrejection',function(e){try{window.__ERR__.push('rejection: '+String(e&&e.reason))}catch(x){}});</script>
-<meta name="description" content="조선 궁궐 버전 피클 합동 웹 오피스(비서실) — 어전·집현전·홍문관 세 탭에서 삼정승과 대화하고 회의하고 일감을 쌓습니다. 극장판 애니 화풍의 어전 무대.">
+<meta name="description" content="조선 궁궐 버전 피클 합동 웹 오피스(비서실) — 어전·집현전·홍문관 세 탭에서 정승과 대제학 Muze와 대화하고 회의하고 일감을 쌓습니다. 극장판 애니 화풍의 어전 무대.">
 <meta name="theme-color" content="#2f1d0e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -506,15 +506,17 @@
   .meet-badge{flex:0 0 auto;font-size:.66rem;letter-spacing:.1em;color:#fff6e3;background:linear-gradient(180deg,#b8362b,#8d1f17);border-radius:5px;padding:2px 7px}
   .meet-time{font-size:.68rem;color:var(--ink-2);white-space:nowrap}
   .meet-note{margin:0 0 9px;font-size:.72rem;color:#8a5a1e;background:rgba(201,162,39,.12);border-radius:7px;padding:6px 9px;line-height:1.55}
-  .meet-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .meet-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
   .op{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fffdf7;min-width:0}
   .op.gemini{border-left:3px solid #2563eb}
   .op.claude{border-left:3px solid #6d28d9}
+  .op.muze{border-left:3px solid #0e7f6d}
   .op-head{display:flex;align-items:center;gap:5px;font-size:.74rem;font-weight:700;color:var(--wood-dk);margin-bottom:4px;letter-spacing:.02em}
   .op-head small{font-weight:400;font-size:.66rem;color:var(--ink-2);margin-left:2px}
   .op-mark{width:17px;height:17px;border-radius:5px;display:grid;place-items:center;font-style:normal;font-size:.62rem;color:#fff;background:#5b3f29}
   .op.gemini .op-mark{background:#2563eb}
   .op.claude .op-mark{background:#6d28d9}
+  .op.muze .op-mark{background:#0e7f6d}
   .op-body{font-size:.8rem;line-height:1.62;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
   .op-body.dim{color:var(--ink-2)}
   .op-body.err{color:var(--red-dk)}
@@ -611,7 +613,7 @@
 <main>
   <section aria-label="어전">
     <div class="stage-top">
-      <h2>御殿 · 어전 <i id="stageRoom">전하 · 삼정승</i></h2>
+      <h2>御殿 · 어전 <i id="stageRoom">전하 · 정승·대제학</i></h2>
       <p id="stageHint">마루를 누르면 전하가 그리로 거동하오 · 인물을 누르면 반응하오</p>
     </div>
     <div class="palace" id="palace" role="application" aria-label="어전 무대">
@@ -645,7 +647,7 @@
     <header class="panel-head">
       <div>
         <h2 id="panelTitle">御殿 · 어전</h2>
-        <p id="panelSub">전하 ↔ 삼정승 · 어명</p>
+        <p id="panelSub">전하 ↔ 정승·대제학 · 어명</p>
       </div>
       <div id="panelTools"></div>
     </header>
@@ -687,8 +689,8 @@
       </section>
 
       <section class="block">
-        <h3>2. AI 비서 · 삼정승 (선택)</h3>
-        <p class="block-hint">우의정 제미나이와 좌의정 클로드의 열쇠를 <b>각각 따로</b> 넣어 둘 수 있습니다. 어전에서 <b>@제미나이</b> · <b>@클로드</b> · <b>@삼정승</b>(회의) 으로 부르거나 ⚑ AI 비서를 켜면 답합니다. 열쇠는 이 브라우저에만 머뭅니다.</p>
+        <h3>2. AI 비서 · 정승·대제학 (선택)</h3>
+        <p class="block-hint">우의정 제미나이 · 좌의정 클로드 · 대제학 Muze의 열쇠를 <b>각각 따로</b> 넣어 둘 수 있습니다. 어전에서 <b>@제미나이</b> · <b>@클로드</b> · <b>@대제학</b> · <b>@모두</b>(회의) 로 부르거나 ⚑ AI 비서를 켜면 답합니다. 열쇠는 이 브라우저에만 머뭅니다.</p>
 
         <div class="ai-seat" id="seat_gemini" style="--seat:#2563eb">
           <div class="ai-seat-head">
@@ -723,7 +725,24 @@
           </div>
           <p class="status info" id="seatStatus_claude">선택 사항 — 열쇠를 넣으면 이 정승이 답합니다</p>
         </div>
-        <p class="block-hint">키 발급 — Gemini: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> · Claude: <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com/settings/keys</a></p>
+
+        <div class="ai-seat" id="seat_muze" style="--seat:#0e7f6d">
+          <div class="ai-seat-head">
+            <i class="ai-seat-mark">뮤</i><b>대제학 Muze</b><span>Groq</span><em class="seat-badge" id="seatBadge_muze">열쇠 없음</em>
+          </div>
+          <label class="field"><span>Groq API Key</span>
+            <input id="seatKey_muze" type="password" placeholder="gsk_…" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="field"><span>모델 (비우면 기본값)</span>
+            <input id="seatModel_muze" type="text" placeholder="openai/gpt-oss-120b" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="row">
+            <button class="btn btn-primary" id="seatSave_muze" type="button">저장</button>
+            <button class="btn" id="seatTest_muze" type="button">연결 시험</button>
+          </div>
+          <p class="status info" id="seatStatus_muze">선택 사항 — 열쇠를 넣으면 대제학이 답합니다</p>
+        </div>
+        <p class="block-hint">키 발급 — Gemini: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> · Claude: <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com/settings/keys</a> · Groq(무료): <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a></p>
       </section>
 
       <section class="block">
@@ -746,6 +765,6 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="assets/floor-sun.js?v=20261204single1"></script>
-<script src="app.js?v=20261204single1"></script>
+<script src="app.js?v=20261211muze1"></script>
 </body>
 </html>
