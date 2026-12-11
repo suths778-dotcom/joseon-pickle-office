@@ -1058,6 +1058,7 @@ var Stage = (function () {
     var list = [];
     for (var id in actors) { var a = actors[id]; if (a && !a.seated) list.push(a); }
     var cap = Math.min(9, 55 * dt);                 // 프레임당·한 쌍당 최대 이동(그림 좌표) — 밀어붙여 튕기는 일이 없게
+    var start = list.map(function (a) { return { x: a.x, y: a.y }; });
     for (var i = 0; i < list.length; i++) {
       for (var j = i + 1; j < list.length; j++) {
         var A = list[i], B = list[j];
@@ -1066,7 +1067,9 @@ var Stage = (function () {
         var dx = B.x - A.x, dy = B.y - A.y;
         var ox = kx - Math.abs(dx), oy = ky - Math.abs(dy);
         if (ox <= 0 || oy <= 0) continue;             // 몸이 떨어져 있다
-        var move = Math.min(Math.min(ox, oy), cap);
+        /* 깊이 겹쳤을 때만 조금 더 세게 — 살짝 스치는 정도는 그대로 둔다 */
+        var pen = ox / kx < oy / ky ? ox / kx : oy / ky;
+        var move = Math.min(Math.min(ox, oy), pen > 0.45 ? Math.min(30, 200 * dt) : cap);
         if (move < 0.02) continue;
         /* 걷는 사람이 비켜 가는 것이 먼저다 — 서 있는 신하는 밀리지 않아 구석으로 흘러가지 않는다 */
         var wa = A.walking ? 1 : 0, wb = B.walking ? 1 : 0;
@@ -1081,6 +1084,14 @@ var Stage = (function () {
       }
     }
     for (var n = 0; n < list.length; n++) {
+      /* 여러 쌍에 둘러싸여도 한 프레임에 밀려나는 거리는 묶어 둔다 — 툭 튀어 보이지 않게 */
+      var mdx = list[n].x - start[n].x, mdy = list[n].y - start[n].y;
+      var mlen = Math.sqrt(mdx * mdx + mdy * mdy);
+      var lim = Math.max(2.4, 150 * dt);
+      if (mlen > lim) {
+        list[n].x = start[n].x + mdx / mlen * lim;
+        list[n].y = start[n].y + mdy / mlen * lim;
+      }
       var q = clampFloor(list[n].x, list[n].y);
       list[n].x = q.x; list[n].y = q.y;
     }
