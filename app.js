@@ -670,28 +670,54 @@ async function callAI(history, seatId, opts) {
   const maxTok = opts.maxTokens || 600;
 
   if (seat.id === 'gemini') {
+    /* gemini 3 계열은 본문을 쓰기 전에 사고(thinking) 토큰을 먼저 쓴다.
+       집현전 발언은 maxTokens 500 으로 부르는데, 그대로 두면 사고가 예산을 다 먹고
+       첫 문장 20~30자에서 문장이 끊긴다(2026-12-15 실측: 사고 188토큰에 본문 2토큰).
+       그래서 사고를 낮게(thinkingLevel low) 두고 본문 몫을 2048 이상 준다.
+       thinkingLevel 을 모르는 모델이 400 을 내면 그 필드만 빼고 다시 보낸다. */
     const body = {
       contents: history.map(function (m) {
         return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] };
       }),
       systemInstruction: { parts: [{ text: sys }] },
-      generationConfig: { maxOutputTokens: maxTok, temperature: 0.8 }
+      generationConfig: {
+        maxOutputTokens: Math.max(Number(maxTok) || 600, 2048),
+        temperature: 0.8,
+        thinkingConfig: { thinkingLevel: 'low' }
+      }
     };
     /* 기본 모델이 붐비면(503·429·high demand·overloaded·unavailable·quota) 예비 모델로 넘어간다.
-       gemini-2.5-flash-lite 는 구글이 새 사용자에게 닫아(no longer available to new users) 404 가 나므로 예비에서 뺀다. */
+       gemini-2.5-flash 는 구글이 새 사용자에게 닫아(no longer available to new users) 404 가 나므로 예비에서 뺀다. */
     const modelsToTry = [];
-    [model, 'gemini-2.5-flash', 'gemini-3-flash-preview'].forEach(function (m) {
+    [model, 'gemini-3.5-flash', 'gemini-3-flash-preview'].forEach(function (m) {
       if (m && modelsToTry.indexOf(m) === -1) modelsToTry.push(m);
     });
     let lastErr = null;
     for (let mi = 0; mi < modelsToTry.length; mi++) {
       const mdl = modelsToTry[mi];
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mdl) + ':generateContent?key=' + encodeURIComponent(ai.key), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
-      const d = await r.json().catch(function () { return {}; });
+      let r, d;
+      for (let tryNo = 0; tryNo < 3; tryNo++) {
+        r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mdl) + ':generateContent?key=' + encodeURIComponent(ai.key), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        d = await r.json().catch(function () { return {}; });
+        /* thinkingConfig 를 모르는 모델이 400 을 내면 그 필드만 빼고 한 번 더 */
+        if (!r.ok && r.status === 400 && body.generationConfig.thinkingConfig && tryNo === 0) {
+          try { console.warn('[gemini] ' + mdl + ' 가 thinkingConfig 를 받지 않는다 — 필드 없이 재시도'); } catch (e) { /* 무시 */ }
+          delete body.generationConfig.thinkingConfig;
+          continue;
+        }
+        /* 사고가 예산을 먹어 본문이 잘렸으면(MAX_TOKENS) 예산을 더 얹어 한 번 더 */
+        const candTry = d.candidates && d.candidates[0];
+        if (r.ok && candTry && candTry.finishReason === 'MAX_TOKENS' && tryNo < 2) {
+          try { console.warn('[gemini] ' + mdl + ' 본문이 잘렸다(MAX_TOKENS) — 예산을 올려 재시도'); } catch (e) { /* 무시 */ }
+          body.generationConfig.maxOutputTokens = 4096;
+          continue;
+        }
+        break;
+      }
       if (r.ok) {
         if (mi > 0) { try { console.info('[gemini] ' + modelsToTry[0] + ' 대신 ' + mdl + '로 응답'); } catch (e) { /* 무시 */ } }
         const cand = d.candidates && d.candidates[0];
@@ -718,14 +744,16 @@ async function callAI(history, seatId, opts) {
      집현전 발언은 maxTokens 320 으로 부르는데, 그대로 두면 추론에 다 써 버려
      문장이 잘리거나 content 가 비어 ‘(빈 응답)’이 된다.
      그래서 추론 모델에는 본문 몫을 1800 이상 주고 reasoning_effort:'low' 를 붙이며,
-     빈 응답·429·503·404·과부하에는 예비 모델(llama-3.3-70b-versatile)로 넘어간다.
+     빈 응답·429·503·404·과부하에는 예비 모델(openai/gpt-oss-20b)로 넘어간다.
      열쇠 문제(401·403)는 모델을 바꿔도 같으니 곧바로 알린다. */
   if (seat.provider === 'groq') {
     const isReasoningModel = function (m) {
       return /gpt-oss|deepseek|qwen3|qwq|reason/i.test(String(m || ''));
     };
     const modelsToTry = [];
-    [model, 'llama-3.3-70b-versatile'].forEach(function (m) {
+    /* Groq 가 llama-3.3-70b-versatile 를 내렸다(2026-12-15 실측: does not exist / no access).
+       예비는 같은 무료 목록에 있는 gpt-oss-20b 로 둔다. */
+    [model, 'openai/gpt-oss-20b'].forEach(function (m) {
       if (m && modelsToTry.indexOf(m) === -1) modelsToTry.push(m);
     });
     let lastErr = null;
