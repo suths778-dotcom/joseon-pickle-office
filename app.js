@@ -489,7 +489,6 @@ const Store = (function () {
       return (await r.json()) || null;
     },
     writeAiConfig: function (patch) { return fbPatch('aiConfig', patch); },
-    syncAiUi: syncAiUi,
     connect: connect,
     useLocal: startLocal,
     /* 전하가 설정에서 '한지 모드로'를 고른 경우: 이 선택을 저장해 다시 열어도 한지 모드 유지 */
@@ -4369,7 +4368,7 @@ const App = (function () {
     });
   }
 
-  return { boot: boot, toast: toast };
+  return { boot: boot, toast: toast, syncAiUi: syncAiUi };
 })();
 
 if (!window.__NO_BOOT__) App.boot();
