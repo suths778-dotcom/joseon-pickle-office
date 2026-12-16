@@ -481,6 +481,15 @@ const Store = (function () {
     state: snapshot,
     mode: function () { return mode; },
     cfg: function () { return { url: cfg.url, auth: cfg.auth }; },
+    /* AI 열쇠 자동 연결 — 실시간 모드일 때만 office/aiConfig 를 읽고 쓴다 */
+    readAiConfig: async function () {
+      if (mode !== 'fb') return null;
+      const r = await fetch(fbUrl('aiConfig'), { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return (await r.json()) || null;
+    },
+    writeAiConfig: function (patch) { return fbPatch('aiConfig', patch); },
+    syncAiUi: syncAiUi,
     connect: connect,
     useLocal: startLocal,
     /* 전하가 설정에서 '한지 모드로'를 고른 경우: 이 선택을 저장해 다시 열어도 한지 모드 유지 */
@@ -632,6 +641,74 @@ function migrateAI() {
 }
 function hasKey(seat) { const s = readAI()[seat]; return !!(s && s.key); }
 function anyKey() { return AI_ORDER.filter(hasKey); }
+
+/* -------------------- 열쇠 자동 연결 (2026-12-16) --------------------
+   키 원문은 이 저장소의 어떤 파일에도 넣지 않는다. 키는 실시간 DB의
+   office/aiConfig(geminiKey·groqKey)에만 두고, 앱이 시작할 때 비어 있는 칸만
+   읽어와 localStorage(josen.ai.v1)를 채운다. 그래서 피클 인앱 브라우저·폰 크롬·
+   홈 화면 앱 어디서 열어도 전하가 아무것도 붙여넣지 않아도 신하들이 답한다.
+   ⚙️ 설정에서 전하가 직접 넣은 열쇠는 같은 자리에 PATCH 로 백업해, 다른 기기가
+   다음에 열 때 그 최신 열쇠를 따라가게 한다(빈 값으로는 절대 덮지 않는다). */
+const AI_SYNC_KEY = 'josen.ai.v1.sync';
+/* 자리 ↔ DB 칸 이름 (클로드는 아직 열쇠가 없어 DB에 두지 않는다) */
+const AI_SYNC_FIELDS = [['gemini', 'geminiKey'], ['muze', 'groqKey']];
+const AI_SYNC_FIELD_OF = { gemini: 'geminiKey', muze: 'groqKey' };
+function readAiSync() {
+  try {
+    const o = JSON.parse(localStorage.getItem(AI_SYNC_KEY) || 'null');
+    return (o && typeof o === 'object') ? o : {};
+  } catch (e) { return {}; }
+}
+function writeAiSync(o) {
+  try { localStorage.setItem(AI_SYNC_KEY, JSON.stringify(o)); } catch (e) { /* 무시 */ }
+}
+/* DB의 열쇠를 읽어 빈 칸(또는 DB 쪽이 더 새로 저장된 칸)을 채운다 */
+async function pullAiKeysFromRemote() {
+  if (Store.mode() !== 'fb') return [];
+  let remote = null;
+  try { remote = await Store.readAiConfig(); } catch (e) { return []; }
+  if (!remote || typeof remote !== 'object') return [];
+  const at = Number(remote.updatedAt || 0);
+  const cur = readAI();
+  const sync = readAiSync();
+  const filled = [];
+  AI_SYNC_FIELDS.forEach(function (pair) {
+    const seat = pair[0], field = pair[1];
+    const rk = String(remote[field] || '').trim();
+    if (!rk) return;                                  /* DB가 빈 칸이면 아무것도 덮지 않는다 */
+    const lk = String((cur[seat] && cur[seat].key) || '').trim();
+    const seen = Number(sync[seat] || 0);
+    if (!lk) {
+      cur[seat] = { key: rk, model: (cur[seat] && cur[seat].model) || '' };
+      filled.push(seat);
+    } else if (at > seen && lk !== rk) {
+      /* 이 기기가 마지막으로 맞춘 뒤 DB 쪽이 더 새로 저장됐다 → 최신 열쇠를 따른다 */
+      cur[seat] = { key: rk, model: (cur[seat] && cur[seat].model) || '' };
+      filled.push(seat);
+    }
+    if (at > seen) sync[seat] = at;
+  });
+  if (filled.length) { writeAI(cur); App.syncAiUi(); }
+  writeAiSync(sync);
+  return filled;
+}
+/* ⚙️ 설정에서 전하가 넣은 열쇠를 실시간 DB에 백업한다 (빈 값은 보내지 않는다) */
+function backupAiKeyToRemote(seat) {
+  const field = AI_SYNC_FIELD_OF[seat];
+  if (!field) return;
+  if (Store.mode() !== 'fb') return;
+  const key = String(((readAI() || {})[seat] || {}).key || '').trim();
+  if (!key) return;
+  const at = Date.now();
+  const patch = {};
+  patch[field] = key;
+  patch.updatedAt = at;
+  Store.writeAiConfig(patch);
+  /* 방금 내가 쓴 값이니 다음에 열 때 다시 덮어쓰지 않게 맞춘 시각을 적어 둔다 */
+  const sync = readAiSync();
+  sync[seat] = at;
+  writeAiSync(sync);
+}
 /* AI 비서 토글 기본값: 직접 끈 적이 없으면 열쇠가 하나라도 있을 때 켜 둔다 */
 function aiTogglePref() {
   try {
@@ -2289,7 +2366,10 @@ const App = (function () {
       Store.setMeeting(id, { driver: null, driverTs: 0 });
     });
     if (saved && saved.url) {
-      Store.connect(saved).catch(function () {
+      Store.connect(saved).then(function () {
+        /* 실시간 DB에 붙었으면 정승·대제학의 열쇠를 DB에서 자동으로 가져온다 */
+        pullAiKeysFromRemote();
+      }).catch(function () {
         Store.useLocal();
         toast('실시간 DB에 닿지 못했습니다. 한지 모드로 시작합니다.');
       });
@@ -4080,6 +4160,20 @@ const App = (function () {
     setStatus('seatStatus_' + seat, info.key ? (s.label + ' 열쇠 저장됨 — 연결 시험으로 확인하시오') : '선택 사항 — 열쇠를 넣으면 이 정승이 답합니다', 'info');
   }
 
+  /* DB에서 열쇠를 받아온 뒤 화면(설정 칸·배지·⚑ AI 비서·안내문)을 바로 갱신한다 */
+  function syncAiUi() {
+    const ai = readAI();
+    AI_ORDER.forEach(function (seat) { fillSeatBox(seat, ai[seat] || { key: '', model: '' }); });
+    const tg = $('#aiToggle');
+    if (tg && aiTogglePref() == null) {
+      const on = anyKey().length > 0;
+      tg.setAttribute('aria-pressed', on ? 'true' : 'false');
+      tg.classList.toggle('on', on);
+    }
+    const hint = $('#hallHint');
+    if (hint) hint.textContent = hallHint();
+  }
+
   function openSettings() {
     const c = Store.cfg();
     $('#dbUrl').value = c.url || DEFAULT_DB_URL;
@@ -4126,6 +4220,7 @@ const App = (function () {
         setStatus('dbStatus', '연결되었습니다. 이제 회의실·보드·비서 상태가 실시간으로 오갑니다.', 'ok');
         toast('실시간 DB에 연결되었습니다');
         renderTokens();
+        pullAiKeysFromRemote();
       } catch (err) {
         Store.useLocal();
         setStatus('dbStatus', '연결 실패: ' + (err.message || err) + ' — 규칙(Read/Write 허용)을 확인하십시오.', 'err');
@@ -4157,6 +4252,7 @@ const App = (function () {
       $('#seatSave_' + seat).addEventListener('click', function () {
         saveAISeat(seat, $('#seatKey_' + seat).value, $('#seatModel_' + seat).value);
         fillSeatBox(seat, readAI()[seat]);
+        backupAiKeyToRemote(seat);
         setStatus('seatStatus_' + seat, '저장했습니다. 이 브라우저에만 보관됩니다.', 'ok');
         toast(s.name + '의 열쇠를 저장했습니다' + (hasKey(seat) ? ' — 이제 부르면 답합니다' : ''));
         /* 토글을 직접 끈 적이 없으면, 대청마루 버튼도 새 설정을 따라가게 한다 */
@@ -4174,6 +4270,7 @@ const App = (function () {
       $('#seatTest_' + seat).addEventListener('click', async function () {
         saveAISeat(seat, $('#seatKey_' + seat).value, $('#seatModel_' + seat).value);
         fillSeatBox(seat, readAI()[seat]);
+        backupAiKeyToRemote(seat);
         if (!hasKey(seat)) { setStatus('seatStatus_' + seat, '먼저 API Key를 넣으십시오', 'err'); return; }
         setStatus('seatStatus_' + seat, '시험 중…', 'info');
         try {
