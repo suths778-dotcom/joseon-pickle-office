@@ -2381,7 +2381,7 @@ const App = (function () {
     setInterval(clock, 15000);
     window.addEventListener('office-error', function (e) { toast(e.detail); });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') closeSettings();
+      if (e.key === 'Escape') { closeSettings(); closeInstallGuide(); }
     });
   }
 
@@ -3890,6 +3890,78 @@ const App = (function () {
     $('#settingsModal').addEventListener('click', function (e) {
       if (e.target === $('#settingsModal')) closeSettings();
     });
+    bindInstall();
+  }
+
+  /* --- 홈 화면 설치(PWA) ---
+     크롬·엣지의 beforeinstallprompt 를 붙잡아 두었다가 '📲 앱 설치'를 누를 때
+     네이티브 설치창을 띄운다. 이미 홈 화면 앱(standalone)으로 돌고 있으면 단추는 숨긴다.
+     피클 인앱 브라우저·사파리처럼 그 창을 띄울 수 없는 곳에서는 ⋮ → Chrome으로 열기
+     · 홈 화면에 추가 순서를 모달로 안내한다. */
+  let installEvt = null;
+  function isStandalone() {
+    try {
+      return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        window.navigator.standalone === true;
+    } catch (e) { return false; }
+  }
+  function refreshInstallBtn() {
+    const b = $('#appInstall');
+    if (b) b.hidden = isStandalone();
+  }
+  function openInstallGuide() {
+    const u = $('#installUrl');
+    if (u) u.textContent = location.origin + location.pathname;
+    const m = $('#installModal');
+    if (!m) return;
+    m.hidden = false;
+    document.body.classList.add('modal-open');
+  }
+  function closeInstallGuide() {
+    const m = $('#installModal');
+    if (!m) return;
+    m.hidden = true;
+    if (!($('#settingsModal') && !$('#settingsModal').hidden)) document.body.classList.remove('modal-open');
+  }
+  function bindInstall() {
+    refreshInstallBtn();
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();          /* 크롬 기본 배너 대신 전하가 누를 때 띄운다 */
+      installEvt = e;
+      refreshInstallBtn();
+    });
+    window.addEventListener('appinstalled', function () {
+      installEvt = null;
+      const b = $('#appInstall');
+      if (b) b.hidden = true;
+      closeInstallGuide();
+      toast('홈 화면에 궁궐 문을 세우었사옵니다');
+    });
+    const b = $('#appInstall');
+    if (b) b.addEventListener('click', async function () {
+      if (isStandalone()) { b.hidden = true; return; }
+      if (installEvt && installEvt.prompt) {
+        const evt = installEvt;
+        installEvt = null;
+        try {
+          evt.prompt();
+          const res = await evt.userChoice;
+          if (res && res.outcome === 'accepted') { b.hidden = true; return; }
+        } catch (err) { /* 설치창을 못 띄우면 아래 안내로 */ }
+      }
+      openInstallGuide();
+    });
+    const c1 = $('#closeInstall');
+    if (c1) c1.addEventListener('click', closeInstallGuide);
+    const c2 = $('#installClose2');
+    if (c2) c2.addEventListener('click', closeInstallGuide);
+    const m = $('#installModal');
+    if (m) m.addEventListener('click', function (e) { if (e.target === m) closeInstallGuide(); });
+    const cp = $('#installCopy');
+    if (cp) cp.addEventListener('click', function () {
+      copyText(location.origin + location.pathname);
+      toast('주소를 복사했사옵니다 — 크롬 주소창에 붙여 넣으시오');
+    });
   }
 
   function openRoom(id) {
@@ -4192,7 +4264,7 @@ const App = (function () {
   }
   function closeSettings() {
     $('#settingsModal').hidden = true;
-    document.body.classList.remove('modal-open');
+    if (!($('#installModal') && !$('#installModal').hidden)) document.body.classList.remove('modal-open');
   }
   function setStatus(id, msg, kind) {
     const box = $('#' + id);

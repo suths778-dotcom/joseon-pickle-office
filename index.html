@@ -67,6 +67,15 @@
   .mode-badge.local{border-color:rgba(246,231,200,.32)}
   .btn-settings{font-family:inherit;font-size:.8rem;padding:7px 11px;border-radius:10px;border:1px solid rgba(201,162,39,.55);background:linear-gradient(180deg,rgba(201,162,39,.22),rgba(201,162,39,.08));color:#f8e8bf;cursor:pointer;white-space:nowrap}
   .btn-settings:hover{background:linear-gradient(180deg,rgba(201,162,39,.38),rgba(201,162,39,.16))}
+  /* 홈 화면 설치 — 전하가 한눈에 보도록 금빛 단추로 세게 */
+  .btn-install{font-family:inherit;font-size:.8rem;font-weight:700;padding:7px 12px;border-radius:10px;cursor:pointer;white-space:nowrap;
+    border:1px solid #c9a227;background:linear-gradient(180deg,#d9b23c,#b98f1d);color:#2b1c07;
+    box-shadow:inset 0 1px 0 rgba(255,240,200,.55),0 2px 6px rgba(0,0,0,.18)}
+  .btn-install:hover{background:linear-gradient(180deg,#e6c256,#c99f22)}
+  .btn-install[hidden]{display:none}
+  .install-steps{margin:6px 0 0;padding-left:1.15rem;font-size:.82rem;line-height:1.6;color:#4a3520}
+  .install-steps b{color:#6b4a20}
+  .install-url{display:inline-block;margin-top:2px;padding:5px 8px;border-radius:7px;background:rgba(91,63,41,.08);font-size:.78rem;word-break:break-all}
   @media (max-width:600px){
     .tiles{height:10px;background-size:13px 10px}
     .header-inner{padding:6px 10px;gap:8px}
@@ -76,6 +85,7 @@
     .tagline,.clock{display:none}
     .mode-badge{font-size:.6rem;padding:2px 6px}
     .btn-settings{font-size:.72rem;padding:5px 8px}
+    .btn-install{font-size:.72rem;padding:5px 8px}
   }
   @media (max-width:380px){
     .mode-badge{display:none}
@@ -698,6 +708,7 @@
     <div class="header-right">
       <span class="clock" id="clock">--:-- 경</span>
       <span class="mode-badge local" id="modeBadge">한지 모드 · 로컬</span>
+      <button class="btn-install" id="appInstall" type="button" title="홈 화면에 앱처럼 설치">📲 앱 설치</button>
       <button class="btn-settings" id="openSettings" type="button">⚙️ 설정</button>
     </div>
   </div>
@@ -848,6 +859,53 @@
         <h3>4. 이 브라우저 기록</h3>
         <div class="row">
           <button class="btn btn-ghost" id="resetLocal" type="button">한지 모드 기록 지우기</button>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="installModal" hidden role="dialog" aria-modal="true" aria-labelledby="installTitle">
+  <div class="sheet">
+    <header class="sheet-head">
+      <div>
+        <h2 id="installTitle">📲 홈 화면에 설치</h2>
+        <p>전하의 폰에 궁궐 문을 세우는 순서이옵니다.</p>
+      </div>
+      <button class="icon-btn big" id="closeInstall" type="button" aria-label="닫기">✕</button>
+    </header>
+    <div class="sheet-body">
+
+      <section class="block">
+        <h3>1. 이 화면이 피클 앱 안 브라우저라면</h3>
+        <ol class="install-steps">
+          <li>오른쪽 위 <b>⋮</b> → <b>Chrome으로 열기</b></li>
+          <li>크롬에서 다시 <b>📲 앱 설치</b>를 누르거나, <b>⋮</b> → <b>앱 설치 · 홈 화면에 추가</b></li>
+        </ol>
+      </section>
+
+      <section class="block">
+        <h3>2. 안드로이드 크롬</h3>
+        <ol class="install-steps">
+          <li><b>📲 앱 설치</b>를 누르면 설치 창이 뜨옵니다 — <b>설치</b>를 고르시오.</li>
+          <li>단추가 없으면 <b>⋮</b> → <b>앱 설치</b>(또는 <b>홈 화면에 추가</b>)</li>
+        </ol>
+      </section>
+
+      <section class="block">
+        <h3>3. 아이폰 사파리</h3>
+        <ol class="install-steps">
+          <li>아래 <b>공유</b> 단추 → <b>홈 화면에 추가</b></li>
+        </ol>
+      </section>
+
+      <section class="block">
+        <h3>주소</h3>
+        <code class="install-url" id="installUrl">https://suths778-dotcom.github.io/joseon-pickle-office/</code>
+        <div class="row">
+          <button class="btn btn-primary" id="installCopy" type="button">주소 복사</button>
+          <button class="btn" id="installClose2" type="button">알겠소</button>
         </div>
       </section>
 
