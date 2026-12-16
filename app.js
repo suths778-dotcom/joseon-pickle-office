@@ -3946,6 +3946,7 @@ const App = (function () {
           evt.prompt();
           const res = await evt.userChoice;
           if (res && res.outcome === 'accepted') { b.hidden = true; return; }
+          return;   /* 전하가 설치창을 닫으셨으면 더 권하지 않는다 */
         } catch (err) { /* 설치창을 못 띄우면 아래 안내로 */ }
       }
       openInstallGuide();
