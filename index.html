@@ -779,14 +779,6 @@
     .gc-bubble-wrap{max-width:86%}
     .gc-compose{padding:7px 10px 10px}
     .gc-send{padding:12px 16px;font-size:.9rem}
-    .gc-roles>summary{padding:9px 10px;font-size:.8rem}
-    .gc-roles-body{padding:2px 10px}
-    .gc-role-row{flex-direction:column;align-items:stretch;gap:4px}
-    .gc-role-name{flex:none;padding-top:0}
-    .gc-debate{flex:1 1 auto}
-    .gc-debate-hint{display:none}
-    .gc-card-head .gc-card-by{margin-left:0}
-    .gc-role-table th:first-child{width:36%}
   }
 
   /* ---------- 💬 단톡방 gc3 — 의견 조율 · 업무분장 · 브리핑/합의 카드 (2026-12-28) ---------- */
@@ -872,6 +864,21 @@
   .gc-cons-appr{background:#fdebc2;border:1.5px solid #bf8e22;border-radius:8px;padding:7px 11px}
   .gc-cons-appr p{margin:0;font-size:.84rem;font-weight:700;line-height:1.5;color:#5a3a05}
   .gc-cons-raw{margin:0;font-size:.82rem;line-height:1.6;color:#231810;white-space:pre-wrap;word-break:break-word}
+
+  /* 모바일 640 이하 — gc3 기본 규칙 뒤에 두어야 같은 특이도에서 덮지 않는다 (flex:0 0 148px 가 세로 flex-basis 로 남던 문제) */
+  @media (max-width:640px){
+    .gc-roles>summary{padding:9px 10px;font-size:.8rem}
+    .gc-roles-body{padding:2px 10px}
+    .gc-role-row{flex-direction:column;align-items:stretch;gap:4px}
+    .gc-role-name{flex:0 0 auto;padding-top:0}
+    .gc-role-input{width:100%;flex:0 0 auto}
+    .gc-debate{flex:1 1 auto}
+    .gc-debate-hint{display:none}
+    .gc-card-head .gc-card-by{margin-left:0}
+    .gc-role-table th:first-child{width:36%}
+    .gc-card-head{font-size:.78rem}
+    .gc-card-head .gc-card-by{font-size:.64rem}
+  }
 
   @media (prefers-reduced-motion: reduce){
     .actor .fig{animation:none !important}
@@ -1106,7 +1113,7 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="assets/floor-sun.js?v=20261204single1"></script>
-<script src="app.js?v=20261228gc6"></script>
+<script src="app.js?v=20261228gc7"></script>
 <script>
 /* 홈 화면에 앱처럼 설치(PWA) — 서비스워커 등록 */
 if ('serviceWorker' in navigator) {
