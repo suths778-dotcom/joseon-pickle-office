@@ -149,7 +149,7 @@
 - 도승지 요·영의정 소신은 피클 비서라 자동 즉답하지 않습니다 — **📋 대화 요약 복사**로 방 대화를 복사해 붙여넣습니다.
 - 저장: Firebase `office/groupChat/{channelId}/{msgId}` (실시간 동기화) + `localStorage`(`josen.office.v1.groupChat`) 동시 저장. 실시간 저장이 막히면 로컬로 이어 가고 상단 배지에 `▲ 실시간 저장 끊김 · 이 브라우저에만 저장` 이 뜹니다.
 - `⬇ 내보내기(.txt)` · `🗑 대화 비우기`(confirm). 방마다 최근 200개(`MAX_GROUP_MSG`)만 남깁니다.
-- 캐시 버전: `?v=20261228gc1` · 서비스워커 `joseon-office-gc1`.
+- 캐시 버전: `?v=20261228gc2` · 서비스워커 `joseon-office-gc2`.
 
 ## 2. 바로 쓰기
 

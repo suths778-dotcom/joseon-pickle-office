@@ -2752,7 +2752,7 @@ const App = (function () {
         '<div class="gc-compose">' +
           '<div class="gc-targets" id="gcTargets" role="group" aria-label="답할 신하 고르기"></div>' +
           '<form class="gc-form" id="gcForm" autocomplete="off">' +
-            '<textarea id="gcInput" rows="1" maxlength="1000" placeholder="메시지를 입력하시오… (Enter 전송 · Shift+Enter 줄바꿈)"></textarea>' +
+            '<textarea id="gcInput" rows="1" maxlength="1000" placeholder="메시지를 입력하시오…" title="Enter 전송 · Shift+Enter 줄바꿈" aria-label="단톡방 메시지 입력 (Enter 전송, Shift+Enter 줄바꿈)"></textarea>' +
             '<button type="button" class="gc-stop" id="gcStop" hidden>⏹ 중단</button>' +
             '<button type="submit" class="gc-send" id="gcSend">전송</button>' +
           '</form>' +
