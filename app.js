@@ -8,14 +8,38 @@
 
 /* ------------------------------ 기본 정의 ------------------------------ */
 
-/* 세 탭 — 어전(대화·어명) · 집현전(정승 회의) · 홍문관(비서실·일감·상소문) */
+/* 네 탭 — 어전(대화·어명) · 집현전(정승 회의) · 홍문관(비서실·일감·상소문) · 단톡방(주제별 방)
+   2026-12-28 💬 단톡방 추가 — 기존 세 탭은 그대로 둔다. */
 const ROOMS = [
   { id: 'throne',       hanja: '御殿',   name: '어전',   sub: '전하 ↔ 다섯 신하 · 어명',    note: '어명과 대화가 오가는 곳' },
   { id: 'jiphyeonjeon', hanja: '集賢殿', name: '집현전', sub: '정승·대제학 회의 · 통합 의견', note: '정승과 대제학이 머리를 맞대는 곳' },
-  { id: 'library',      hanja: '弘文館', name: '홍문관', sub: '비서실 · 일감 · 상소문',      note: '일과 기록을 쌓는 곳' }
+  { id: 'library',      hanja: '弘文館', name: '홍문관', sub: '비서실 · 일감 · 상소문',      note: '일과 기록을 쌓는 곳' },
+  { id: 'groupchat',    hanja: '群聊',   name: '단톡방', short: '💬 단톡방', sub: '주제별 방 4개 · 카톡형 실시간 대화', note: '여러 신하가 한 방에서 이어서 말하는 곳' }
 ];
 const ROOM_MAP = {};
 ROOMS.forEach(function (r) { ROOM_MAP[r.id] = r; });
+
+/* 💬 단톡방 — 주제별 방 4개. 실시간 DB 경로는 office/groupChat/{channelId}
+   (channelId 는 Firebase 키라 #·공백 없이 영문으로 둔다) */
+const GROUP_CHANNELS = [
+  { id: 'all',    name: '#전체회의',        topic: '전체 신하가 한데 모여 무엇이든 의논하는 방' },
+  { id: 'x',      name: '#X-속보',          topic: 'X(트위터) 실시간 속보·트렌드·여론 반응을 빠르게 공유하는 방' },
+  { id: 'blog',   name: '#블로그-생존전략', topic: '수익형 블로그(티스토리·네이버 등) 생존 전략과 유입·체류·광고를 논하는 방' },
+  { id: 'funnel', name: '#쿠팡-퍼널',       topic: '유튜브·틱톡·인스타·스레드에서 쿠팡 파트너스로 이어지는 전환 퍼널을 짜는 방' }
+];
+const GROUP_CHANNEL_MAP = {};
+GROUP_CHANNELS.forEach(function (c) { GROUP_CHANNEL_MAP[c.id] = c; });
+/* 단톡방에서 답하는 AI 신하 — 열쇠가 연결된 이만 참여한다(차례는 이 순서대로) */
+const GROUP_SEATS = {
+  gemini: { id: 'gemini', name: '우의정 제미나이', role: '속도·요약', mark: '우', color: '#2563eb', short: '제미나이' },
+  muze:   { id: 'muze',   name: '대제학 Muze',     role: '문장·기획', mark: '뮤', color: '#0e7f6d', short: 'Muze' },
+  claude: { id: 'claude', name: '좌의정 클로드',   role: '전략·검토', mark: '좌', color: '#6d28d9', short: '클로드' }
+};
+const GROUP_SEAT_ORDER = ['gemini', 'muze', 'claude'];
+/* 도승지 요 · 영의정 소신은 피클 비서라 웹 API 자동 즉답 대상이 아니다 — 안내 메모로 남긴다 */
+const GROUP_NOTE = { name: '도승지 요 · 소신 메모', mark: '요', color: '#1e3a5f' };
+const GC_PREFIX = 'josen.gc.v1.';
+const MAX_GROUP_MSG = 200;
 
 /* 삼정승 체제 — 영의정 소신 · 좌의정 클로드 · 우의정 제미나이, 대제학 Muze,
    그리고 아직 주인이 앉지 않은 도승지 자리(승정원 · 왕명 출납).
@@ -50,7 +74,7 @@ const STATUS_LABEL = { working: '집무 중', idle: '대기', away: '외출' };
 const BOARD_LABEL = { open: '어명', doing: '진행', done: '완료' };
 
 const LS_PREFIX = 'josen.office.v1.';
-const COLLS = ['chat', 'board', 'memos', 'meetings', 'pickles', 'tokens'];
+const COLLS = ['chat', 'board', 'memos', 'meetings', 'pickles', 'tokens', 'groupChat'];
 const CFG_KEY = 'josen.db.v1';
 const DEFAULT_DB_URL = 'https://joseon-pickle-office-default-rtdb.firebaseio.com';
 const AI_KEY = 'josen.ai.v1';
@@ -188,7 +212,7 @@ const Store = (function () {
   let poll = null;
   let sseOk = false;
 
-  function emptyState() { return { chat: {}, board: {}, memos: {}, meetings: {}, pickles: {}, tokens: {} }; }
+  function emptyState() { return { chat: {}, board: {}, memos: {}, meetings: {}, pickles: {}, tokens: {}, groupChat: {} }; }
   function snapshot() { return state; }
   function emit() {
     subs.forEach(function (fn) {
@@ -214,6 +238,7 @@ const Store = (function () {
   function startLocal() {
     stopRemote();
     mode = 'local';
+    groupWriteFail = false;
     state = readLocal();
     if (!bc) {
       try {
@@ -250,8 +275,12 @@ const Store = (function () {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return (await r.json()) || {};
   }
+  /* 단톡방(office/groupChat)은 실시간 저장이 막히면(권한 만료·오프라인) 토스트 대신
+     이 브라우저 저장(localStorage)으로 조용히 이어 가고, 윗줄 배지로만 상태를 알린다. */
+  let groupWriteFail = false;
   async function fbWrite(path, value, method) {
     if (mode !== 'fb') return;
+    const isGroup = String(path || '').indexOf('groupChat') === 0;
     try {
       const r = await fetch(fbUrl(path), {
         method: method || 'PUT',
@@ -259,7 +288,9 @@ const Store = (function () {
         body: JSON.stringify(value)
       });
       if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (isGroup && groupWriteFail) { groupWriteFail = false; emit(); }
     } catch (err) {
+      if (isGroup) { groupWriteFail = true; emit(); return; }
       fail('실시간 DB 저장에 실패했습니다 (' + err.message + ')');
     }
   }
@@ -371,6 +402,7 @@ const Store = (function () {
     localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
     stopRemote();
     mode = 'fb';
+    groupWriteFail = false;
     const remote = await fbSnapshot();
     adopt(remote);
     seed();
@@ -576,7 +608,41 @@ const Store = (function () {
       emit();
     },
     delMeeting: function (id) { del('meetings', id); },
-    rerollToken: function (id) { put('tokens', id, { token: makeToken(), ts: nowMs() }); }
+    rerollToken: function (id) { put('tokens', id, { token: makeToken(), ts: nowMs() }); },
+
+    /* --- 💬 단톡방 — 방(channelId)마다 말풍선을 office/groupChat/{channelId}/{msgId} 에 쌓는다 --- */
+    groupSync: function () { return mode === 'fb' ? (groupWriteFail ? 'fail' : 'live') : 'local'; },
+    addGroupMsg: function (channelId, msg) {
+      const item = { id: uid(), ts: nowMs(), who: msg.who, text: String(msg.text || '') };
+      if (msg.name) item.name = String(msg.name);
+      if (msg.mark) item.mark = String(msg.mark);
+      if (msg.color) item.color = String(msg.color);
+      if (msg.ai) item.ai = true;
+      if (!state.groupChat || typeof state.groupChat !== 'object') state.groupChat = {};
+      if (!state.groupChat[channelId] || typeof state.groupChat[channelId] !== 'object') state.groupChat[channelId] = {};
+      const box = state.groupChat[channelId];
+      box[item.id] = item;
+      writeLocal('groupChat');
+      if (bc) { try { bc.postMessage({ coll: 'groupChat', id: channelId, item: Object.assign({}, box) }); } catch (e) { /* 무시 */ } }
+      fbPut('groupChat/' + channelId + '/' + item.id, item);
+      /* 방마다 MAX_GROUP_MSG 개만 남긴다 — 오래된 말풍선부터 지운다 */
+      const keys = Object.keys(box).sort(function (a, b) { return (box[a].ts || 0) - (box[b].ts || 0); });
+      while (keys.length > MAX_GROUP_MSG) {
+        const k = keys.shift();
+        delete box[k];
+        writeLocal('groupChat');
+        fbPut('groupChat/' + channelId + '/' + k, null);
+      }
+      emit();
+      return item;
+    },
+    clearGroupChat: function (channelId) {
+      if (state.groupChat) delete state.groupChat[channelId];
+      writeLocal('groupChat');
+      if (bc) { try { bc.postMessage({ coll: 'groupChat', id: channelId, gone: true }); } catch (e) { /* 무시 */ } }
+      fbPut('groupChat/' + channelId, null);
+      emit();
+    }
   };
 })();
 
@@ -744,6 +810,8 @@ async function callAI(history, seatId, opts) {
   const model = ai.model || seat.model;
   const sys = opts.sys || seat.sys;
   const maxTok = opts.maxTokens || 600;
+  /* 단톡방 '⏹ 중단'처럼 부르는 쪽이 요청을 끊을 수 있게 신호를 받는다(없으면 그대로) */
+  const sig = opts.signal || undefined;
 
   if (seat.id === 'gemini') {
     /* gemini 3 계열은 본문을 쓰기 전에 사고(thinking) 토큰을 먼저 쓴다.
@@ -776,7 +844,8 @@ async function callAI(history, seatId, opts) {
         r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mdl) + ':generateContent?key=' + encodeURIComponent(ai.key), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body)
+          body: JSON.stringify(body),
+          signal: sig
         });
         d = await r.json().catch(function () { return {}; });
         /* thinkingConfig 를 모르는 모델이 400 을 내면 그 필드만 빼고 한 번 더 */
@@ -853,7 +922,8 @@ async function callAI(history, seatId, opts) {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + ai.key
           },
-          body: JSON.stringify(body)
+          body: JSON.stringify(body),
+          signal: sig
         });
         d = await r.json().catch(function () { return {}; });
         /* reasoning_effort 를 모르는 모델이 400 을 내면 그 필드만 빼고 한 번 더 */
@@ -906,7 +976,8 @@ async function callAI(history, seatId, opts) {
       'anthropic-version': '2023-06-01',
       'anthropic-dangerous-direct-browser-access': 'true'
     },
-    body: JSON.stringify({ model: model, max_tokens: maxTok, system: sys, messages: history })
+    body: JSON.stringify({ model: model, max_tokens: maxTok, system: sys, messages: history }),
+    signal: sig
   });
   const d = await r.json().catch(function () { return {}; });
   if (!r.ok) throw new Error(errText(d) || ('Anthropic HTTP ' + r.status));
@@ -2339,11 +2410,22 @@ var Stage = (function () {
 /* ------------------------------ 화면 ------------------------------ */
 
 const App = (function () {
-  let state = { chat: {}, board: {}, memos: {}, meetings: {}, pickles: {}, tokens: {} };
+  let state = { chat: {}, board: {}, memos: {}, meetings: {}, pickles: {}, tokens: {}, groupChat: {} };
   let mode = 'local';
   let active = loadActive();
   let aiBusy = {};
   let chatPinned = true;
+
+  /* --- 💬 단톡방 상태 --- */
+  let gcChannel = loadGcChannel();
+  let gcTargets = loadGcTargets();     /* { gemini:false } 처럼 명시로 끈 자리만 false, 없는 칸은 참여 */
+  let gcBusy = false;                  /* 전하 한 줄에 신하들이 차례대로 답하는 중 */
+  let gcAbort = false;
+  let gcTypingSeat = '';               /* '입력 중...' 을 띄울 신하 */
+  let gcAbortCtl = null;
+  let gcWake = null;                   /* 간격 기다리기를 중단 때 곧 깨운다 */
+  let gcPinned = true;
+  let gcLastSync = '';
 
   function boot() {
     migrateAI();
@@ -2572,6 +2654,7 @@ const App = (function () {
     const boards = boardList();
     if (id === 'throne') return boards.filter(function (b) { return b.status === 'open'; }).length;
     if (id === 'jiphyeonjeon') return Object.keys(state.meetings).length;
+    if (id === 'groupchat') return 0;
     return boards.filter(function (b) { return b.status !== 'done'; }).length;
   }
 
@@ -2602,6 +2685,7 @@ const App = (function () {
     if (active === 'throne') { renderDesk(); renderChat(); }
     if (active === 'jiphyeonjeon') renderMeeting();
     if (active === 'library') renderLibrary();
+    if (active === 'groupchat') renderGroupChat();
   }
 
   /* --- 서식(템플릿) --- */
@@ -2647,6 +2731,32 @@ const App = (function () {
         '<div id="meetNow"></div>' +
         '<h3 class="sec-title">근래의 회의록</h3>' +
         '<div class="meet-list" id="meetList"></div>' +
+        '</div>';
+    }
+    if (id === 'groupchat') {
+      return '' +
+        '<div class="gc">' +
+        '<div class="gc-top">' +
+          '<div class="gc-channels" id="gcChannels" role="tablist" aria-label="단톡방 채널"></div>' +
+          '<div class="gc-meta">' +
+            '<span class="gc-save" id="gcSaveBadge">…</span>' +
+            '<span class="gc-note">도승지 요 · 영의정 소신은 피클 비서라 자동으로 답하지 않소 — 📋 대화 요약 복사로 전해 주시오</span>' +
+          '</div>' +
+          '<div class="gc-tools">' +
+            '<button type="button" class="gc-tool" data-gc="copy">📋 대화 요약 복사</button>' +
+            '<button type="button" class="gc-tool" data-gc="export">⬇ 내보내기(.txt)</button>' +
+            '<button type="button" class="gc-tool danger" data-gc="clear">🗑 대화 비우기</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="gc-list" id="gcList"></div>' +
+        '<div class="gc-compose">' +
+          '<div class="gc-targets" id="gcTargets" role="group" aria-label="답할 신하 고르기"></div>' +
+          '<form class="gc-form" id="gcForm" autocomplete="off">' +
+            '<textarea id="gcInput" rows="1" maxlength="1000" placeholder="메시지를 입력하시오… (Enter 전송 · Shift+Enter 줄바꿈)"></textarea>' +
+            '<button type="button" class="gc-stop" id="gcStop" hidden>⏹ 중단</button>' +
+            '<button type="submit" class="gc-send" id="gcSend">전송</button>' +
+          '</form>' +
+        '</div>' +
         '</div>';
     }
     return '' +
@@ -2810,6 +2920,326 @@ const App = (function () {
     }
     aiBusy = {};
     renderChat();
+  }
+
+  /* ======================= 💬 단톡방 ======================= */
+  function loadGcChannel() {
+    try {
+      const v = localStorage.getItem(GC_PREFIX + 'channel');
+      if (v && GROUP_CHANNEL_MAP[v]) return v;
+    } catch (e) { /* 무시 */ }
+    return GROUP_CHANNELS[0].id;
+  }
+  function saveGcChannel() {
+    try { localStorage.setItem(GC_PREFIX + 'channel', gcChannel); } catch (e) { /* 무시 */ }
+  }
+  function loadGcTargets() {
+    try {
+      const o = JSON.parse(localStorage.getItem(GC_PREFIX + 'targets') || 'null');
+      return (o && typeof o === 'object') ? o : {};
+    } catch (e) { return {}; }
+  }
+  function saveGcTargets() {
+    try { localStorage.setItem(GC_PREFIX + 'targets', JSON.stringify(gcTargets)); } catch (e) { /* 무시 */ }
+  }
+  function gcConnectedIds() {
+    return GROUP_SEAT_ORDER.filter(function (id) { return hasKey(id); });
+  }
+  function gcSelectedIds() {
+    return gcConnectedIds().filter(function (id) { return gcTargets[id] !== false; });
+  }
+  function gcMsgs(chId) {
+    const box = (state.groupChat && state.groupChat[chId]) || {};
+    return Object.keys(box).map(function (k) { return Object.assign({ id: k }, box[k] || {}); })
+      .filter(function (m) { return m && typeof m.text === 'string' && m.text; })
+      .sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+  }
+  function gcWho(m) {
+    if (m.who === 'master') return { name: '전하', role: '', mark: '殿', color: '#b78a1e', master: true };
+    if (m.who === 'note') return { name: GROUP_NOTE.name, role: '', mark: GROUP_NOTE.mark, color: GROUP_NOTE.color, note: true };
+    const seat = GROUP_SEATS[m.who];
+    if (seat) return { name: seat.name, role: seat.role, mark: seat.mark, color: seat.color };
+    return { name: m.name || m.who || '신하', role: '', mark: m.mark || '·', color: m.color || '#6b5a45' };
+  }
+  function gcRowHtml(m) {
+    const p = gcWho(m);
+    if (p.master) {
+      return '<div class="gc-row me">' +
+        '<div class="gc-bubble-wrap">' +
+          '<div class="gc-meta-line"><span class="gc-who me">' + esc(p.name) + '</span><span class="gc-time">' + timeOf(m.ts) + '</span></div>' +
+          '<div class="gc-bubble me">' + esc(m.text) + '</div>' +
+        '</div></div>';
+    }
+    return '<div class="gc-row' + (p.note ? ' note' : '') + '" style="--c:' + esc(p.color) + '">' +
+      '<span class="gc-avatar" style="--c:' + esc(p.color) + '"><span>' + esc(p.mark) + '</span></span>' +
+      '<div class="gc-bubble-wrap">' +
+        '<div class="gc-meta-line">' +
+          '<span class="gc-badge" style="--c:' + esc(p.color) + '">' + esc(p.name) + '</span>' +
+          (p.role ? '<span class="gc-role">' + esc(p.role) + '</span>' : '') +
+          '<span class="gc-time">' + timeOf(m.ts) + '</span>' +
+        '</div>' +
+        '<div class="gc-bubble">' + esc(m.text) + '</div>' +
+      '</div></div>';
+  }
+  function gcTypingHtml() {
+    if (!gcTypingSeat) return '';
+    const s = GROUP_SEATS[gcTypingSeat];
+    if (!s) return '';
+    return '<div class="gc-row" style="--c:' + esc(s.color) + '">' +
+      '<span class="gc-avatar" style="--c:' + esc(s.color) + '"><span>' + esc(s.mark) + '</span></span>' +
+      '<div class="gc-bubble-wrap">' +
+        '<div class="gc-meta-line"><span class="gc-badge" style="--c:' + esc(s.color) + '">' + esc(s.name) + '</span>' +
+        '<span class="gc-role">' + esc(s.role) + '</span><span class="gc-typing-lbl">입력 중...</span></div>' +
+        '<div class="gc-bubble typing"><i></i><i></i><i></i></div>' +
+      '</div></div>';
+  }
+  function renderGroupChat() {
+    const list = $('#gcList');
+    if (!list) return;
+    if (!GROUP_CHANNEL_MAP[gcChannel]) gcChannel = GROUP_CHANNELS[0].id;
+    const ch = GROUP_CHANNEL_MAP[gcChannel];
+
+    /* 주제별 방 칩 */
+    const chBox = $('#gcChannels');
+    if (chBox) {
+      chBox.innerHTML = GROUP_CHANNELS.map(function (c) {
+        const n = gcMsgs(c.id).length;
+        return '<button type="button" class="gc-ch' + (c.id === gcChannel ? ' on' : '') + '" role="tab" aria-selected="' + (c.id === gcChannel) +
+          '" data-gc-ch="' + esc(c.id) + '">' + esc(c.name) +
+          (n ? '<span class="gc-cnt">' + n + '</span>' : '') + '</button>';
+      }).join('');
+    }
+
+    /* 저장 상태 배지 */
+    const badge = $('#gcSaveBadge');
+    const sync = Store.groupSync();
+    if (badge) {
+      badge.className = 'gc-save ' + sync;
+      badge.textContent = sync === 'live' ? '● 실시간 저장 연결' : (sync === 'fail' ? '▲ 실시간 저장 끊김 · 이 브라우저에만 저장' : '● 이 브라우저에만 저장');
+    }
+    if (gcLastSync && gcLastSync !== sync && sync === 'fail') toast('실시간 저장에 닿지 못해 이 브라우저에만 저장하고 있사옵니다');
+    gcLastSync = sync;
+
+    /* 참여 대상 토글 칩 — 키 미연결 신하는 비활성 + 툴팁 "키 연결 시 참여" */
+    const tBox = $('#gcTargets');
+    if (tBox) {
+      const conn = gcConnectedIds();
+      const allOn = conn.length > 0 && conn.every(function (id) { return gcTargets[id] !== false; });
+      let html = '<span class="gc-tlab">답할 신하</span>';
+      html += '<button type="button" class="gc-tchip' + (allOn ? ' on' : '') + '" data-gc-t="all" aria-pressed="' + allOn + '"' +
+        (conn.length ? '' : ' disabled') + '>전체</button>';
+      GROUP_SEAT_ORDER.forEach(function (id) {
+        const s = GROUP_SEATS[id];
+        const on = hasKey(id);
+        const pressed = on && gcTargets[id] !== false;
+        const chip = '<button type="button" class="gc-tchip' + (pressed ? ' on' : '') + '" data-gc-t="' + id + '" aria-pressed="' + pressed + '"' +
+          (on ? '' : ' disabled') + '>' + esc(s.short) + (on ? '' : ' 🔒') + '</button>';
+        html += on ? chip : '<span class="gc-tchip-wrap" title="키 연결 시 참여">' + chip + '</span>';
+      });
+      tBox.innerHTML = html;
+    }
+
+    /* 말풍선 + '입력 중...' */
+    const msgs = gcMsgs(gcChannel);
+    let html = '';
+    if (!msgs.length) {
+      const conn = gcConnectedIds();
+      html = '<div class="gc-empty">' +
+        '<b>' + esc(ch.name) + '</b> 방이 비어 있사옵니다.<br>' +
+        (conn.length
+          ? '메시지를 보내면 ' + conn.map(function (id) { return esc(GROUP_SEATS[id].name); }).join(' · ') + ' 이(가) 차례로 답하옵니다.'
+          : 'AI 열쇠가 없사옵니다 — ⚙️ 설정 → AI 비서에 키를 넣으면 신하들이 답하옵니다.') +
+        '<br><span class="gc-empty-note">도승지 요 · 영의정 소신은 피클 비서라 자동으로 답하지 않소. 대화를 모아 [📋 대화 요약 복사]로 전해 주시오.</span>' +
+        '</div>';
+    } else {
+      html = msgs.map(gcRowHtml).join('');
+    }
+    html += gcTypingHtml();
+    list.innerHTML = html;
+    if (gcPinned) list.scrollTop = list.scrollHeight;
+
+    /* 중단·전송 단추 상태 */
+    const stop = $('#gcStop');
+    if (stop) stop.hidden = !gcBusy;
+    const send = $('#gcSend');
+    if (send) send.disabled = gcBusy;
+  }
+
+  function gcAutoGrow() {
+    const ta = $('#gcInput');
+    if (!ta) return;
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(ta.scrollHeight || 46, 120) + 'px';
+  }
+  function gcSleep(ms) {
+    return new Promise(function (resolve) {
+      let done = false;
+      const fin = function () { if (done) return; done = true; if (gcWake === fin) gcWake = null; resolve(); };
+      gcWake = fin;
+      setTimeout(fin, ms);
+    });
+  }
+  function stopGroupReply() {
+    if (!gcBusy) return;
+    gcAbort = true;
+    if (gcAbortCtl) { try { gcAbortCtl.abort(); } catch (e) { /* 무시 */ } }
+    if (gcWake) gcWake();
+    toast('신하들의 답을 멈추었사옵니다');
+  }
+
+  /* 앞선 말풍선을 맥락으로 — Gemini·Claude 는 user/assistant 가 번갈아야 받으므로
+     같은 역할이 이어지면 한 덩어리로 합치고, 맨 끝은 반드시 user(지금 차례 안내)로 끝낸다 */
+  function gcHistory(chId, seatId) {
+    const seat = GROUP_SEATS[seatId];
+    const msgs = gcMsgs(chId).filter(function (m) { return m.who !== 'note'; }).slice(-14);
+    const hist = [];
+    msgs.forEach(function (m) {
+      let role, content;
+      if (m.who === 'master') { role = 'user'; content = '전하: ' + m.text; }
+      else { role = 'assistant'; content = '[' + gcWho(m).name + '] ' + m.text; }
+      const last = hist[hist.length - 1];
+      if (last && last.role === role) last.content += '\n' + content;
+      else hist.push({ role: role, content: content });
+    });
+    const turn = '[지금은 ' + seat.name + '의 차례이옵니다. 앞선 말풍선을 읽고 전하와 다른 신하들의 말에 이어서, 세 문장 이내로 짧고 분명하게 답하시오. 이름은 앞에 달지 마시오.]';
+    if (!hist.length || hist[hist.length - 1].role !== 'user') hist.push({ role: 'user', content: turn });
+    else hist[hist.length - 1].content += '\n\n' + turn;
+    if (hist[0].role !== 'user') hist.unshift({ role: 'user', content: turn });
+    return hist;
+  }
+  function gcSystem(ch, seatId) {
+    const seat = GROUP_SEATS[seatId];
+    const base = (AI_SEATS[seatId] && AI_SEATS[seatId].sys) || '';
+    return base + '\n\n지금은 조선 궁궐 비서실 단톡방의 "' + ch.name + '" 방입니다. 방 주제: ' + ch.topic + '. ' +
+      '전하와 다른 신하들이 한 방에서 말풍선으로 대화합니다. 앞선 말풍선 중 전하의 마지막 말에 ' + seat.name + '으로서 이어서 답하되, 다른 신하가 한 말은 필요하면 짧게 짚어 보충하시오. ' +
+      '정중한 사극 어투("~하옵니다", "~소서")로 세 문장 이내, 200자 이내로 짧게. 목록 기호와 이모지는 꼭 필요할 때만. 자기 이름은 앞에 붙이지 마시오.';
+  }
+
+  async function sendGroupMsg(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return;
+    if (gcBusy) { toast('신하들이 답하는 중이옵니다 — ⏹ 중단을 누르거나 답이 끝나기를 기다리시오'); return; }
+    const ch = GROUP_CHANNEL_MAP[gcChannel] || GROUP_CHANNELS[0];
+    gcPinned = true;
+    Store.addGroupMsg(ch.id, { who: 'master', text: text });
+    renderGroupChat();
+
+    const connected = gcConnectedIds();
+    const selected = gcSelectedIds();
+    if (!connected.length) { toast('AI 열쇠가 없사옵니다 — ⚙️ 설정 → AI 비서에 제미나이·Muze·클로드 열쇠를 넣으시오'); return; }
+    if (!selected.length) { toast('답할 신하가 아무도 선택되지 않았사옵니다 — 입력칸 위 칩에서 고르시오'); return; }
+
+    gcBusy = true; gcAbort = false;
+    renderGroupChat();
+    try {
+      for (let i = 0; i < selected.length; i++) {
+        if (gcAbort) break;
+        const seatId = selected[i];
+        const seat = GROUP_SEATS[seatId];
+        gcShowTyping(seatId);
+        /* 차례로 — 앞사람 말풍선이 맥락에 올라온 뒤 다음 이가 말하도록 약 1~2초 숨을 고른다 */
+        if (i > 0) await gcSleep(1100 + Math.floor(Math.random() * 600));
+        if (gcAbort) break;
+        gcAbortCtl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        let reply = '';
+        try {
+          reply = await callAI(gcHistory(ch.id, seatId), seatId, {
+            sys: gcSystem(ch, seatId),
+            maxTokens: 420,
+            signal: gcAbortCtl ? gcAbortCtl.signal : undefined
+          });
+        } catch (err) {
+          if (gcAbort) break;
+          const msg = (err && err.message) ? err.message : '응답을 받지 못했사옵니다';
+          Store.addGroupMsg(ch.id, { who: 'note', text: '⚠️ ' + seat.name + '의 답을 얻지 못했사옵니다 — ' + msg });
+          toast(seat.name + ': ' + msg);
+        } finally {
+          gcAbortCtl = null;
+        }
+        if (gcAbort) break;
+        if (reply) {
+          Store.addGroupMsg(ch.id, { who: seatId, name: seat.name, mark: seat.mark, color: seat.color, text: reply, ai: true });
+        }
+        gcTypingSeat = '';
+        renderGroupChat();
+      }
+    } finally {
+      gcBusy = false; gcTypingSeat = ''; gcAbort = false; gcAbortCtl = null;
+      renderGroupChat();
+    }
+  }
+  function gcShowTyping(seatId) {
+    gcTypingSeat = seatId;
+    renderGroupChat();
+  }
+
+  /* 방 대화를 소신·요에게 붙여넣기 좋게 한 덩어리 글로 */
+  function gcSummaryText(chId) {
+    const ch = GROUP_CHANNEL_MAP[chId] || { name: chId };
+    const msgs = gcMsgs(chId).filter(function (m) { return m.who !== 'note'; });
+    const lines = ['[조선 궁궐 단톡방 · ' + ch.name + ' · ' + new Date().toLocaleString('ko-KR') + ']'];
+    msgs.forEach(function (m) {
+      lines.push(gcWho(m).name + ': ' + String(m.text || '').replace(/\n/g, '\n  '));
+    });
+    return lines.join('\n');
+  }
+  function gcCopy() {
+    const ch = GROUP_CHANNEL_MAP[gcChannel];
+    const n = gcMsgs(gcChannel).filter(function (m) { return m.who !== 'note'; }).length;
+    if (!n) { toast('복사할 대화가 없사옵니다'); return; }
+    const text = gcSummaryText(gcChannel);
+    copyText(text).then(function () {
+      toast('📋 ' + ch.name + ' 대화 ' + n + '개를 복사했사옵니다 — 소신·요에게 붙여넣으시오');
+    }).catch(function () {
+      window.prompt('아래 대화를 복사하시오', text);
+    });
+  }
+  function gcExport(chId) {
+    const ch = GROUP_CHANNEL_MAP[chId] || { name: chId };
+    const msgs = gcMsgs(chId);
+    if (!msgs.length) { toast('내보낼 대화가 없사옵니다'); return; }
+    const text = gcSummaryText(chId) + '\n\n— 위 대화를 읽고 의견을 주시오.\n';
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const href = URL.createObjectURL(blob);
+    const d = new Date();
+    const ymd = d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
+    const name = '단톡방_' + String(ch.name).replace(/^#/, '').replace(/\s+/g, '_') + '_' + ymd + '.txt';
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(href); }, 1500);
+    toast('⬇ ' + name + ' 로 내보냈사옵니다');
+  }
+  function gcClear(chId) {
+    const ch = GROUP_CHANNEL_MAP[chId] || { name: chId };
+    const n = gcMsgs(chId).length;
+    if (!n) { toast('이미 비어 있는 방이옵니다'); return; }
+    if (!window.confirm('「' + ch.name + '」 방의 대화 ' + n + '개를 모두 지웁니다. 되돌릴 수 없소. 계속하시겠습니까?')) return;
+    Store.clearGroupChat(chId);
+    toast('「' + ch.name + '」 방을 비웠사옵니다');
+    renderGroupChat();
+  }
+  function setGcChannel(id) {
+    if (!GROUP_CHANNEL_MAP[id]) return;
+    gcChannel = id;
+    gcPinned = true;
+    saveGcChannel();
+    renderGroupChat();
+  }
+  function toggleGcTarget(id) {
+    if (id === 'all') {
+      const conn = gcConnectedIds();
+      const allOn = conn.length > 0 && conn.every(function (sid) { return gcTargets[sid] !== false; });
+      conn.forEach(function (sid) { gcTargets[sid] = !allOn; });
+    } else if (GROUP_SEATS[id]) {
+      if (!hasKey(id)) { toast('키 연결 시 참여 — ⚙️ 설정 → AI 비서'); return; }
+      gcTargets[id] = !(gcTargets[id] !== false);
+    } else return;
+    saveGcTargets();
+    renderGroupChat();
   }
 
   /* --- 어전 어명에 대한 신하의 즉시 회신 --- */
@@ -3971,6 +4401,7 @@ const App = (function () {
     renderTabs();
     renderPanelHead();
     $('#panelBody').innerHTML = template(id);
+    if (id === 'groupchat') gcPinned = true;
     renderPanelData();
     renderStage();
     renderBadge();
@@ -3994,6 +4425,20 @@ const App = (function () {
         }
         return;
       }
+      /* 💬 단톡방 — 방 전환 · 참여 대상 토글 · 복사/내보내기/비우기 · 중단 */
+      const gcChBtn = t.closest('[data-gc-ch]');
+      if (gcChBtn) { setGcChannel(gcChBtn.getAttribute('data-gc-ch')); return; }
+      const gcTChip = t.closest('[data-gc-t]');
+      if (gcTChip) { if (!gcTChip.disabled) toggleGcTarget(gcTChip.getAttribute('data-gc-t')); return; }
+      const gcTool = t.closest('[data-gc]');
+      if (gcTool) {
+        const ga = gcTool.getAttribute('data-gc');
+        if (ga === 'copy') gcCopy();
+        else if (ga === 'export') gcExport(gcChannel);
+        else if (ga === 'clear') gcClear(gcChannel);
+        return;
+      }
+      if (t.id === 'gcStop') { stopGroupReply(); return; }
       const act = t.closest('[data-action]');
       if (act) {
         const a = act.getAttribute('data-action');
@@ -4093,7 +4538,25 @@ const App = (function () {
     body.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && e.target.hasAttribute && e.target.hasAttribute('data-name')) {
         e.target.blur();
+        return;
       }
+      /* 💬 단톡방 — Enter 전송 · Shift+Enter 줄바꿈.
+         한글 조합 중 Enter(isComposing·229)는 글자 확정이므로 보내지 않는다. */
+      if (e.target && e.target.id === 'gcInput' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+        e.preventDefault();
+        const input = $('#gcInput');
+        const raw = input ? input.value.trim() : '';
+        if (!raw) return;
+        if (gcBusy) { toast('신하들이 답하는 중이옵니다 — ⏹ 중단을 누르거나 답이 끝나기를 기다리시오'); return; }
+        input.value = '';
+        gcAutoGrow();
+        chatPinned = true;
+        sendGroupMsg(raw);
+      }
+    });
+
+    body.addEventListener('input', function (e) {
+      if (e.target && e.target.id === 'gcInput') gcAutoGrow();
     });
 
     body.addEventListener('submit', function (e) {
@@ -4137,6 +4600,17 @@ const App = (function () {
         input.value = '';
         return;
       }
+      if (f.id === 'gcForm') {
+        const input = $('#gcInput');
+        const raw = input ? input.value.trim() : '';
+        if (!raw) return;
+        if (gcBusy) { toast('신하들이 답하는 중이옵니다 — ⏹ 중단을 누르거나 답이 끝나기를 기다리시오'); return; }
+        input.value = '';
+        gcAutoGrow();
+        chatPinned = true;
+        sendGroupMsg(raw);
+        return;
+      }
       if (f.id === 'meetForm') {
         const input = $('#meetInput');
         const v = input.value.trim();
@@ -4169,6 +4643,10 @@ const App = (function () {
       if (e.target && e.target.id === 'chatList') {
         const el = e.target;
         chatPinned = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+      }
+      if (e.target && e.target.id === 'gcList') {
+        const el = e.target;
+        gcPinned = el.scrollHeight - el.scrollTop - el.clientHeight < 70;
       }
     }, true);
   }
@@ -4244,6 +4722,8 @@ const App = (function () {
     }
     const hint = $('#hallHint');
     if (hint) hint.textContent = hallHint();
+    /* 단톡방을 보고 있으면 열쇠 자동 연결 직후 참여 칩(활성/잠금)을 바로 맞춘다 */
+    if (active === 'groupchat') renderGroupChat();
   }
 
   function openSettings() {

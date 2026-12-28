@@ -6,7 +6,7 @@
  *  - 아이콘·이미지 같은 정적 자산만 캐시 우선(오프라인에서도 아이콘은 뜨게).
  *  - Firebase·AI API·폰트 등 바깥 주소는 손대지 않고 그대로 통과시킨다.
  */
-const CACHE = 'joseon-office-key1';
+const CACHE = 'joseon-office-gc1';
 const SHELL = [
   './',
   './index.html',
