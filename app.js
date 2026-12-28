@@ -2564,7 +2564,11 @@ const App = (function () {
   /* --- 공통 렌더 --- */
   function pickles() {
     return PICKLE_DEFAULTS.map(function (d) {
-      return state.pickles[d.id] || d;
+      const cur = state.pickles[d.id];
+      if (!cur) return d;
+      /* 다른 곳에서 PATCH 로 넣은 명부에 id 가 빠져 있으면(예: 도승지 요) 기본 자리 id 를 채운다 —
+         무대 스프라이트가 undefined.png 를 찾던 404 방지 */
+      return cur.id ? cur : Object.assign({}, cur, { id: d.id });
     });
   }
   /* 명부·보드에 남은 옛 게스트(재이·시운)의 이름도 읽힌다 */
