@@ -713,7 +713,7 @@
 
   .gc-list{height:min(50vh,460px);min-height:240px;overflow-y:auto;padding:14px 14px 10px;display:flex;flex-direction:column;gap:13px;
     background:linear-gradient(180deg,#fbf3e2,#f6ead3);scroll-behavior:smooth}
-  .gc-row{display:flex;gap:8px;align-items:flex-start;min-width:0}
+  .gc-row{flex:0 0 auto;display:flex;gap:8px;align-items:flex-start;min-width:0}
   .gc-row.me{justify-content:flex-end}
   .gc-avatar{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.92rem;color:#fff9ec;
     background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.45),rgba(255,255,255,0) 55%),var(--c,#6b5a45);
@@ -737,6 +737,7 @@
   .gc-who.me{font-size:.71rem;font-weight:800;color:#5f3a04;background:linear-gradient(180deg,#fbe6b0,#f2cf72);
     border:1.5px solid #c08d22;border-radius:999px;padding:2px 10px}
   .gc-row.note .gc-bubble{background:#f0ebe0;color:#3a2e20;border-color:rgba(91,63,41,.3);border-left:4px solid #1e3a5f;font-size:.82rem}
+  .gc-bubble b{font-weight:800;color:#1a0f08}
   .gc-bubble.typing{display:inline-flex;gap:4px;align-items:center;padding:12px 14px}
   .gc-bubble.typing i{width:6px;height:6px;border-radius:50%;background:#8a5a1e;animation:blink 1.2s infinite}
   .gc-bubble.typing i:nth-child(2){animation-delay:.18s}
@@ -834,11 +835,12 @@
   .gc-debate:disabled{opacity:.5;cursor:not-allowed}
   .gc-debate-hint{flex:1 1 auto;min-width:0;font-size:.68rem;font-weight:700;color:#46331e;line-height:1.4}
 
-  .gc-round-div{display:flex;align-items:center;gap:8px;margin:2px 0 0}
+  .gc-round-div{flex:0 0 auto;display:flex;align-items:center;gap:8px;margin:2px 0 0}
   .gc-round-div::before,.gc-round-div::after{content:"";flex:1 1 auto;border-top:1.5px dashed rgba(163,93,20,.55)}
   .gc-round-div span{flex:0 0 auto;font-size:.74rem;font-weight:800;color:#5a3207;background:#ffe9b8;border:1.5px solid #c27a12;border-radius:999px;padding:2px 11px;white-space:nowrap}
 
-  .gc-card{width:100%;border-radius:13px;overflow:hidden;box-shadow:0 3px 12px rgba(74,47,22,.18);border:2px solid #8a5a1e;background:#fffaf0}
+  /* flex 목록(.gc-list) 안에서 카드가 shrunken(4px) 되지 않게 flex:0 0 auto — overflow:hidden 이면 min-height 가 0 이 된다 */
+  .gc-card{flex:0 0 auto;width:100%;border-radius:13px;overflow:hidden;box-shadow:0 3px 12px rgba(74,47,22,.18);border:2px solid #8a5a1e;background:#fffaf0}
   .gc-card-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:9px 12px;font-size:.82rem;font-weight:800}
   .gc-card-head .gc-card-by{margin-left:auto;font-size:.68rem;font-weight:700;opacity:.95}
   .gc-card.brief{border-color:#c9971e}
@@ -1104,7 +1106,7 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="assets/floor-sun.js?v=20261204single1"></script>
-<script src="app.js?v=20261228gc3"></script>
+<script src="app.js?v=20261228gc4"></script>
 <script>
 /* 홈 화면에 앱처럼 설치(PWA) — 서비스워커 등록 */
 if ('serviceWorker' in navigator) {

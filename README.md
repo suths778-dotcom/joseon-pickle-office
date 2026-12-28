@@ -192,7 +192,7 @@
   - `좌의정 클로드🔒` — 전환율·수익 구조 검증(키 연결 시 활성)
 - `💾 업무분장 저장` → Firebase `office/groupChatRoles.json` (`{ updatedAt, roles: { sosin, gemini, muze, doseungji, claude } }`) 에 PUT, 실패·한지 모드면 `localStorage`(`josen.office.v1.groupChatRoles`) 폴백. DB에 저장된 적이 없으면 앱이 붙을 때 기본값을 한 번 올려 둡니다.
 - 조율 프롬프트의 신하별 역할과 3R 합의 카드 표는 이 업무분장을 따릅니다.
-- 캐시 버전: `?v=20261228gc3` · 서비스워커 `joseon-office-gc3` (매니페스트 `start_url` 도 `?v=20261228gc3`).
+- 캐시 버전: `?v=20261228gc4` · 서비스워커 `joseon-office-gc4` (매니페스트 `start_url` 도 `?v=20261228gc3`).
 
 ## 2. 바로 쓰기
 

@@ -3041,6 +3041,10 @@ const App = (function () {
     if (seat) return { name: seat.name, role: seat.role, mark: seat.mark, color: seat.color };
     return { name: m.name || m.who || '신하', role: '', mark: m.mark || '·', color: m.color || '#6b5a45' };
   }
+  /* 말풍선 안의 **굵게** 표시만 <b> 로 살려 준다 (먼저 esc 한 글자에만 적용 — 다른 태그는 만들지 않는다) */
+  function gcFmt(text) {
+    return esc(text).replace(/\*\*([^*\n]+?)\*\*/g, '<b>$1</b>');
+  }
   function gcRowHtml(m) {
     if (m.kind === 'brief') return gcBriefCardHtml(m);
     if (m.kind === 'consensus') return gcConsensusCardHtml(m);
@@ -3060,7 +3064,7 @@ const App = (function () {
           (p.role ? '<span class="gc-role">' + esc(p.role) + '</span>' : '') +
           '<span class="gc-time">' + timeOf(m.ts) + '</span>' +
         '</div>' +
-        '<div class="gc-bubble">' + esc(m.text) + '</div>' +
+        '<div class="gc-bubble">' + gcFmt(m.text) + '</div>' +
       '</div></div>';
   }
   function gcTypingHtml() {
@@ -3573,7 +3577,7 @@ const App = (function () {
     const bySeat = m.by && GROUP_SEATS[m.by] ? GROUP_SEATS[m.by].name : '신하';
     const head = '<div class="gc-card-head"><span>🔥</span><b>최종 합의 1안</b><span class="gc-card-by">의견 조율 3R · ' + esc(bySeat) + ' 정리 · ' + timeOf(m.ts) + '</span></div>';
     if (!p.matched && !p.conclusion && !Object.keys(p.roles).length) {
-      return '<div class="gc-card consensus">' + head + '<div class="gc-cons-body"><p class="gc-cons-raw">' + esc(m.text || '') + '</p></div></div>';
+      return '<div class="gc-card consensus">' + head + '<div class="gc-cons-body"><p class="gc-cons-raw">' + gcFmt(m.text || '') + '</p></div></div>';
     }
     let rows = '';
     GC_ROLE_ORDER.forEach(function (rid) {
