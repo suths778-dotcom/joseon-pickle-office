@@ -14,19 +14,40 @@ const ROOMS = [
   { id: 'throne',       hanja: '御殿',   name: '어전',   sub: '전하 ↔ 다섯 신하 · 어명',    note: '어명과 대화가 오가는 곳' },
   { id: 'jiphyeonjeon', hanja: '集賢殿', name: '집현전', sub: '정승·대제학 회의 · 통합 의견', note: '정승과 대제학이 머리를 맞대는 곳' },
   { id: 'library',      hanja: '弘文館', name: '홍문관', sub: '비서실 · 일감 · 상소문',      note: '일과 기록을 쌓는 곳' },
-  { id: 'groupchat',    hanja: '群聊',   name: '단톡방', short: '💬 단톡방', sub: '주제별 방 4개 · 카톡형 실시간 대화', note: '여러 신하가 한 방에서 이어서 말하는 곳' }
+  { id: 'groupchat',    hanja: '群聊',   name: '단톡방', short: '💬 단톡방', sub: '주제별 방 5개 · 의견 조율 → 최종 1안', note: '여러 신하가 한 방에서 이어서 말하고 조율하는 곳' }
 ];
 const ROOM_MAP = {};
 ROOMS.forEach(function (r) { ROOM_MAP[r.id] = r; });
 
-/* 💬 단톡방 — 주제별 방 4개. 실시간 DB 경로는 office/groupChat/{channelId}
-   (channelId 는 Firebase 키라 #·공백 없이 영문으로 둔다) */
+/* 💬 단톡방 — 주제별 방 5개. 실시간 DB 경로는 office/groupChat/{channelId}
+   (channelId 는 Firebase 키라 #·공백 없이 영문으로 둔다)
+   2026-12-28 gc3: 맨 앞에 #아침-편집회의 추가 — 매일 아침 영의정 소신이 조사해 온 팩트를
+   놓고 1R 각자 의견 → 2R 동의·반대·보완 → 3R 최종 합의 1안으로 조율하는 방. */
 const GROUP_CHANNELS = [
+  { id: 'morning', name: '#아침-편집회의',   topic: '매일 아침 영의정 소신이 조사해 온 팩트(날씨·4채널 수치·오늘자 기사)를 놓고 신하들이 각자 의견·동의·반대·보완을 거쳐 최종 1안까지 조율하는 방' },
   { id: 'all',    name: '#전체회의',        topic: '전체 신하가 한데 모여 무엇이든 의논하는 방' },
   { id: 'x',      name: '#X-속보',          topic: 'X(트위터) 실시간 속보·트렌드·여론 반응을 빠르게 공유하는 방' },
   { id: 'blog',   name: '#블로그-생존전략', topic: '수익형 블로그(티스토리·네이버 등) 생존 전략과 유입·체류·광고를 논하는 방' },
   { id: 'funnel', name: '#쿠팡-퍼널',       topic: '유튜브·틱톡·인스타·스레드에서 쿠팡 파트너스로 이어지는 전환 퍼널을 짜는 방' }
 ];
+
+/* 신하별 업무분장 — 기본값(다섯 자리). 수정 저장 시 office/groupChatRoles.json 에 반영된다.
+   브라우저 AI(제미나이·Muze·클로드)뿐 아니라 피클 비서(소신·요)까지 다섯 자리의 역할을 적는다. */
+const GROUP_ROLE_DEFAULTS = [
+  { id: 'sosin',     name: '영의정 소신',            mark: 'ㄱ', color: '#a3261d', duty: '매일 아침 실시간 검색·오늘자 기사·4채널 수치 실측 조사' },
+  { id: 'gemini',    name: '우의정 제미나이',         mark: '우', color: '#2563eb', duty: '첫 3초 훅·포맷·조회수 전략 + 기획' },
+  { id: 'muze',      name: '대제학 Muze',            mark: '뮤', color: '#0e7f6d', duty: '반대 의견·리스크 점검(AI티·과장·저품질) + 2줄 문구' },
+  { id: 'doseungji', name: '도승지 요 (@hyeoni606)', mark: '요', color: '#1e3a5f', duty: '합의된 1안 → 2장 카드뉴스·영상 제작 실행' },
+  { id: 'claude',    name: '좌의정 클로드',           mark: '좌', color: '#6d28d9', duty: '전환율·수익 구조 검증(키 연결 시 활성)' }
+];
+const GROUP_ROLE_MAP = {};
+GROUP_ROLE_DEFAULTS.forEach(function (r) { GROUP_ROLE_MAP[r.id] = r; });
+/* 의견 조율 3라운드 이름 — 말풍선 사이 구분선과 진행 배지에 쓴다 */
+const GC_DEBATE_ROUNDS = {
+  1: '1R · 각자 의견',
+  2: '2R · 동의·반대·보완',
+  3: '3R · 최종 합의 1안'
+};
 const GROUP_CHANNEL_MAP = {};
 GROUP_CHANNELS.forEach(function (c) { GROUP_CHANNEL_MAP[c.id] = c; });
 /* 단톡방에서 답하는 AI 신하 — 열쇠가 연결된 이만 참여한다(차례는 이 순서대로) */
@@ -74,7 +95,7 @@ const STATUS_LABEL = { working: '집무 중', idle: '대기', away: '외출' };
 const BOARD_LABEL = { open: '어명', doing: '진행', done: '완료' };
 
 const LS_PREFIX = 'josen.office.v1.';
-const COLLS = ['chat', 'board', 'memos', 'meetings', 'pickles', 'tokens', 'groupChat'];
+const COLLS = ['chat', 'board', 'memos', 'meetings', 'pickles', 'tokens', 'groupChat', 'groupChatRoles', 'morningBrief'];
 const CFG_KEY = 'josen.db.v1';
 const DEFAULT_DB_URL = 'https://joseon-pickle-office-default-rtdb.firebaseio.com';
 const AI_KEY = 'josen.ai.v1';
@@ -212,7 +233,7 @@ const Store = (function () {
   let poll = null;
   let sseOk = false;
 
-  function emptyState() { return { chat: {}, board: {}, memos: {}, meetings: {}, pickles: {}, tokens: {}, groupChat: {} }; }
+  function emptyState() { return { chat: {}, board: {}, memos: {}, meetings: {}, pickles: {}, tokens: {}, groupChat: {}, groupChatRoles: {}, morningBrief: {} }; }
   function snapshot() { return state; }
   function emit() {
     subs.forEach(function (fn) {
@@ -618,6 +639,10 @@ const Store = (function () {
       if (msg.mark) item.mark = String(msg.mark);
       if (msg.color) item.color = String(msg.color);
       if (msg.ai) item.ai = true;
+      /* gc3 — 의견 조율(라운드·합의 카드)·아침 조사 브리핑 카드도 같은 방에 쌓는다 */
+      ['kind', 'round', 'debateId', 'by', 'briefKey', 'brief'].forEach(function (k) {
+        if (typeof msg[k] !== 'undefined' && msg[k] !== null) item[k] = msg[k];
+      });
       if (!state.groupChat || typeof state.groupChat !== 'object') state.groupChat = {};
       if (!state.groupChat[channelId] || typeof state.groupChat[channelId] !== 'object') state.groupChat[channelId] = {};
       const box = state.groupChat[channelId];
@@ -642,6 +667,28 @@ const Store = (function () {
       if (bc) { try { bc.postMessage({ coll: 'groupChat', id: channelId, gone: true }); } catch (e) { /* 무시 */ } }
       fbPut('groupChat/' + channelId, null);
       emit();
+    },
+    /* 신하별 업무분장 — office/groupChatRoles.json 한 덩어리 (실패 시 localStorage 폴백) */
+    setGroupChatRoles: function (roles) {
+      const item = { updatedAt: nowMs(), roles: roles || {} };
+      state.groupChatRoles = item;
+      writeLocal('groupChatRoles');
+      fbPut('groupChatRoles', item);
+      emit();
+      return item;
+    },
+    /* 오늘 조사 — office/morningBrief.json 을 지금 다시 읽어 state 에 담는다 (SSE 갱신이 늦을 때 대비) */
+    refreshMorningBrief: async function () {
+      if (mode !== 'fb') return null;
+      const r = await fetch(fbUrl('morningBrief'), { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const v = await r.json();
+      if (v && typeof v === 'object') {
+        state.morningBrief = v;
+        writeLocal('morningBrief');
+        emit();
+      }
+      return v;
     }
   };
 })();
@@ -2410,7 +2457,7 @@ var Stage = (function () {
 /* ------------------------------ 화면 ------------------------------ */
 
 const App = (function () {
-  let state = { chat: {}, board: {}, memos: {}, meetings: {}, pickles: {}, tokens: {}, groupChat: {} };
+  let state = { chat: {}, board: {}, memos: {}, meetings: {}, pickles: {}, tokens: {}, groupChat: {}, groupChatRoles: {}, morningBrief: {} };
   let mode = 'local';
   let active = loadActive();
   let aiBusy = {};
@@ -2426,6 +2473,13 @@ const App = (function () {
   let gcWake = null;                   /* 간격 기다리기를 중단 때 곧 깨운다 */
   let gcPinned = true;
   let gcLastSync = '';
+  /* --- gc3: 의견 조율 · 아침 조사 · 업무분장 --- */
+  let gcDebating = false;              /* 🔥 조율→1안 3라운드 진행 중 */
+  let gcDebateStep = '';               /* 진행 배지에 띄울 글 (예: 1R 각자 의견 · 우의정 제미나이) */
+  let gcTypingLbl = '';                /* '입력 중...' 대신 띄울 라벨 */
+  let gcPasteOpen = false;             /* 오늘 조사 직접 붙여넣기 칸 펼침 */
+  let gcManualBrief = loadGcManualBrief();
+  let gcRolesEditDirty = {};
 
   function boot() {
     migrateAI();
@@ -2450,6 +2504,8 @@ const App = (function () {
       Store.connect(saved).then(function () {
         /* 실시간 DB에 붙었으면 정승·대제학의 열쇠를 DB에서 자동으로 가져온다 */
         pullAiKeysFromRemote();
+        /* 신하별 업무분장이 아직 DB에 없으면 기본값을 한 번 올려 둔다 */
+        ensureGcRoles();
       }).catch(function () {
         Store.useLocal();
         toast('실시간 DB에 닿지 못했습니다. 한지 모드로 시작합니다.');
@@ -2740,20 +2796,42 @@ const App = (function () {
           '<div class="gc-channels" id="gcChannels" role="tablist" aria-label="단톡방 채널"></div>' +
           '<div class="gc-meta">' +
             '<span class="gc-save" id="gcSaveBadge">…</span>' +
+            '<span class="gc-debate-status" id="gcDebateStatus" role="status" aria-live="polite" hidden></span>' +
             '<span class="gc-note">도승지 요 · 영의정 소신은 피클 비서라 자동으로 답하지 않소 — 📋 대화 요약 복사로 전해 주시오</span>' +
           '</div>' +
           '<div class="gc-tools">' +
+            '<button type="button" class="gc-tool brief" data-gc="brief">🌅 오늘 조사 불러오기</button>' +
             '<button type="button" class="gc-tool" data-gc="copy">📋 대화 요약 복사</button>' +
             '<button type="button" class="gc-tool" data-gc="export">⬇ 내보내기(.txt)</button>' +
             '<button type="button" class="gc-tool danger" data-gc="clear">🗑 대화 비우기</button>' +
           '</div>' +
+          '<div class="gc-paste" id="gcBriefPaste" hidden>' +
+            '<p>오늘 조사(office/morningBrief.json)가 아직 없거나 오프라인이옵니다 — 오늘의 아침 조사 내용을 아래에 붙여넣고 <b>[적용]</b>을 누르시오.</p>' +
+            '<textarea id="gcBriefPasteText" rows="4" placeholder="예) 날씨: 화곡 -2°C · 성수 -1°C … / 4채널: … / 오늘자 기사: …"></textarea>' +
+            '<div class="gc-paste-row">' +
+              '<button type="button" class="gc-paste-btn" data-gc="brief-apply">적용 — #아침-편집회의에 올리기</button>' +
+              '<button type="button" class="gc-paste-btn ghost" data-gc="brief-cancel">닫기</button>' +
+            '</div>' +
+          '</div>' +
         '</div>' +
+        '<details class="gc-roles" id="gcRoles">' +
+          '<summary><span>📋 신하별 업무분장</span><span class="gc-roles-sub" id="gcRolesSub">다섯 자리 · 눌러서 편집</span></summary>' +
+          '<div class="gc-roles-body" id="gcRolesBody"></div>' +
+          '<div class="gc-roles-foot">' +
+            '<button type="button" class="gc-roles-save" data-gc="roles-save">💾 업무분장 저장</button>' +
+            '<span class="gc-roles-hint">저장하면 office/groupChatRoles.json 에 반영 (오프라인이면 이 브라우저에만)</span>' +
+          '</div>' +
+        '</details>' +
         '<div class="gc-list" id="gcList"></div>' +
         '<div class="gc-compose">' +
           '<div class="gc-targets" id="gcTargets" role="group" aria-label="답할 신하 고르기"></div>' +
+          '<div class="gc-actions">' +
+            '<button type="button" class="gc-debate" id="gcDebate" title="의견 조율 → 최종 1안: 1R 각자 의견 → 2R 동의·반대·보완 → 3R 최종 합의 1안">🔥 조율→1안</button>' +
+            '<span class="gc-debate-hint">1R 각자 의견 → 2R 동의·반대·보완 → 3R 최종 합의 1안 (아침 조사 팩트 위에서만)</span>' +
+            '<button type="button" class="gc-stop" id="gcStop" hidden>⏹ 중단</button>' +
+          '</div>' +
           '<form class="gc-form" id="gcForm" autocomplete="off">' +
             '<textarea id="gcInput" rows="1" maxlength="1000" placeholder="메시지를 입력하시오…" title="Enter 전송 · Shift+Enter 줄바꿈" aria-label="단톡방 메시지 입력 (Enter 전송, Shift+Enter 줄바꿈)"></textarea>' +
-            '<button type="button" class="gc-stop" id="gcStop" hidden>⏹ 중단</button>' +
             '<button type="submit" class="gc-send" id="gcSend">전송</button>' +
           '</form>' +
         '</div>' +
@@ -2957,11 +3035,15 @@ const App = (function () {
   function gcWho(m) {
     if (m.who === 'master') return { name: '전하', role: '', mark: '殿', color: '#b78a1e', master: true };
     if (m.who === 'note') return { name: GROUP_NOTE.name, role: '', mark: GROUP_NOTE.mark, color: GROUP_NOTE.color, note: true };
+    if (m.who === 'brief') return { name: '오늘의 아침 조사', role: '영의정 소신 조사', mark: '🌅', color: '#1e3a5f' };
+    if (m.who === 'consensus') return { name: '최종 합의 1안', role: '의견 조율 3R', mark: '결', color: '#a3261d' };
     const seat = GROUP_SEATS[m.who];
     if (seat) return { name: seat.name, role: seat.role, mark: seat.mark, color: seat.color };
     return { name: m.name || m.who || '신하', role: '', mark: m.mark || '·', color: m.color || '#6b5a45' };
   }
   function gcRowHtml(m) {
+    if (m.kind === 'brief') return gcBriefCardHtml(m);
+    if (m.kind === 'consensus') return gcConsensusCardHtml(m);
     const p = gcWho(m);
     if (p.master) {
       return '<div class="gc-row me">' +
@@ -2989,7 +3071,7 @@ const App = (function () {
       '<span class="gc-avatar" style="--c:' + esc(s.color) + '"><span>' + esc(s.mark) + '</span></span>' +
       '<div class="gc-bubble-wrap">' +
         '<div class="gc-meta-line"><span class="gc-badge" style="--c:' + esc(s.color) + '">' + esc(s.name) + '</span>' +
-        '<span class="gc-role">' + esc(s.role) + '</span><span class="gc-typing-lbl">입력 중...</span></div>' +
+        '<span class="gc-role">' + esc(s.role) + '</span><span class="gc-typing-lbl">' + esc(gcTypingLbl || '입력 중...') + '</span></div>' +
         '<div class="gc-bubble typing"><i></i><i></i><i></i></div>' +
       '</div></div>';
   }
@@ -3039,7 +3121,12 @@ const App = (function () {
       tBox.innerHTML = html;
     }
 
-    /* 말풍선 + '입력 중...' */
+    /* 신하별 업무분장 패널·붙여넣기 칸 */
+    renderGcRoles();
+    const pasteBox = $('#gcBriefPaste');
+    if (pasteBox) pasteBox.hidden = !gcPasteOpen;
+
+    /* 말풍선 + '입력 중...' — 조율 메시지 사이에는 라운드 구분선을 넣는다 */
     const msgs = gcMsgs(gcChannel);
     let html = '';
     if (!msgs.length) {
@@ -3049,20 +3136,38 @@ const App = (function () {
         (conn.length
           ? '메시지를 보내면 ' + conn.map(function (id) { return esc(GROUP_SEATS[id].name); }).join(' · ') + ' 이(가) 차례로 답하옵니다.'
           : 'AI 열쇠가 없사옵니다 — ⚙️ 설정 → AI 비서에 키를 넣으면 신하들이 답하옵니다.') +
-        '<br><span class="gc-empty-note">도승지 요 · 영의정 소신은 피클 비서라 자동으로 답하지 않소. 대화를 모아 [📋 대화 요약 복사]로 전해 주시오.</span>' +
+        (gcChannel === 'morning'
+          ? '<br><span class="gc-empty-note">먼저 <b>🌅 오늘 조사 불러오기</b>를 누르면 영의정 소신의 아침 조사가 이 방에 브리핑 카드로 올라오고, <b>🔥 조율→1안</b> 을 누르면 1R 각자 의견 → 2R 동의·반대·보완 → 3R 최종 합의 1안까지 자동으로 조율하옵니다.</span>'
+          : '<br><span class="gc-empty-note">도승지 요 · 영의정 소신은 피클 비서라 자동으로 답하지 않소. 대화를 모아 [📋 대화 요약 복사]로 전해 주시오.</span>') +
         '</div>';
     } else {
-      html = msgs.map(gcRowHtml).join('');
+      let prevRoundKey = '';
+      msgs.forEach(function (m) {
+        if (m.round && m.debateId) {
+          const rk = m.debateId + ':' + m.round;
+          if (rk !== prevRoundKey) { html += gcRoundDivHtml(m.round); prevRoundKey = rk; }
+        } else if (m.who === 'master') {
+          prevRoundKey = '';
+        }
+        html += gcRowHtml(m);
+      });
     }
     html += gcTypingHtml();
     list.innerHTML = html;
     if (gcPinned) list.scrollTop = list.scrollHeight;
 
-    /* 중단·전송 단추 상태 */
+    /* 중단·전송·조율 단추 상태와 진행 배지 */
     const stop = $('#gcStop');
     if (stop) stop.hidden = !gcBusy;
     const send = $('#gcSend');
     if (send) send.disabled = gcBusy;
+    const debateBtn = $('#gcDebate');
+    if (debateBtn) debateBtn.disabled = gcBusy;
+    const st = $('#gcDebateStatus');
+    if (st) {
+      st.hidden = !gcDebating;
+      if (gcDebating) st.textContent = gcDebateStep || '🔥 의견 조율 중…';
+    }
   }
 
   function gcAutoGrow() {
@@ -3084,7 +3189,7 @@ const App = (function () {
     gcAbort = true;
     if (gcAbortCtl) { try { gcAbortCtl.abort(); } catch (e) { /* 무시 */ } }
     if (gcWake) gcWake();
-    toast('신하들의 답을 멈추었사옵니다');
+    toast(gcDebating ? '⏹ 의견 조율을 멈추었사옵니다' : '신하들의 답을 멈추었사옵니다');
   }
 
   /* 앞선 말풍선을 맥락으로 — Gemini·Claude 는 user/assistant 가 번갈아야 받으므로
@@ -3179,6 +3284,16 @@ const App = (function () {
     const msgs = gcMsgs(chId).filter(function (m) { return m.who !== 'note'; });
     const lines = ['[조선 궁궐 단톡방 · ' + ch.name + ' · ' + new Date().toLocaleString('ko-KR') + ']'];
     msgs.forEach(function (m) {
+      if (m.kind === 'brief') {
+        lines.push('🌅 [오늘의 아침 조사 · ' + gcBriefDayLabel(m.brief || {}) + ']');
+        lines.push(String(m.text || ''));
+        return;
+      }
+      if (m.kind === 'consensus') {
+        lines.push('🔥 [최종 합의 1안 · ' + ((m.by && GROUP_SEATS[m.by]) ? GROUP_SEATS[m.by].name : '신하') + ' 정리]');
+        lines.push(String(m.text || ''));
+        return;
+      }
       lines.push(gcWho(m).name + ': ' + String(m.text || '').replace(/\n/g, '\n  '));
     });
     return lines.join('\n');
@@ -3240,6 +3355,498 @@ const App = (function () {
     } else return;
     saveGcTargets();
     renderGroupChat();
+  }
+
+  /* ======================= 💬 단톡방 gc3 — 업무분장 · 오늘 조사 · 의견 조율 → 최종 1안 ======================= */
+  function loadGcManualBrief() {
+    try {
+      const o = JSON.parse(localStorage.getItem(GC_PREFIX + 'manualBrief') || 'null');
+      return (o && typeof o === 'object' && o.text) ? o : null;
+    } catch (e) { return null; }
+  }
+  function todayIso() {
+    const d = new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function todayLabel() {
+    const d = new Date();
+    return todayIso() + ' (' + ['일', '월', '화', '수', '목', '금', '토'][d.getDay()] + ')';
+  }
+
+  /* --- 신하별 업무분장 (office/groupChatRoles.json) --- */
+  function gcRolesFull() {
+    const over = (state.groupChatRoles && state.groupChatRoles.roles && typeof state.groupChatRoles.roles === 'object') ? state.groupChatRoles.roles : {};
+    const out = {};
+    GROUP_ROLE_DEFAULTS.forEach(function (r) {
+      const v = String(over[r.id] == null ? '' : over[r.id]).trim();
+      out[r.id] = v || r.duty;
+    });
+    return out;
+  }
+  function gcRoleDuty(id) { return gcRolesFull()[id] || ''; }
+  function renderGcRoles() {
+    const box = $('#gcRolesBody');
+    if (!box) return;
+    const vals = gcRolesFull();
+    if (box.getAttribute('data-built') !== '1') {
+      box.innerHTML = GROUP_ROLE_DEFAULTS.map(function (r) {
+        const lockHtml = r.id === 'claude'
+          ? '<span class="gc-role-lock" data-lock="claude" title="키 연결 시 활성"' + (hasKey('claude') ? ' hidden' : '') + '>🔒</span>'
+          : '';
+        return '<div class="gc-role-row" style="--c:' + esc(r.color) + '">' +
+          '<label class="gc-role-name" for="gcRole_' + esc(r.id) + '">' +
+            '<span class="gc-role-mark"><span>' + esc(r.mark) + '</span></span>' +
+            '<span>' + esc(r.name) + lockHtml + '</span>' +
+          '</label>' +
+          '<textarea class="gc-role-input" id="gcRole_' + esc(r.id) + '" data-role="' + esc(r.id) + '" rows="2" maxlength="160" aria-label="' + esc(r.name) + ' 업무분장">' + esc(vals[r.id]) + '</textarea>' +
+        '</div>';
+      }).join('');
+      box.setAttribute('data-built', '1');
+    }
+    const lk = box.querySelector('[data-lock="claude"]');
+    if (lk) lk.hidden = hasKey('claude');
+    /* 입력 중인 칸은 건드리지 않고, 나머지만 저장된 값으로 맞춘다 */
+    GROUP_ROLE_DEFAULTS.forEach(function (r) {
+      const el = box.querySelector('[data-role="' + r.id + '"]');
+      if (!el) return;
+      if (document.activeElement === el || gcRolesEditDirty[r.id]) return;
+      if (el.value !== vals[r.id]) el.value = vals[r.id];
+    });
+  }
+  function saveGcRoles() {
+    const box = $('#gcRolesBody');
+    if (!box) return;
+    const roles = {};
+    GROUP_ROLE_DEFAULTS.forEach(function (r) {
+      const el = box.querySelector('[data-role="' + r.id + '"]');
+      const v = el ? String(el.value || '').replace(/\s+/g, ' ').trim() : '';
+      roles[r.id] = v || r.duty;
+      if (el) el.value = roles[r.id];
+      gcRolesEditDirty[r.id] = false;
+    });
+    Store.setGroupChatRoles(roles);
+    toast(Store.mode() === 'fb' ? '💾 업무분장을 저장했사옵니다 — office/groupChatRoles.json' : '💾 업무분장을 이 브라우저에 저장했사옵니다 (한지 모드)');
+  }
+  function ensureGcRoles() {
+    const cur = state.groupChatRoles;
+    if (cur && cur.roles && typeof cur.roles === 'object' && Object.keys(cur.roles).length) return;
+    /* 저장된 적이 없으면 기본 업무분장을 실시간 DB에 한 번 올려 둔다 */
+    Store.setGroupChatRoles(gcRolesFull());
+  }
+
+  /* --- 오늘의 아침 조사 (office/morningBrief.json) --- */
+  function gcBriefHasContent(b) {
+    return !!(b && typeof b === 'object' && (b.date || b.title || b.text || b.weather || b.channels || b.article));
+  }
+  function gcBrief() {
+    if (gcBriefHasContent(state.morningBrief)) return state.morningBrief;
+    if (gcBriefHasContent(gcManualBrief)) return gcManualBrief;
+    return null;
+  }
+  function gcBriefDayLabel(b) {
+    return (b && (b.dayLabel || b.date)) ? String(b.dayLabel || b.date) : todayLabel();
+  }
+  function gcBriefText(b) {
+    if (!b || typeof b !== 'object') return '';
+    const structured = b.weather || b.channels || b.article;
+    if (!structured) return String(b.text || '').trim();
+    const L = [];
+    {
+      const ttl = b.title ? String(b.title).replace(/^🌅\s*/, '').trim() : '';
+      const day = gcBriefDayLabel(b);
+      L.push(ttl ? (ttl.indexOf(day) >= 0 ? ttl : ttl + ' · ' + day) : ('오늘의 아침 조사 · ' + day));
+    }
+    if (b.weather) {
+      const w = b.weather;
+      let ws = '';
+      if (w.summary) ws = String(w.summary);
+      else if (Array.isArray(w.items)) ws = w.items.map(function (x) { return x.label + ' ' + x.value; }).join(' · ');
+      if (w.air) ws += (ws ? ' / ' : '') + w.air;
+      if (ws) L.push('[날씨·환경] ' + ws);
+    }
+    if (b.channels) {
+      const c = b.channels;
+      const parts = Array.isArray(c.items) ? c.items.map(function (x) {
+        return x.name + ' ' + x.value + (x.note ? '(' + x.note + ')' : '');
+      }).join(' · ') : '';
+      let cs = '합계 ' + (c.totalNote || ('약 ' + (c.total || '') + '회')) + (parts ? ' — ' + parts : '');
+      if (c.externalCommentsNote || typeof c.externalComments === 'number') cs += ' · ' + (c.externalCommentsNote || ('외부 댓글 ' + c.externalComments));
+      if (c.measuredAt) cs += ' (' + c.measuredAt + ' 실측)';
+      L.push('[4채널 현황] ' + cs);
+    }
+    if (b.article && (b.article.title || b.article.source || (b.article.facts && b.article.facts.length))) {
+      const a = b.article;
+      L.push('[오늘자 추천 기사] ' + [a.source, a.title].filter(Boolean).join(' — '));
+      if (Array.isArray(a.facts)) a.facts.forEach(function (f) { L.push('  · ' + f); });
+      if (a.related) L.push('  · ' + a.related);
+      if (a.url) L.push('  · 출처: ' + a.url);
+    }
+    if (Array.isArray(b.notes) && b.notes.length) L.push('[참고] ' + b.notes.join(' / '));
+    return L.join('\n');
+  }
+  function gcBriefCardHtml(m) {
+    const b = (m.brief && typeof m.brief === 'object') ? m.brief : null;
+    const day = gcBriefDayLabel(b || {});
+    const structured = !!(b && (b.weather || b.channels || b.article));
+    let body = '';
+    if (structured) {
+      let w = '';
+      if (b.weather) {
+        const items = Array.isArray(b.weather.items) ? b.weather.items : [];
+        if (items.length) w += '<div class="gc-chips">' + items.map(function (x) {
+          return '<span class="gc-chip-stat">' + esc(x.label) + ' <b>' + esc(x.value) + '</b></span>';
+        }).join('') + '</div>';
+        else if (b.weather.summary) w += '<p>' + esc(b.weather.summary) + '</p>';
+        if (b.weather.air) w += '<p>🌫 ' + esc(b.weather.air) + '</p>';
+      }
+      let c = '';
+      if (b.channels) {
+        const cc = b.channels;
+        const items = Array.isArray(cc.items) ? cc.items : [];
+        c += '<div class="gc-chips">' + items.map(function (x) {
+          return '<span class="gc-chip-stat">' + esc(x.name) + ' <b>' + esc(String(x.value)) + '</b>' + (x.note ? '<small>' + esc(x.note) + '</small>' : '') + '</span>';
+        }).join('') + '<span class="gc-chip-stat">합계 <b>' + esc(cc.totalNote || ('약 ' + (cc.total || '') + '회')) + '</b></span>' +
+          '<span class="gc-chip-stat">' + esc(cc.externalCommentsNote || ('외부 댓글 ' + cc.externalComments)) + '</span></div>';
+        if (cc.measuredAt) c += '<p>📊 ' + esc(cc.measuredAt) + ' 실측</p>';
+      }
+      let a = '';
+      if (b.article) {
+        const ar = b.article;
+        a += '<p><b>' + esc([ar.source, ar.title].filter(Boolean).join(' — ')) + '</b></p>';
+        if (Array.isArray(ar.facts) && ar.facts.length) a += '<ul class="gc-brief-list">' + ar.facts.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>';
+        if (ar.related) a += '<p>↪ ' + esc(ar.related) + '</p>';
+        if (ar.url) a += '<p class="gc-brief-link">' + esc(ar.url) + '</p>';
+      }
+      let notes = '';
+      if (Array.isArray(b.notes) && b.notes.length) notes = '<div class="gc-brief-note">📝 ' + b.notes.map(function (n) { return esc(n); }).join(' · ') + '</div>';
+      body = (w ? '<div class="gc-brief-sec"><h5>날씨 · 환경</h5>' + w + '</div>' : '') +
+             (c ? '<div class="gc-brief-sec"><h5>4채널 현황</h5>' + c + '</div>' : '') +
+             (a ? '<div class="gc-brief-sec"><h5>오늘자 추천 기사</h5>' + a + '</div>' : '') + notes;
+    }
+    if (!body) body = '<p class="gc-brief-raw">' + esc(m.text || '') + '</p>';
+    const by = (b && b.author) ? String(b.author) : '영의정 소신';
+    return '<div class="gc-card brief">' +
+      '<div class="gc-card-head"><span>🌅</span><b>오늘의 아침 조사</b><span class="gc-card-date">' + esc(day) + '</span><span class="gc-card-by">' + esc(by) + ' · ' + timeOf(m.ts) + '</span></div>' +
+      '<div class="gc-brief-body">' + body + '</div></div>';
+  }
+
+  /* --- 합의 카드 파싱·렌더 --- */
+  const GC_ROLE_ORDER = ['sosin', 'gemini', 'muze', 'doseungji', 'claude'];
+  function gcRoleKeyOf(label) {
+    const s = String(label || '').replace(/\s+/g, ' ').trim();
+    if (/소신|영의정/.test(s)) return 'sosin';
+    if (/제미나이|제미니|gemini/i.test(s)) return 'gemini';
+    if (/muze|뮤즈|무즈|대제학/i.test(s)) return 'muze';
+    if (/도승지|hyeoni/i.test(s) || /^요\b/.test(s) || /^요[\s(]/.test(s)) return 'doseungji';
+    if (/클로드|claude/i.test(s)) return 'claude';
+    return '';
+  }
+  function parseConsensus(text) {
+    const raw = String(text || '').replace(/\r/g, '').trim();
+    const out = { raw: raw, conclusion: '', approval: '', roles: {}, matched: false };
+    let mode = '';
+    const concl = [], appr = [], roleLines = [];
+    raw.split('\n').forEach(function (line0) {
+      const line = line0.replace(/\*\*/g, '').trim();
+      const head = line.replace(/^#+\s*/, '');
+      let m;
+      if ((m = head.match(/^\[\s*최종\s*1안\s*\]\s*(.*)$/))) { mode = 'concl'; out.matched = true; if (m[1]) concl.push(m[1].trim()); return; }
+      if ((m = head.match(/^\[\s*역할별\s*할\s*일\s*\]\s*(.*)$/))) { mode = 'roles'; out.matched = true; if (m[1]) roleLines.push(m[1].trim()); return; }
+      if ((m = head.match(/^\[\s*전하\s*승인\s*필요\s*\]\s*(.*)$/))) { mode = 'approve'; out.matched = true; if (m[1]) appr.push(m[1].trim()); return; }
+      if (!line) return;
+      if (mode === 'concl') concl.push(line);
+      else if (mode === 'roles') roleLines.push(line);
+      else if (mode === 'approve') appr.push(line);
+    });
+    out.conclusion = concl.join(' ').trim();
+    out.approval = appr.join(' ').trim();
+    roleLines.forEach(function (l) {
+      const mm = l.match(/^[-•·*]?\s*([^:：]{1,30}?)\s*[:：]\s*(.+)$/);
+      if (!mm) return;
+      const key = gcRoleKeyOf(mm[1]);
+      if (key && !out.roles[key]) out.roles[key] = mm[2].trim();
+    });
+    return out;
+  }
+  function gcConsensusCardHtml(m) {
+    const p = parseConsensus(m.text);
+    const bySeat = m.by && GROUP_SEATS[m.by] ? GROUP_SEATS[m.by].name : '신하';
+    const head = '<div class="gc-card-head"><span>🔥</span><b>최종 합의 1안</b><span class="gc-card-by">의견 조율 3R · ' + esc(bySeat) + ' 정리 · ' + timeOf(m.ts) + '</span></div>';
+    if (!p.matched && !p.conclusion && !Object.keys(p.roles).length) {
+      return '<div class="gc-card consensus">' + head + '<div class="gc-cons-body"><p class="gc-cons-raw">' + esc(m.text || '') + '</p></div></div>';
+    }
+    let rows = '';
+    GC_ROLE_ORDER.forEach(function (rid) {
+      const r = GROUP_ROLE_MAP[rid];
+      const task = p.roles[rid] || (rid === 'claude' && !hasKey('claude') ? '키 연결 후 착수' : '—');
+      rows += '<tr><td>' + esc(r.name.replace(/\s*\(@hyeoni606\)/, '')) + '</td><td>' + esc(task) + '</td></tr>';
+    });
+    let html = '<div class="gc-card consensus">' + head + '<div class="gc-cons-body">';
+    if (p.conclusion) html += '<div class="gc-cons-concl"><span class="lbl">최종 1안 · 하나의 실행 결론</span><p>' + esc(p.conclusion) + '</p></div>';
+    html += '<table class="gc-role-table"><thead><tr><th>역할</th><th>합의된 할 일</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    html += '<div class="gc-cons-appr"><span class="lbl">👑 전하 승인 필요</span><p>' + esc(p.approval || '없음') + '</p></div>';
+    html += '</div></div>';
+    return html;
+  }
+  function gcRoundDivHtml(round) {
+    const label = GC_DEBATE_ROUNDS[round] || (round + 'R');
+    return '<div class="gc-round-div" role="separator" aria-label="' + esc(label) + '"><span>' + esc(label) + '</span></div>';
+  }
+
+  /* --- 🌅 오늘 조사 불러오기 --- */
+  async function loadMorningBrief() {
+    if (gcBusy) { toast('신하들이 답하는 중이옵니다 — ⏹ 중단을 누른 뒤 다시 누르시오'); return; }
+    let brief = null;
+    try { brief = await Store.refreshMorningBrief(); } catch (e) { brief = null; }
+    if (!gcBriefHasContent(brief) && gcBriefHasContent(state.morningBrief)) brief = state.morningBrief;
+    if (!gcBriefHasContent(brief)) {
+      gcPasteOpen = true;
+      renderGroupChat();
+      const box = $('#gcBriefPaste');
+      if (box && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const ta = $('#gcBriefPasteText');
+      if (ta) ta.focus();
+      toast('오늘 아침 조사가 아직 없사옵니다 — 붙여넣기 칸에 직접 넣거나, 잠시 뒤 다시 누르시오');
+      return;
+    }
+    gcPasteOpen = false;
+    postBriefToMorning(brief);
+  }
+  function postBriefToMorning(brief) {
+    if (gcChannel !== 'morning') { gcChannel = 'morning'; saveGcChannel(); }
+    gcPinned = true;
+    const key = String(brief.date || '') + '|' + String(brief.updatedAt || 0);
+    const already = gcMsgs('morning').some(function (m) { return m.kind === 'brief' && m.briefKey === key; });
+    if (already) {
+      renderGroupChat();
+      toast('오늘 조사는 이미 #아침-편집회의 에 올라 있사옵니다 — 🔥 조율→1안 을 누르시오');
+      return;
+    }
+    Store.addGroupMsg('morning', {
+      who: 'brief', kind: 'brief', briefKey: key, brief: brief,
+      name: '오늘의 아침 조사', mark: '🌅', color: '#1e3a5f', text: gcBriefText(brief)
+    });
+    const old = brief.date && brief.date !== todayIso();
+    toast(old ? ('⚠️ 오늘 자가 아니라 ' + brief.date + ' 자 조사이옵니다 — #아침-편집회의 에 올렸사옵니다') : '🌅 오늘 조사를 #아침-편집회의 에 올렸사옵니다 — 이제 🔥 조율→1안 을 누르시오');
+    renderGroupChat();
+  }
+  function applyBriefPaste() {
+    const ta = $('#gcBriefPasteText');
+    const raw = ta ? String(ta.value || '').trim() : '';
+    if (!raw) { toast('붙여넣을 아침 조사 내용을 먼저 적어 주시오'); return; }
+    gcManualBrief = {
+      date: todayIso(), dayLabel: todayLabel(), title: '🌅 오늘의 아침 조사',
+      author: '전하 직접 입력', manual: true, text: raw, updatedAt: nowMs()
+    };
+    try { localStorage.setItem(GC_PREFIX + 'manualBrief', JSON.stringify(gcManualBrief)); } catch (e) { /* 무시 */ }
+    gcPasteOpen = false;
+    if (ta) ta.value = '';
+    postBriefToMorning(gcManualBrief);
+  }
+
+  /* --- 🔥 의견 조율 → 최종 1안 (3라운드) --- */
+  function gcDebateFacts(brief) {
+    if (!gcBriefHasContent(brief)) {
+      return '· (불러온 아침 조사가 없사옵니다 — 수치·통계·기사·날짜·출처를 절대 지어내지 말고, 필요한 수치는 "조사에 없어 확인이 필요하오"라고만 말하시오.)';
+    }
+    return gcBriefText(brief) + '\n(※ 위 아침 조사에 적힌 사실·수치만 이 회의의 유일한 사실 근거이옵니다. 여기에 없는 수치·통계·기온·환자 수·조회수·날짜·기사·출처를 절대 지어내지 마시오. 모르면 "조사에 없어 확인이 필요하오"라고 밝히시오.)';
+  }
+  function gcDebateRoles() {
+    return GROUP_ROLE_DEFAULTS.map(function (r) {
+      const lock = (r.id === 'claude' && !hasKey('claude')) ? ' (키 미연결)' : '';
+      return '- ' + r.name + lock + ': ' + gcRoleDuty(r.id);
+    }).join('\n');
+  }
+  function gcAgendaOf(chId) {
+    const msgs = gcMsgs(chId);
+    for (let i = msgs.length - 1; i >= 0; i--) {
+      if (msgs[i].who === 'master' && msgs[i].text) return String(msgs[i].text).trim();
+    }
+    return '';
+  }
+  function gcDebateContextOf(chId) {
+    const msgs = gcMsgs(chId).filter(function (m) { return m.who !== 'note'; }).slice(-12);
+    if (!msgs.length) return '· (아직 방에 말풍선이 없사옵니다.)';
+    const lines = msgs.map(function (m) {
+      if (m.kind === 'brief') return '[오늘의 아침 조사 카드] ' + gcBriefDayLabel(m.brief || {}) + ' — ' + String(m.text || '').replace(/\n/g, ' / ').slice(0, 700);
+      if (m.kind === 'consensus') return '[지난 최종 합의 1안] ' + String(m.text || '').replace(/\s+/g, ' ').slice(0, 500);
+      return (m.who === 'master' ? '전하' : gcWho(m).name) + ': ' + String(m.text || '').replace(/\n/g, ' ');
+    }).join('\n');
+    return lines.length > 3200 ? '…' + lines.slice(-3200) : lines;
+  }
+  function gcDebateSys(ch, seatId, duty, phase) {
+    const seat = GROUP_SEATS[seatId];
+    return '당신은 조선 궁궐 피클 비서실 단톡방 "' + ch.name + '" 방의 의견 조율 회의에 참석한 ' + seat.name + '이옵니다. ' +
+      '담당 업무분장: ' + duty + '. 전하를 "전하"라 부르고, 간결한 사극 어투("~하옵니다", "~소서")로 말하시오. ' +
+      '반드시 사용자 메시지가 이끄는 형식(표지)을 그대로 따르시오. ' +
+      '사실 근거는 오직 사용자가 준 "오늘의 아침 조사"에 적힌 내용뿐이옵니다. 거기에 없는 수치·통계·기온·환자 수·조회수·날짜·기사 제목·출처를 절대 지어내지 마시오. 필요한 사실이 없으면 "조사에 없어 확인이 필요하오"라고 밝히시오. ' +
+      (phase === 3 ? '짧게 다듬어 최종 합의 1안만 정리하시오.' : '자기 이름은 맨 앞에 붙이지 마시오.');
+  }
+  function gcR1Prompt(ch, seatId, agenda, ctx, facts, roles) {
+    const seat = GROUP_SEATS[seatId];
+    const duty = gcRoleDuty(seatId);
+    return '[의견 조율 · 1라운드 — 각자 의견]\n' +
+      '방: ' + ch.name + ' — ' + ch.topic + '\n\n' +
+      '[전하의 최신 말씀(안건)]\n' + (agenda || '(전하가 따로 적지 않았사옵니다 — 오늘 아침 조사를 바탕으로 오늘의 콘텐츠·업무 1안을 정하시오.)') + '\n\n' +
+      '[최근 방 대화]\n' + ctx + '\n\n' +
+      '[오늘의 아침 조사 — 유일한 사실 근거]\n' + facts + '\n\n' +
+      '[신하별 업무분장]\n' + roles + '\n\n' +
+      '지금은 ' + seat.name + '의 차례이옵니다. 다른 신하의 1라운드 발언은 아직 보지 못한 상태이오니, 오직 당신의 업무분장("' + duty + '") 관점에서 이 안건에 대한 독립 의견을 제시하시오.\n' +
+      '- 3~5줄, 260자 이내, 사극 어투.\n' +
+      '- 아침 조사에 있는 수치만 인용하고, 없는 수치·사실은 지어내지 마시오.\n' +
+      '- "우의정 제미나이:" 처럼 자기 이름을 앞에 붙이지 마시오.';
+  }
+  function gcR2Prompt(ch, seatId, agenda, facts, roles, r1, r2) {
+    const seat = GROUP_SEATS[seatId];
+    const others = r1.filter(function (x) { return x.seat !== seatId; });
+    const lines1 = r1.map(function (x) { return '- ' + GROUP_SEATS[x.seat].name + ': ' + x.text; }).join('\n') || '(없음)';
+    const lines2 = r2.map(function (x) { return '- ' + GROUP_SEATS[x.seat].name + ': ' + x.text; }).join('\n') || '(아직 없음)';
+    const peerRule = others.length
+      ? '1라운드의 다른 신하 발언 중 최소 한 명을 그 이름 그대로(예: "' + GROUP_SEATS[others[0].seat].name + '") 짚어, 그 발언의 어느 부분에 해당하는지 [동의]·[반대]·[보완] 중 태도를 대괄호 표시와 함께 밝히시오. 태도 표시는 문장 앞에 그대로 쓰시오.'
+      : '이 방에는 당신 말고 다른 발언자가 없사옵니다. 당신의 1라운드 의견을 스스로 짚어 [보완] 또는 [반대]할 점을 대괄호 표시와 함께 밝히시오.';
+    return '[의견 조율 · 2라운드 — 동의·반대·보완]\n' +
+      '방: ' + ch.name + '\n안건: ' + (agenda || '오늘 아침 조사 기반 오늘의 1안') + '\n\n' +
+      '[1라운드 · 각자 의견]\n' + lines1 + '\n\n' +
+      '[2라운드 · 지금까지 나온 발언]\n' + lines2 + '\n\n' +
+      '[오늘의 아침 조사 — 유일한 사실 근거]\n' + facts + '\n\n' +
+      '[신하별 업무분장]\n' + roles + '\n\n' +
+      '지금은 ' + seat.name + '의 차례이옵니다. ' + peerRule + '\n' +
+      '- 반대·보완의 근거는 아침 조사 팩트 또는 당신의 업무분장("' + gcRoleDuty(seatId) + '") 관점에서만 대시오.\n' +
+      '- 아침 조사에 없는 수치·통계·기사·출처는 절대 지어내지 마시오.\n' +
+      '- 3~5줄, 260자 이내, 사극 어투. 자기 이름은 앞에 붙이지 마시오.';
+  }
+  function gcR3Prompt(ch, seatId, agenda, facts, roles, r1, r2) {
+    const seat = GROUP_SEATS[seatId];
+    const lines1 = r1.map(function (x) { return '- ' + GROUP_SEATS[x.seat].name + ': ' + x.text; }).join('\n') || '(없음)';
+    const lines2 = r2.map(function (x) { return '- ' + GROUP_SEATS[x.seat].name + ': ' + x.text; }).join('\n') || '(없음)';
+    return '[의견 조율 · 3라운드 — 최종 합의 1안]\n' +
+      '방: ' + ch.name + '\n안건: ' + (agenda || '오늘 아침 조사 기반 오늘의 1안') + '\n\n' +
+      '[1라운드 · 각자 의견]\n' + lines1 + '\n\n' +
+      '[2라운드 · 동의·반대·보완]\n' + lines2 + '\n\n' +
+      '[오늘의 아침 조사 — 유일한 사실 근거]\n' + facts + '\n\n' +
+      '[신하별 업무분장]\n' + roles + '\n\n' +
+      '지금은 ' + seat.name + '으로서 위 토론 전체를 아울러 "하나의 실행 결론(최종 1안)"을 정리하오. 갈린 의견은 조율해 하나로 모으시오.\n' +
+      '반드시 아래 세 표지와 형식 그대로만 출력하시오. 머리말·맺음말·다른 제목은 쓰지 마시오.\n\n' +
+      '[최종 1안]\n(한 문장 실행 결론)\n\n' +
+      '[역할별 할 일]\n' +
+      '- 영의정 소신: (할 일 한 줄)\n' +
+      '- 우의정 제미나이: (할 일 한 줄)\n' +
+      '- 대제학 Muze: (할 일 한 줄)\n' +
+      '- 도승지 요: (할 일 한 줄)\n' +
+      '- 좌의정 클로드: (할 일 한 줄 — 키 미연결이면 "키 연결 후 착수" 취지)\n\n' +
+      '[전하 승인 필요]\n(전하가 승인·결정해야 할 일 한 줄 — 없으면 "없음")\n\n' +
+      '규칙: 각 역할의 할 일은 위 [신하별 업무분장]을 따르시오. 아침 조사에 없는 수치·사실·출처를 지어내지 마시오. 전체 600자 이내, 사극 어투.';
+  }
+  async function gcDebateCall(ch, seatId, sys, prompt, maxTokens) {
+    gcAbortCtl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    try {
+      const reply = await callAI([{ role: 'user', content: prompt }], seatId, {
+        sys: sys,
+        maxTokens: maxTokens || 700,
+        signal: gcAbortCtl ? gcAbortCtl.signal : undefined
+      });
+      return String(reply || '').trim();
+    } catch (err) {
+      if (gcAbort) return '';
+      const msg = (err && err.message) ? err.message : '응답을 받지 못했사옵니다';
+      Store.addGroupMsg(ch.id, { who: 'note', text: '⚠️ ' + GROUP_SEATS[seatId].name + '의 응답을 얻지 못했사옵니다 — ' + msg });
+      toast(GROUP_SEATS[seatId].name + ': ' + msg);
+      return '';
+    } finally {
+      gcAbortCtl = null;
+    }
+  }
+  async function runGcDebate() {
+    if (gcBusy) { toast('신하들이 답하는 중이옵니다 — ⏹ 중단을 누르거나 답이 끝나기를 기다리시오'); return; }
+    const ch = GROUP_CHANNEL_MAP[gcChannel] || GROUP_CHANNELS[0];
+    const connected = gcConnectedIds();
+    const selected = gcSelectedIds();
+    if (!connected.length) { toast('AI 열쇠가 없사옵니다 — ⚙️ 설정 → AI 비서에 제미나이·Muze·클로드 열쇠를 넣으시오'); return; }
+    if (!selected.length) { toast('조율할 신하가 아무도 선택되지 않았사옵니다 — 위 칩에서 고르시오'); return; }
+    const brief = gcBrief();
+    const agenda = gcAgendaOf(ch.id);
+    const ctx = gcDebateContextOf(ch.id);
+    const facts = gcDebateFacts(brief);
+    const roles = gcDebateRoles();
+    const debateId = uid();
+    const total = selected.length;
+    gcBusy = true; gcAbort = false; gcDebating = true; gcPinned = true;
+    gcDebateStep = '🔥 조율 준비 중…';
+    renderGroupChat();
+    const r1 = [], r2 = [];
+    const shortSeat = function (id) { return GROUP_SEATS[id].name.replace(/^(우의정|대제학|좌의정)\s*/, ''); };
+    try {
+      /* 1R — 각자 의견 (독립) */
+      for (let i = 0; i < selected.length; i++) {
+        if (gcAbort) break;
+        const seatId = selected[i];
+        gcDebateStep = '🔥 ' + GC_DEBATE_ROUNDS[1] + ' · ' + shortSeat(seatId) + ' (' + (i + 1) + '/' + total + ')';
+        gcTypingLbl = '의견 작성 중 · 1R';
+        gcShowTyping(seatId);
+        if (i > 0) await gcSleep(700 + Math.floor(Math.random() * 400));
+        if (gcAbort) break;
+        const reply = await gcDebateCall(ch, seatId, gcDebateSys(ch, seatId, gcRoleDuty(seatId), 1), gcR1Prompt(ch, seatId, agenda, ctx, facts, roles), 700);
+        if (gcAbort) break;
+        if (reply) {
+          r1.push({ seat: seatId, text: reply });
+          gcTypingSeat = ''; gcTypingLbl = '';
+          Store.addGroupMsg(ch.id, { who: seatId, name: GROUP_SEATS[seatId].name, mark: GROUP_SEATS[seatId].mark, color: GROUP_SEATS[seatId].color, text: reply, ai: true, debateId: debateId, round: 1 });
+        }
+        gcTypingSeat = ''; gcTypingLbl = '';
+        renderGroupChat();
+      }
+      /* 2R — 동의·반대·보완 (서로 이름을 짚어) */
+      if (!gcAbort && r1.length) {
+        for (let i = 0; i < selected.length; i++) {
+          if (gcAbort) break;
+          const seatId = selected[i];
+          gcDebateStep = '🔥 ' + GC_DEBATE_ROUNDS[2] + ' · ' + shortSeat(seatId) + ' (' + (i + 1) + '/' + total + ')';
+          gcTypingLbl = '반응 검토 중 · 2R';
+          gcShowTyping(seatId);
+          if (i > 0) await gcSleep(700 + Math.floor(Math.random() * 400));
+          if (gcAbort) break;
+          const reply = await gcDebateCall(ch, seatId, gcDebateSys(ch, seatId, gcRoleDuty(seatId), 2), gcR2Prompt(ch, seatId, agenda, facts, roles, r1, r2), 700);
+          if (gcAbort) break;
+          if (reply) {
+            r2.push({ seat: seatId, text: reply });
+            gcTypingSeat = ''; gcTypingLbl = '';
+            Store.addGroupMsg(ch.id, { who: seatId, name: GROUP_SEATS[seatId].name, mark: GROUP_SEATS[seatId].mark, color: GROUP_SEATS[seatId].color, text: reply, ai: true, debateId: debateId, round: 2 });
+          }
+          gcTypingSeat = ''; gcTypingLbl = '';
+          renderGroupChat();
+        }
+      }
+      /* 3R — 최종 합의 1안 (선택된 신하 중 첫째가 정리, 실패하면 다음 신하) */
+      if (!gcAbort && r1.length) {
+        let done = false;
+        for (let i = 0; i < selected.length && !done; i++) {
+          if (gcAbort) break;
+          const fin = selected[i];
+          gcDebateStep = '🔥 ' + GC_DEBATE_ROUNDS[3] + ' · ' + shortSeat(fin) + ' 정리 중';
+          gcTypingLbl = '최종 합의 정리 중 · 3R';
+          gcShowTyping(fin);
+          await gcSleep(600 + Math.floor(Math.random() * 300));
+          if (gcAbort) break;
+          const reply = await gcDebateCall(ch, fin, gcDebateSys(ch, fin, gcRoleDuty(fin), 3), gcR3Prompt(ch, fin, agenda, facts, roles, r1, r2), 1300);
+          if (gcAbort) break;
+          if (reply) {
+            gcTypingSeat = ''; gcTypingLbl = '';
+            Store.addGroupMsg(ch.id, { who: 'consensus', kind: 'consensus', by: fin, name: GROUP_SEATS[fin].name, mark: '결', color: '#a3261d', text: reply, ai: true, debateId: debateId, round: 3 });
+            done = true;
+          }
+          gcTypingSeat = ''; gcTypingLbl = '';
+          renderGroupChat();
+        }
+      }
+      if (gcAbort) {
+        Store.addGroupMsg(ch.id, { who: 'note', text: '⏹ 전하의 명으로 의견 조율을 멈추었사옵니다.' });
+      } else if (!r1.length) {
+        Store.addGroupMsg(ch.id, { who: 'note', text: '⚠️ 의견 조율을 시작하지 못했사옵니다 — 신하들의 응답을 받지 못했사옵니다. 잠시 뒤 다시 시도하시오.' });
+      }
+    } finally {
+      gcBusy = false; gcDebating = false; gcDebateStep = ''; gcTypingSeat = ''; gcTypingLbl = ''; gcAbort = false; gcAbortCtl = null;
+      renderGroupChat();
+    }
   }
 
   /* --- 어전 어명에 대한 신하의 즉시 회신 --- */
@@ -4436,9 +5043,14 @@ const App = (function () {
         if (ga === 'copy') gcCopy();
         else if (ga === 'export') gcExport(gcChannel);
         else if (ga === 'clear') gcClear(gcChannel);
+        else if (ga === 'brief') loadMorningBrief();
+        else if (ga === 'brief-apply') applyBriefPaste();
+        else if (ga === 'brief-cancel') { gcPasteOpen = false; renderGroupChat(); }
+        else if (ga === 'roles-save') saveGcRoles();
         return;
       }
       if (t.id === 'gcStop') { stopGroupReply(); return; }
+      if (t.id === 'gcDebate') { runGcDebate(); return; }
       const act = t.closest('[data-action]');
       if (act) {
         const a = act.getAttribute('data-action');
@@ -4557,6 +5169,10 @@ const App = (function () {
 
     body.addEventListener('input', function (e) {
       if (e.target && e.target.id === 'gcInput') gcAutoGrow();
+      /* 업무분장 칸에 입력이 들어온 동안은 저장된 값으로 덮지 않는다 */
+      if (e.target && e.target.getAttribute && e.target.getAttribute('data-role')) {
+        gcRolesEditDirty[e.target.getAttribute('data-role')] = true;
+      }
     });
 
     body.addEventListener('submit', function (e) {
