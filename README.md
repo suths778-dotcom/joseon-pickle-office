@@ -193,6 +193,7 @@
 - `💾 업무분장 저장` → Firebase `office/groupChatRoles.json` (`{ updatedAt, roles: { sosin, gemini, muze, doseungji, claude } }`) 에 PUT, 실패·한지 모드면 `localStorage`(`josen.office.v1.groupChatRoles`) 폴백. DB에 저장된 적이 없으면 앱이 붙을 때 기본값을 한 번 올려 둡니다.
 - 조율 프롬프트의 신하별 역할과 3R 합의 카드 표는 이 업무분장을 따릅니다.
 - 캐시 버전: `?v=20261229auth5` · 서비스워커 `joseon-office-au5` (매니페스트 `start_url` 도 `?v=20261229auth5`).
+- 실시간 연결(2026-12-29 auth4·auth5): 규칙이 컬렉션별로만 열려 있어 `office.json` 루트를 못 읽으므로 **컬렉션별 fetch + 컬렉션별 EventSource**. 브라우저의 HTTP/1.1 호스트 연결 한도(6) 때문에 스트림은 `chat·meetings·groupChat·board·morningBrief` 5개만 쓰고 `memos·pickles·tokens·groupChatRoles` 는 15초 폴링, `pagehide` 에서 스트림을 즉시 닫아(`Store.suspend`) 새로고침 때 다음 페이지 fetch가 밀리지 않게 함.
 
 ## 2. 바로 쓰기
 
