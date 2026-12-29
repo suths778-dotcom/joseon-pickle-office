@@ -607,9 +607,17 @@ const Store = (function () {
       if (mode !== 'fb') return null;
       const tok = ownerToken();
       if (!tok) return null;
-      const r = await fetch(aiConfigUrl(tok), { cache: 'no-store' });
-      if (!r.ok) { noteHttpFail(r.status); throw new Error('HTTP ' + r.status); }
-      return (await r.json()) || null;
+      try {
+        const r = await fetch(aiConfigUrl(tok), { cache: 'no-store' });
+        if (!r.ok) { noteHttpFail(r.status); window.__AI_SYNC__ = { ok: false, status: r.status, at: Date.now() }; throw new Error('HTTP ' + r.status); }
+        const v = (await r.json()) || null;
+        /* 진단용 표시 — 키 값은 담지 않고 성공 여부·칸 수만 남긴다 */
+        window.__AI_SYNC__ = { ok: true, status: r.status, keys: v ? Object.keys(v).length : 0, at: Date.now() };
+        return v;
+      } catch (e) {
+        if (!window.__AI_SYNC__ || window.__AI_SYNC__.ok) window.__AI_SYNC__ = { ok: false, error: String((e && e.message) || e), at: Date.now() };
+        throw e;
+      }
     },
     writeAiConfig: async function (patch) {
       if (mode !== 'fb') return;
