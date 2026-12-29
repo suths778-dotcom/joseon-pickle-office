@@ -606,9 +606,14 @@ const Store = (function () {
     readAiConfig: async function () {
       if (mode !== 'fb') return null;
       const tok = ownerToken();
-      if (!tok) return null;
+      if (!tok) { window.__AI_SYNC__ = { phase: 'no-token', at: Date.now() }; return null; }
       try {
-        const r = await fetch(aiConfigUrl(tok), { cache: 'no-store' });
+        window.__AI_SYNC__ = { phase: 'fetch-start', tokLen: tok.length, urlLen: aiConfigUrl(tok).length, at: Date.now() };
+        const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        const timer = ac ? setTimeout(function () { ac.abort(); }, 12000) : null;
+        let r;
+        try { r = await fetch(aiConfigUrl(tok), { cache: 'no-store', signal: ac ? ac.signal : undefined }); }
+        finally { if (timer) clearTimeout(timer); }
         if (!r.ok) { noteHttpFail(r.status); window.__AI_SYNC__ = { ok: false, status: r.status, at: Date.now() }; throw new Error('HTTP ' + r.status); }
         const v = (await r.json()) || null;
         /* 진단용 표시 — 키 값은 담지 않고 성공 여부·칸 수만 남긴다 */
@@ -1002,6 +1007,7 @@ function writeAiSync(o) {
 }
 /* DB의 열쇠를 읽어 빈 칸(또는 DB 쪽이 더 새로 저장된 칸)을 채운다 */
 async function pullAiKeysFromRemote() {
+  try { window.__AI_SYNC__ = { phase: 'pull', mode: Store.mode(), at: Date.now() }; } catch (e) { /* 무시 */ }
   if (Store.mode() !== 'fb') return [];
   let remote = null;
   try { remote = await Store.readAiConfig(); } catch (e) { return []; }
@@ -2849,6 +2855,7 @@ const App = (function () {
       updateAuthUi();
       const tok = Auth.getToken();
       if (st === 'signedin') {
+        try { window.__AI_SYNC__ = { phase: 'signedin-cb', tokLen: (tok || '').length, same: tok === authTok, mode: Store.mode(), at: Date.now() }; } catch (e) { /* 무시 */ }
         if (tok && tok !== authTok) {
           authTok = tok;
           /* 로그인했으면 AI 열쇠를 비공개 노드에서 자동으로 당겨온다 (키 칸이 빈 기기만 채워진다) */
