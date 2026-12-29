@@ -665,6 +665,9 @@ const Store = (function () {
     connect: connect,
     connectAuth: connectAuth,
     setToken: setToken,
+    /* 페이지를 떠날 때(새로고침·이동) 스트림을 즉시 닫아 브라우저의 호스트 연결 한도(6)를 비워 준다.
+       안 닫으면 다음 페이지의 첫 컬렉션 fetch 들이 빈 연결을 기다리느라 한참 멈춘다. */
+    suspend: function () { stopRemote(); },
     useLocal: startLocal,
     /* 전하가 설정에서 '한지 모드로'를 고른 경우: 이 선택을 저장해 다시 열어도 한지 모드 유지 */
     localOnly: function () {
@@ -2766,8 +2769,15 @@ const App = (function () {
     window.addEventListener('pagehide', function () {
       const id = curMeetId;
       const mm = id && state.meetings[id];
-      if (!mm || !mm.waitingRound) return;
-      Store.setMeeting(id, { driver: null, driverTs: 0 });
+      if (mm && mm.waitingRound) Store.setMeeting(id, { driver: null, driverTs: 0 });
+      try { Store.suspend(); } catch (e) { /* 무시 */ }
+    });
+    /* 뒤로가기로 bfcache 에서 되살아난 경우 — pagehide 에서 닫아 둔 스트림을 다시 연다 */
+    window.addEventListener('pageshow', function (e) {
+      if (!e.persisted) return;
+      if (!saved || isDefaultDb(saved.url)) {
+        Store.connectAuth(DEFAULT_DB_URL, '').then(afterRemoteConnect);
+      }
     });
     bindAuthGate();
     if (saved && saved.url && !isDefaultDb(saved.url)) {
