@@ -327,16 +327,25 @@ const Store = (function () {
     try { if (Auth && Auth.getToken()) return Auth.getToken(); } catch (e) { /* TDZ 포함 */ }
     return cfg.auth || '';
   }
-  async function fbSnapshot() {
+  /* HTTP/1.1 에서 한 호스트에 브라우저가 동시에 여는 연결은 6개까지라, 실시간 스트림(EventSource)은
+     꼭 필요한 5개 컬렉션에만 쓰고 나머지는 느린 폴링(15초)으로 맞춘다. 연결이 다 차면
+     뒤에 오는 fetch(예: AI 열쇠 읽기)가 영영 대기하게 되기 때문이다. */
+  const STREAM_COLLS = ['chat', 'meetings', 'groupChat', 'board', 'morningBrief'];
+  const SLOW_COLLS = COLLS.filter(function (c) { return STREAM_COLLS.indexOf(c) < 0; });
+  const SLOW_POLL_MS = 15000;
+  let slowPoll = null;
+
+  async function fetchColl(c) {
+    const r = await fetch(fbUrl(c), { cache: 'no-store' });
+    if (!r.ok) { noteHttpFail(r.status); throw new Error('HTTP ' + r.status); }
+    return r.json().catch(function () { return null; });
+  }
+  async function fbSnapshot(only) {
     /* 규칙이 컬렉션마다 따로 열려 있고 office 루트 읽기는 막혀 있어서, 컬렉션별로 나눠 받는다 */
-    const parts = await Promise.all(COLLS.map(function (c) {
-      return fetch(fbUrl(c), { cache: 'no-store' }).then(function (r) {
-        if (!r.ok) { noteHttpFail(r.status); throw new Error('HTTP ' + r.status); }
-        return r.json().catch(function () { return null; });
-      });
-    }));
+    const list = only || COLLS;
+    const parts = await Promise.all(list.map(fetchColl));
     const out = {};
-    COLLS.forEach(function (c, i) { out[c] = parts[i] || null; });
+    list.forEach(function (c, i) { out[c] = parts[i] || null; });
     return out;
   }
   /* 단톡방(office/groupChat)은 실시간 저장이 막히면(권한 만료·오프라인) 토스트 대신
@@ -398,8 +407,8 @@ const Store = (function () {
   let openStreams = 0;
   function startStream() {
     stopStream();
-    /* 컬렉션마다 EventSource 하나씩 — office 루트는 읽을 수 없어 컬렉션 노드별로 붙는다 */
-    COLLS.forEach(function (coll) {
+    /* 스트림 컬렉션마다 EventSource 하나씩 — office 루트는 읽을 수 없어 컬렉션 노드별로 붙는다 */
+    STREAM_COLLS.forEach(function (coll) {
       try {
         const src = new EventSource(fbUrl(coll));
         let opened = false;
@@ -446,13 +455,28 @@ const Store = (function () {
     poll = setInterval(async function () {
       if (mode !== 'fb' || sseOk) return;
       try {
-        const remote = await fbSnapshot();
-        adopt(remote);
-        seed();
+        const remote = await fbSnapshot(STREAM_COLLS);
+        STREAM_COLLS.forEach(function (c) { applyUpdate(c, remote[c]); });
         emit();
       } catch (e) { /* 다음 차례에 재시도 */ }
     }, 4000);
   }
+  /* 스트림을 쓰지 않는 컬렉션(memos·pickles·tokens·groupChatRoles) — 15초마다 조용히 맞춘다 */
+  function startSlowPoll() {
+    stopSlowPoll();
+    if (!SLOW_COLLS.length) return;
+    slowPoll = setInterval(async function () {
+      if (mode !== 'fb') return;
+      try {
+        for (let i = 0; i < SLOW_COLLS.length; i++) {
+          const c = SLOW_COLLS[i];
+          applyUpdate(c, await fetchColl(c));
+        }
+        emit();
+      } catch (e) { /* 다음 차례에 재시도 */ }
+    }, SLOW_POLL_MS);
+  }
+  function stopSlowPoll() { if (slowPoll) { clearInterval(slowPoll); slowPoll = null; } }
   function stopStream() {
     streams.forEach(function (s) { try { s.close(); } catch (e) {} });
     streams = [];
@@ -461,6 +485,7 @@ const Store = (function () {
   }
   function stopRemote() {
     stopStream();
+    stopSlowPoll();
     if (poll) { clearInterval(poll); poll = null; }
   }
 
@@ -475,6 +500,7 @@ const Store = (function () {
     seed();
     startStream();
     startPoll();
+    startSlowPoll();
     emit();
     return mode;
   }
@@ -490,6 +516,7 @@ const Store = (function () {
     seed();
     startStream();
     startPoll();
+    startSlowPoll();
     emit();
     return mode;
   }
@@ -620,7 +647,7 @@ const Store = (function () {
         window.__AI_SYNC__ = { ok: true, status: r.status, keys: v ? Object.keys(v).length : 0, at: Date.now() };
         return v;
       } catch (e) {
-        if (!window.__AI_SYNC__ || window.__AI_SYNC__.ok) window.__AI_SYNC__ = { ok: false, error: String((e && e.message) || e), at: Date.now() };
+        window.__AI_SYNC__ = { ok: false, error: String((e && e.message) || e), at: Date.now() };
         throw e;
       }
     },
