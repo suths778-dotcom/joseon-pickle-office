@@ -192,7 +192,7 @@
   - `좌의정 클로드🔒` — 전환율·수익 구조 검증(키 연결 시 활성)
 - `💾 업무분장 저장` → Firebase `office/groupChatRoles.json` (`{ updatedAt, roles: { sosin, gemini, muze, doseungji, claude } }`) 에 PUT, 실패·한지 모드면 `localStorage`(`josen.office.v1.groupChatRoles`) 폴백. DB에 저장된 적이 없으면 앱이 붙을 때 기본값을 한 번 올려 둡니다.
 - 조율 프롬프트의 신하별 역할과 3R 합의 카드 표는 이 업무분장을 따릅니다.
-- 캐시 버전: `?v=20261228gc7` · 서비스워커 `joseon-office-gc7` (매니페스트 `start_url` 도 `?v=20261228gc7`).
+- 캐시 버전: `?v=20261229auth1` · 서비스워커 `joseon-office-au1` (매니페스트 `start_url` 도 `?v=20261229auth1`).
 
 ## 2. 바로 쓰기
 
@@ -206,21 +206,40 @@
 
 1. <https://console.firebase.google.com> 에서 프로젝트를 만들고 **Realtime Database** 를 생성합니다.
 2. 데이터베이스 **URL** 을 복사합니다. 예: `https://my-office-default-rtdb.firebaseio.com`
-3. Realtime Database → 규칙(Rules)에서 테스트용으로 아래처럼 열어 둡니다.
+3. Realtime Database → 규칙(Rules)에서 아래처럼 열어 둡니다 (**2026-12-29 전하 전용 잠금 · 기한 없음**).
 
 ```json
 {
-  "rules": { ".read": true, ".write": true }
+  "rules": {
+    "office": {
+      "aiConfig": {
+        ".read": "auth != null && auth.token.email == 'suths778@gmail.com' && auth.token.email_verified == true",
+        ".write": "auth != null && auth.token.email == 'suths778@gmail.com' && auth.token.email_verified == true"
+      },
+      "chat": { ".read": true, ".write": true },
+      "board": { ".read": true, ".write": true },
+      "memos": { ".read": true, ".write": true },
+      "meetings": { ".read": true, ".write": true },
+      "pickles": { ".read": true, ".write": true },
+      "tokens": { ".read": true, ".write": true },
+      "groupChat": { ".read": true, ".write": true },
+      "groupChatRoles": { ".read": true, ".write": true },
+      "morningBrief": { ".read": true, ".write": true }
+    }
+  }
 }
 ```
+
+> 🔑 규칙 상속 주의: `/` 나 `/office` 에 `.read: true` 를 두면 자식 `office/aiConfig` 의 잠금이 무시됩니다. 그래서 **루트와 `/office` 는 막아 두고 비밀 아닌 컬렉션만 각각 따로 열고**, AI 열쇠(`office/aiConfig.geminiKey` · `groqKey`)는 전하의 Google 계정(`suths778@gmail.com`) 로그인 토큰이 있어야만 읽고 쓸 수 있습니다. `app.js` 도 그래서 `office.json` 루트가 아니라 **컬렉션별로** 읽고 스트리밍합니다.
+>
+> 🔐 AI 열쇠 자동 연결: `⚙️ 설정 → 1. 실시간 DB → Google 로그인 (키 자동 연결)`(또는 헤더의 `🔐 로그인`)을 한 번 누르면 Google 계정으로 로그인해(소유자 계정만 허용) `office/aiConfig` 의 키를 빈 칸에 자동으로 채우고, 설정에서 바꾼 키를 백업합니다. 로그인하지 않아도 대화·회의·보드·단톡방·아침 조사는 그대로 실시간 동작합니다.
 
 4. 오피스의 **⚙️ 설정 → 1. 실시간 DB** 에 URL 을 넣고 **연결**을 누릅니다.
 
 연결되면 우측 상단 배지가 `실시간 연결` 로 바뀝니다.
-데이터는 `office/` 아래 `chat`(대화) · `board`(일감) · `memos`(상소문) · `meetings`(회의록) · `pickles` · `tokens` 에 저장됩니다.
+데이터는 `office/` 아래 `chat`(대화) · `board`(일감) · `memos`(상소문) · `meetings`(회의록) · `pickles` · `tokens` · `groupChat` · `groupChatRoles` · `morningBrief` 에 저장됩니다.
 
-> ⚠️ 위 규칙은 **누구나 읽고 쓸 수 있는 테스트용**입니다. 주소를 아는 사람은 접근할 수 있으니
-> 민감한 내용·실제 개인정보는 올리지 마십시오.
+> ⚠️ `office/aiConfig` 를 뺀 나머지 컬렉션은 지금처럼 로그인 없이 읽고 쓸 수 있습니다(동료 피클과 자동화가 바로 붙도록). 민감한 내용·실제 개인정보는 올리지 마십시오.
 
 ## 4. AI 비서 · 삼정승 (선택)
 

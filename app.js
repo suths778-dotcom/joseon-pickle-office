@@ -98,6 +98,25 @@ const LS_PREFIX = 'josen.office.v1.';
 const COLLS = ['chat', 'board', 'memos', 'meetings', 'pickles', 'tokens', 'groupChat', 'groupChatRoles', 'morningBrief'];
 const CFG_KEY = 'josen.db.v1';
 const DEFAULT_DB_URL = 'https://joseon-pickle-office-default-rtdb.firebaseio.com';
+/* ── 전하 전용 Firebase 보안 (2026-12-29) ──────────────────────────────
+   Firebase 콘솔에서 Google 로그인을 켜고 소유자 계정(suths778@gmail.com) 전용으로 잠갔다.
+   앱은 시작할 때 office 노드를 로그인 없이 한 번 찔러 보고 어느 쪽 규칙인지 스스로 안다:
+   - 잠김(A안 · 전체 소유자 전용): 401/403 → 입궐 문(Google 로그인)을 띄우고,
+     모든 실시간 읽기·쓰기를 ID 토큰(?auth=)으로 한다.
+   - 공개(B안 · 키만 잠금): office 노드는 예전처럼 비로그인으로 붙고,
+     AI 열쇠는 비공개 노드(private/aiConfig)에 두어 소유자 로그인 토큰으로만 읽고 쓴다.
+   Firebase Web Config 는 공개 클라이언트 식별자라 소스에 있어도 비밀이 아니다. */
+const FB_WEB_CONFIG = {
+  apiKey: 'AIzaSyBpYcvHeDyUVuNUHMPwB0YvAqORAqHpyzU',
+  authDomain: 'joseon-pickle-office.firebaseapp.com',
+  databaseURL: DEFAULT_DB_URL,
+  projectId: 'joseon-pickle-office',
+  storageBucket: 'joseon-pickle-office.firebasestorage.app',
+  messagingSenderId: '945066601815',
+  appId: '1:945066601815:web:6b364147dc392a976d2212'
+};
+const OWNER_EMAIL = 'suths778@gmail.com';
+const FB_SDK_BASE = 'https://www.gstatic.com/firebasejs/11.6.1/';
 const AI_KEY = 'josen.ai.v1';
 const AI_TOGGLE_KEY = 'josen.ai.v1.toggle';
 const MAX_CHAT = 120;
@@ -291,10 +310,34 @@ const Store = (function () {
     const q = cfg.auth ? ('?auth=' + encodeURIComponent(cfg.auth)) : '';
     return fbRoot() + (path ? '/' + path : '') + '.json' + q;
   }
+  /* 401/403 은 로그인 토큰이 만료됐거나 권한이 없다는 뜻 — App 쪽에 알린다 */
+  function noteHttpFail(status) {
+    if (status === 401 || status === 403) {
+      try { window.dispatchEvent(new CustomEvent('office-unauth', { detail: status })); } catch (e) { /* 무시 */ }
+    }
+  }
+  /* AI 열쇠 노드(office/aiConfig) — 소유자 Google 로그인 ID 토큰이 있어야 읽고 쓴다.
+     (2026-12-29 B안 규칙: office 루트는 막혀 있고 비밀 아닌 컬렉션들만 따로 열려 있다) */
+  function aiConfigUrl(tok) {
+    const q = tok ? ('?auth=' + encodeURIComponent(tok)) : '';
+    return fbRoot() + '/aiConfig.json' + q;
+  }
+  /* 전하 로그인 토큰 — Auth 가 준비되기 전에는 저장된 cfg.auth 를 쓴다 */
+  function ownerToken() {
+    try { if (Auth && Auth.getToken()) return Auth.getToken(); } catch (e) { /* TDZ 포함 */ }
+    return cfg.auth || '';
+  }
   async function fbSnapshot() {
-    const r = await fetch(fbUrl(''));
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    return (await r.json()) || {};
+    /* 규칙이 컬렉션마다 따로 열려 있고 office 루트 읽기는 막혀 있어서, 컬렉션별로 나눠 받는다 */
+    const parts = await Promise.all(COLLS.map(function (c) {
+      return fetch(fbUrl(c), { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) { noteHttpFail(r.status); throw new Error('HTTP ' + r.status); }
+        return r.json().catch(function () { return null; });
+      });
+    }));
+    const out = {};
+    COLLS.forEach(function (c, i) { out[c] = parts[i] || null; });
+    return out;
   }
   /* 단톡방(office/groupChat)은 실시간 저장이 막히면(권한 만료·오프라인) 토스트 대신
      이 브라우저 저장(localStorage)으로 조용히 이어 가고, 윗줄 배지로만 상태를 알린다. */
@@ -308,7 +351,7 @@ const Store = (function () {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(value)
       });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (!r.ok) { noteHttpFail(r.status); throw new Error('HTTP ' + r.status); }
       if (isGroup && groupWriteFail) { groupWriteFail = false; emit(); }
     } catch (err) {
       if (isGroup) { groupWriteFail = true; emit(); return; }
@@ -351,51 +394,52 @@ const Store = (function () {
       cur[last] = value;
     }
   }
+  let streams = [];
+  let openStreams = 0;
   function startStream() {
     stopStream();
-    try {
-      es = new EventSource(fbUrl(''));
-      es.onopen = function () { sseOk = true; };
-      /* Firebase REST 스트리밍은 'event: put / patch' 로 보낸다.
-         onmessage 만 붙이면 이름 없는 이벤트만 받으므로 이름별로도 직접 받는다. */
-      function onDelta(ev) {
-        sseOk = true;
-        let d = null;
-        try { d = JSON.parse(ev.data); } catch (e) { return; }
-        if (!d) return;
-        const path = String(typeof d.path === 'undefined' || d.path === null ? '/' : d.path);
-        /* 멀티패스(patch) 갱신은 바뀐 칸만 오므로 하나씩 제자리에 담는다 */
-        const isPatch = ev.type === 'patch' && d.data && typeof d.data === 'object';
-        if (path === '/' || path === '') {
-          if (isPatch) {
-            Object.keys(d.data).forEach(function (k) { applyUpdate(k, d.data[k]); });
-            emit();
-            return;
+    /* 컬렉션마다 EventSource 하나씩 — office 루트는 읽을 수 없어 컬렉션 노드별로 붙는다 */
+    COLLS.forEach(function (coll) {
+      try {
+        const src = new EventSource(fbUrl(coll));
+        let opened = false;
+        src.onopen = function () { if (!opened) { opened = true; openStreams++; } sseOk = true; };
+        /* Firebase REST 스트리밍은 'event: put / patch' 로 보낸다.
+           onmessage 만 붙이면 이름 없는 이벤트만 받으므로 이름별로도 직접 받는다. */
+        function onDelta(ev) {
+          let d = null;
+          try { d = JSON.parse(ev.data); } catch (e) { return; }
+          if (!d) return;
+          const path = String(typeof d.path === 'undefined' || d.path === null ? '/' : d.path);
+          /* 멀티패스(patch) 갱신은 바뀐 칸만 오므로 하나씩 제자리에 담는다 */
+          const isPatch = ev.type === 'patch' && d.data && typeof d.data === 'object';
+          if (path === '/' || path === '') {
+            if (isPatch) {
+              Object.keys(d.data).forEach(function (k) { applyUpdate(coll + '/' + k, d.data[k]); });
+            } else {
+              applyUpdate(coll, d.data);
+            }
+          } else {
+            const rel = path.replace(/^\//, '');
+            if (isPatch) {
+              Object.keys(d.data).forEach(function (k) { applyUpdate(coll + '/' + rel + '/' + k, d.data[k]); });
+            } else {
+              applyUpdate(coll + '/' + rel, d.data);
+            }
           }
-          adopt(d.data);
-          seed();
           emit();
-          return;
         }
-        const rel = path.replace(/^\//, '');
-        const coll = rel.split('/')[0];
-        if (COLLS.indexOf(coll) < 0) return;
-        if (isPatch) {
-          Object.keys(d.data).forEach(function (k) { applyUpdate(rel + '/' + k, d.data[k]); });
-        } else {
-          applyUpdate(rel, d.data);
-        }
-        emit();
-      }
-      es.onmessage = onDelta;
-      ['put', 'patch'].forEach(function (name) { es.addEventListener(name, onDelta); });
-      es.onerror = function () {
-        sseOk = false;
-        startPoll();
-      };
-    } catch (e) {
-      startPoll();
-    }
+        src.onmessage = onDelta;
+        ['put', 'patch'].forEach(function (name) { src.addEventListener(name, onDelta); });
+        src.onerror = function () {
+          if (opened) { opened = false; openStreams = Math.max(0, openStreams - 1); }
+          sseOk = openStreams > 0;
+          startPoll();
+        };
+        streams.push(src);
+      } catch (e) { /* 다음 폴링이 받쳐 준다 */ }
+    });
+    if (!streams.length) startPoll();
   }
   function startPoll() {
     if (poll) return;
@@ -410,7 +454,9 @@ const Store = (function () {
     }, 4000);
   }
   function stopStream() {
-    if (es) { try { es.close(); } catch (e) {} es = null; }
+    streams.forEach(function (s) { try { s.close(); } catch (e) {} });
+    streams = [];
+    openStreams = 0;
     sseOk = false;
   }
   function stopRemote() {
@@ -431,6 +477,28 @@ const Store = (function () {
     startPoll();
     emit();
     return mode;
+  }
+  /* 전하 Google 로그인 토큰으로 기본 DB에 붙는다 — 토큰은 localStorage 에 남기지 않는다(1시간 만료) */
+  async function connectAuth(url, tok) {
+    cfg = { url: String(url || DEFAULT_DB_URL).trim(), auth: String(tok || '').trim() };
+    try { localStorage.setItem(CFG_KEY, JSON.stringify({ url: cfg.url, auth: '' })); } catch (e) { /* 무시 */ }
+    stopRemote();
+    mode = 'fb';
+    groupWriteFail = false;
+    const remote = await fbSnapshot();
+    adopt(remote);
+    seed();
+    startStream();
+    startPoll();
+    emit();
+    return mode;
+  }
+  /* 토큰이 새로 발급되면(1시간 만료 전 자동 갱신) 같은 연결을 새 토큰으로 다시 연다 */
+  function setToken(tok) {
+    tok = String(tok || '').trim();
+    if (!tok || tok === cfg.auth) return;
+    cfg.auth = tok;
+    if (mode === 'fb') { stopStream(); startStream(); }
   }
 
   /* --- 씨앗값 --- */
@@ -534,15 +602,29 @@ const Store = (function () {
     state: snapshot,
     mode: function () { return mode; },
     cfg: function () { return { url: cfg.url, auth: cfg.auth }; },
-    /* AI 열쇠 자동 연결 — 실시간 모드일 때만 office/aiConfig 를 읽고 쓴다 */
+    /* AI 열쇠 자동 연결 — office/aiConfig 는 전하 Google 로그인 토큰으로만 읽고 쓴다(규칙: 소유자 이메일 전용) */
     readAiConfig: async function () {
       if (mode !== 'fb') return null;
-      const r = await fetch(fbUrl('aiConfig'), { cache: 'no-store' });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const tok = ownerToken();
+      if (!tok) return null;
+      const r = await fetch(aiConfigUrl(tok), { cache: 'no-store' });
+      if (!r.ok) { noteHttpFail(r.status); throw new Error('HTTP ' + r.status); }
       return (await r.json()) || null;
     },
-    writeAiConfig: function (patch) { return fbPatch('aiConfig', patch); },
+    writeAiConfig: async function (patch) {
+      if (mode !== 'fb') return;
+      const tok = ownerToken();
+      if (!tok) return;
+      const r = await fetch(aiConfigUrl(tok), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch)
+      });
+      if (!r.ok) { noteHttpFail(r.status); throw new Error('HTTP ' + r.status); }
+    },
     connect: connect,
+    connectAuth: connectAuth,
+    setToken: setToken,
     useLocal: startLocal,
     /* 전하가 설정에서 '한지 모드로'를 고른 경우: 이 선택을 저장해 다시 열어도 한지 모드 유지 */
     localOnly: function () {
@@ -681,7 +763,7 @@ const Store = (function () {
     refreshMorningBrief: async function () {
       if (mode !== 'fb') return null;
       const r = await fetch(fbUrl('morningBrief'), { cache: 'no-store' });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (!r.ok) { noteHttpFail(r.status); throw new Error('HTTP ' + r.status); }
       const v = await r.json();
       if (v && typeof v === 'object') {
         state.morningBrief = v;
@@ -690,6 +772,142 @@ const Store = (function () {
       }
       return v;
     }
+  };
+})();
+
+/* ------------------------------ 전하 Google 로그인 (Firebase Auth) ------------------------------
+   Firebase JS SDK(모듈식)를 필요할 때만 gstatic 에서 불러온다.
+   - 소유자 계정(suths778@gmail.com)만 통과시킨다. 다른 계정이면 즉시 로그아웃하고 문을 닫는다.
+   - 세션은 브라우저에 저장(닫았다 열어도 유지). ID 토큰은 1시간이면 만료되지만 SDK 가
+     만료 전에 자동으로 새 토큰을 받아 onIdTokenChanged 로 알려 준다(앱은 그때마다 새 토큰으로 연결을 연다).
+   - 팝업이 막히는 브라우저(인앱 브라우저 등)에서는 리다이렉트 로그인으로 넘긴다. */
+const Auth = (function () {
+  let M = null;              /* { auth, mod } */
+  let state = 'checking';    /* checking | signedin | signedout | denied | error */
+  let msg = '';
+  let user = null;           /* { uid, email, name } */
+  let token = '';
+  let subs = [];
+  let timer = null;
+  let busy = false;
+
+  function emit() {
+    subs.forEach(function (fn) {
+      try { fn(state, user); } catch (e) { console.error(e); }
+    });
+  }
+  function setState(st, m) { state = st; msg = m || ''; emit(); }
+
+  async function loadSdk() {
+    if (M) return M;
+    const mods = await Promise.all([
+      import(FB_SDK_BASE + 'firebase-app.js'),
+      import(FB_SDK_BASE + 'firebase-auth.js')
+    ]);
+    const appMod = mods[0], authMod = mods[1];
+    const app = (appMod.getApps && appMod.getApps().length) ? appMod.getApp() : appMod.initializeApp(FB_WEB_CONFIG);
+    const auth = authMod.getAuth(app);
+    try { await authMod.setPersistence(auth, authMod.browserLocalPersistence); } catch (e) { /* 기본값이 local */ }
+    M = { auth: auth, mod: authMod };
+    return M;
+  }
+
+  async function applyUser(u) {
+    if (!u) {
+      user = null; token = '';
+      if (state === 'denied') { emit(); return; }   /* 방금 다른 계정이라 내쫓은 경우 — 안내를 남긴다 */
+      setState('signedout', '');
+      return;
+    }
+    const email = String(u.email || '').toLowerCase();
+    if (email !== OWNER_EMAIL) {
+      const bad = u.email || '알 수 없는 계정';
+      try { await M.mod.signOut(M.auth); } catch (e) { /* 무시 */ }
+      user = null; token = '';
+      setState('denied', '이 계정(' + bad + ')은 전하의 계정이 아니옵니다 — ' + OWNER_EMAIL + ' 계정으로 로그인하시오.');
+      return;
+    }
+    user = { uid: u.uid, email: u.email, name: u.displayName || '' };
+    try { token = await u.getIdToken(); } catch (e) { token = ''; }
+    if (!token) { setState('error', '로그인 토큰을 받지 못했소이다. 다시 시도해 주시오.'); return; }
+    setState('signedin', '');
+  }
+
+  async function init() {
+    try {
+      const m = await loadSdk();
+      try { await m.mod.getRedirectResult(m.auth); } catch (e) { /* 아래 onIdTokenChanged 가 이어받는다 */ }
+      m.mod.onIdTokenChanged(m.auth, function (u) {
+        applyUser(u).catch(function (e) {
+          setState('error', '로그인 상태를 확인하지 못했소이다: ' + ((e && e.message) || e));
+        });
+      });
+      /* 토큰은 1시간이면 만료 — 45분마다 미리 새로 받아 둔다 (SDK 자동 갱신이 안 도는 환경 대비) */
+      if (!timer) timer = setInterval(function () {
+        if (!M || state !== 'signedin' || !M.auth.currentUser) return;
+        M.auth.currentUser.getIdToken(true).catch(function () { /* 다음 차례에 재시도 */ });
+      }, 45 * 60 * 1000);
+    } catch (e) {
+      setState('error', '로그인 모듈을 불러오지 못했소이다. 인터넷을 확인하고 다시 열어 주시오.');
+    }
+  }
+
+  async function refresh(force) {
+    try {
+      const m = await loadSdk();
+      const u = m.auth.currentUser;
+      if (!u) return '';
+      token = await u.getIdToken(!!force);
+      return token;
+    } catch (e) { return token || ''; }
+  }
+
+  async function signIn() {
+    if (busy) return;
+    busy = true;
+    try {
+      const m = await loadSdk();
+      if (state === 'denied') setState('signedout', '');
+      msg = 'Google 로그인 창을 여는 중이옵니다…'; emit();
+      const provider = new m.mod.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      try {
+        await m.mod.signInWithPopup(m.auth, provider);
+        return;   /* 성공하면 onIdTokenChanged → applyUser 가 이어 간다 */
+      } catch (e) {
+        const code = (e && e.code) || '';
+        if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/web-storage-unsupported') {
+          /* 팝업이 막히면 같은 창에서 넘겨받는 리다이렉트 로그인으로 */
+          try { await m.mod.signInWithRedirect(m.auth, provider); return; } catch (e2) { /* 아래에서 안내 */ }
+        }
+        if (code === 'auth/cancelled-popup-request') { msg = ''; emit(); return; }
+        if (code === 'auth/popup-closed-by-user') { setState('signedout', '로그인 창이 닫혔소이다. 다시 눌러 주시오.'); return; }
+        if (code === 'auth/unauthorized-domain') { setState('error', '이 주소는 Firebase 승인 도메인에 없소이다(승인된 도메인에 suths778-dotcom.github.io 를 더해야 하오).'); return; }
+        if (code === 'auth/network-request-failed') { setState('signedout', '인터넷에 닿지 못했소이다. 연결을 확인하고 다시 눌러 주시오.'); return; }
+        setState('error', '로그인하지 못했소이다: ' + (code || (e && e.message) || e));
+      }
+    } catch (e) {
+      setState('error', '로그인 모듈을 불러오지 못했소이다. 인터넷을 확인하고 다시 열어 주시오.');
+    } finally { busy = false; }
+  }
+
+  async function signOut() {
+    try { if (M) await M.mod.signOut(M.auth); } catch (e) { /* 무시 */ }
+    user = null; token = '';
+    setState('signedout', '');
+  }
+
+  return {
+    init: init,
+    signIn: signIn,
+    signOut: signOut,
+    refresh: refresh,
+    subscribe: function (fn) { subs.push(fn); try { fn(state, user); } catch (e) { console.error(e); } },
+    getToken: function () { return token; },
+    user: function () { return user; },
+    state: function () { return state; },
+    message: function () { return msg; },
+    signedIn: function () { return state === 'signedin'; }
   };
 })();
 
@@ -815,7 +1033,7 @@ function backupAiKeyToRemote(seat) {
   const patch = {};
   patch[field] = key;
   patch.updatedAt = at;
-  Store.writeAiConfig(patch);
+  Store.writeAiConfig(patch).catch(function () { /* 토큰이 없거나 네트워크 오류면 다음 저장 때 다시 */ });
   /* 방금 내가 쓴 값이니 다음에 열 때 다시 덮어쓰지 않게 맞춘 시각을 적어 둔다 */
   const sync = readAiSync();
   sync[seat] = at;
@@ -2463,6 +2681,16 @@ const App = (function () {
   let aiBusy = {};
   let chatPinned = true;
 
+  /* --- 전하 Google 로그인 (2026-12-29 Firebase 보안 잠금 — B안) ---
+     office 데이터(대화·회의·보드·단톡방·아침 조사)는 비로그인으로도 그대로 실시간 동기화되고,
+     AI 열쇠 노드(office/aiConfig)만 전하 소유자 계정(suths778@gmail.com) 전용으로 잠겨 있다.
+     로그인(ID 토큰)은 그 열쇠를 읽고 쓸 때만 붙는다. */
+  let authState = 'checking';
+  let authTok = '';
+  let authBound = false;
+  let authHidden = false;
+  let unauthAt = 0;
+
   /* --- 💬 단톡방 상태 --- */
   let gcChannel = loadGcChannel();
   let gcTargets = loadGcTargets();     /* { gemini:false } 처럼 명시로 끈 자리만 false, 없는 칸은 참여 */
@@ -2500,25 +2728,130 @@ const App = (function () {
       if (!mm || !mm.waitingRound) return;
       Store.setMeeting(id, { driver: null, driverTs: 0 });
     });
-    if (saved && saved.url) {
-      Store.connect(saved).then(function () {
-        /* 실시간 DB에 붙었으면 정승·대제학의 열쇠를 DB에서 자동으로 가져온다 */
-        pullAiKeysFromRemote();
-        /* 신하별 업무분장이 아직 DB에 없으면 기본값을 한 번 올려 둔다 */
-        ensureGcRoles();
-      }).catch(function () {
+    bindAuthGate();
+    if (saved && saved.url && !isDefaultDb(saved.url)) {
+      /* 다른 DB 주소를 직접 넣은 기기 — 예전처럼 그 주소에 그대로 붙는다 */
+      Store.connect(saved).then(afterRemoteConnect).catch(function () {
         Store.useLocal();
         toast('실시간 DB에 닿지 못했습니다. 한지 모드로 시작합니다.');
       });
-    } else {
-      /* 저장값 없음 → 기본 실시간 DB로 자동 연결, 전하가 '한지 모드로'를 저장했으면(url:'') 한지 모드 */
+    } else if (saved && !saved.url) {
+      /* 전하가 '한지 모드로'를 골라 둔 기기 — 이 브라우저 저장만 쓴다 */
+      authHidden = true;
+      authState = 'signedout';
       Store.useLocal();
+      updateAuthUi();
+    } else {
+      /* 기본 실시간 DB — 비로그인으로도 office 데이터는 그대로 실시간 연결(B안) */
+      Store.useLocal();
+      connectPublic().then(function () { Auth.init(); });
     }
     clock();
     setInterval(clock, 15000);
     window.addEventListener('office-error', function (e) { toast(e.detail); });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { closeSettings(); closeInstallGuide(); }
+    });
+  }
+
+  /* --- 전하 Google 로그인 · 실시간 연결 (2026-12-29 Firebase 보안 잠금 — B안) --- */
+  function afterRemoteConnect() {
+    /* 실시간 DB에 붙었으면 정승·대제학의 열쇠를 비공개 노드(office/aiConfig)에서 자동으로 가져온다(로그인했을 때만) */
+    pullAiKeysFromRemote();
+    /* 신하별 업무분장이 아직 DB에 없으면 기본값을 한 번 올려 둔다 */
+    ensureGcRoles();
+  }
+
+  function isDefaultDb(u) {
+    return String(u || '').trim().replace(/\/+$/, '') === DEFAULT_DB_URL;
+  }
+
+  /* 기본 DB에 비로그인으로 붙는다 — office 데이터는 모두 열려 있다(B안 규칙) */
+  async function connectPublic() {
+    try {
+      await Store.connectAuth(DEFAULT_DB_URL, '');
+      afterRemoteConnect();
+    } catch (e) {
+      Store.useLocal();
+      toast('실시간 DB에 닿지 못했습니다. 한지 모드로 시작합니다.');
+    }
+  }
+
+  function updateAuthUi() {
+    const btn = $('#authLock');
+    if (btn) {
+      btn.hidden = !!authHidden;
+      if (authState === 'signedin') {
+        btn.textContent = '🔒';
+        btn.title = '전하 Google 로그인됨 — 누르면 로그아웃';
+        btn.classList.add('on');
+      } else {
+        btn.textContent = '🔐 로그인';
+        btn.title = '전하의 Google 계정으로 로그인 (AI 열쇠 자동 연결)';
+        btn.classList.remove('on');
+      }
+    }
+    const st = $('#authStatus');
+    if (st) {
+      if (authState === 'signedin') {
+        const u = Auth.user();
+        st.textContent = '전하 계정(' + ((u && u.email) || OWNER_EMAIL) + ')으로 로그인되어 있옵니다 — AI 열쇠가 자동 연결됩니다.';
+        st.className = 'status ok';
+      } else if (authState === 'checking') {
+        st.textContent = '로그인 상태를 확인하는 중이옵니다…';
+        st.className = 'status info';
+      } else if (authState === 'denied' || authState === 'error') {
+        st.textContent = Auth.message() || '로그인하지 못했소이다.';
+        st.className = 'status err';
+      } else {
+        st.textContent = '로그인하지 않았소이다 — 전하의 Google 계정으로 로그인하면 AI 열쇠를 기기끼리 자동으로 맞춥니다. (지금도 대화·회의는 그대로 실시간 동작하오)';
+        st.className = 'status info';
+      }
+    }
+  }
+
+  function bindAuthGate() {
+    if (authBound) return;
+    authBound = true;
+
+    const lockBtn = $('#authLock');
+    if (lockBtn) lockBtn.addEventListener('click', function () {
+      if (Auth.signedIn()) {
+        if (!window.confirm('전하의 Google 로그인을 풀겠습니까? (다시 들어오려면 한 번 더 로그인하면 되옵니다)')) return;
+        Auth.signOut();
+      } else {
+        Auth.signIn();
+      }
+    });
+    const sLogin = $('#authLoginBtn');
+    if (sLogin) sLogin.addEventListener('click', function () { Auth.signIn(); });
+    const sLogout = $('#authLogoutBtn');
+    if (sLogout) sLogout.addEventListener('click', function () { Auth.signOut(); });
+
+    /* 토큰이 만료돼 private 노드(office/aiConfig)가 401 을 내면 한 번 새 토큰으로 다시 시도한다 */
+    window.addEventListener('office-unauth', function (e) {
+      const now = Date.now();
+      if (now - unauthAt < 15000) return;
+      unauthAt = now;
+      if (Number(e.detail) === 401 && Auth.signedIn()) Auth.refresh(true);
+    });
+
+    Auth.subscribe(function (st, u) {
+      authState = st;
+      updateAuthUi();
+      const tok = Auth.getToken();
+      if (st === 'signedin') {
+        if (tok && tok !== authTok) {
+          authTok = tok;
+          /* 로그인했으면 AI 열쇠를 비공개 노드에서 자동으로 당겨온다 (키 칸이 빈 기기만 채워진다) */
+          if (Store.mode() === 'fb') pullAiKeysFromRemote();
+        }
+      } else if (st === 'signedout' || st === 'denied') {
+        authTok = '';
+        if (st === 'denied') toast(Auth.message());
+      } else if (st === 'error') {
+        toast(Auth.message());
+      }
     });
   }
 
@@ -5283,7 +5616,8 @@ const App = (function () {
     const c = Store.cfg();
     const base = new URL('ai.html', location.href);
     if (c.url) base.searchParams.set('db', c.url);
-    if (c.auth) base.searchParams.set('auth', c.auth);
+    /* 전하 로그인 토큰은 1시간이면 만료되므로 AI 주소에 담아 퍼뜨리지 않는다 */
+    if (c.auth && !Auth.signedIn()) base.searchParams.set('auth', c.auth);
     base.searchParams.set('pickle', pickleId);
     base.searchParams.set('token', t.token);
     const url = base.toString();
@@ -5354,7 +5688,9 @@ const App = (function () {
     const c = Store.cfg();
     $('#dbUrl').value = c.url || DEFAULT_DB_URL;
     $('#dbUrl').placeholder = DEFAULT_DB_URL;
-    $('#dbAuth').value = c.auth || '';
+    /* 전하 로그인 토큰은 1시간이면 만료되는 것이라 입력칸에 보여 주지 않는다 */
+    $('#dbAuth').value = (c.auth && !(isDefaultDb(c.url) && Auth.signedIn())) ? c.auth : '';
+    updateAuthUi();
     const ai = readAI();
     AI_ORDER.forEach(function (seat) { fillSeatBox(seat, ai[seat] || { key: '', model: '' }); });
     let dbMsg;
@@ -5390,28 +5726,35 @@ const App = (function () {
   function bindSettings() {
     $('#dbSave').addEventListener('click', async function () {
       const url = $('#dbUrl').value.trim() || DEFAULT_DB_URL;
+      const manual = $('#dbAuth').value.trim();
       setStatus('dbStatus', '연결하는 중…', 'info');
       try {
-        await Store.connect({ url: url, auth: $('#dbAuth').value.trim() });
+        if (!manual && isDefaultDb(url)) {
+          await Store.connectAuth(url, '');
+        } else {
+          await Store.connect({ url: url, auth: manual });
+        }
         setStatus('dbStatus', '연결되었습니다. 이제 회의실·보드·비서 상태가 실시간으로 오갑니다.', 'ok');
         toast('실시간 DB에 연결되었습니다');
         renderTokens();
         pullAiKeysFromRemote();
       } catch (err) {
         Store.useLocal();
-        setStatus('dbStatus', '연결 실패: ' + (err.message || err) + ' — 규칙(Read/Write 허용)을 확인하십시오.', 'err');
+        const m = String((err && err.message) || err);
+        setStatus('dbStatus', '연결 실패: ' + m + ' — 주소와 규칙을 확인하십시오.', 'err');
       }
     });
 
     $('#dbTest').addEventListener('click', async function () {
       const url = $('#dbUrl').value.trim().replace(/\/+$/, '');
       if (!url) { setStatus('dbStatus', 'DB 주소를 넣어 주십시오', 'err'); return; }
-      const full = (/^https?:\/\//i.test(url) ? url : 'https://' + url) + '/.json' + ($('#dbAuth').value.trim() ? '?auth=' + encodeURIComponent($('#dbAuth').value.trim()) : '');
+      const tok = $('#dbAuth').value.trim();
+      const full = (/^https?:\/\//i.test(url) ? url : 'https://' + url) + '/.json' + (tok ? '?auth=' + encodeURIComponent(tok) : '');
       setStatus('dbStatus', '확인하는 중…', 'info');
       try {
         const r = await fetch(full);
         if (r.ok) setStatus('dbStatus', 'DB 응답 정상 (HTTP ' + r.status + ')', 'ok');
-        else setStatus('dbStatus', 'DB 응답 HTTP ' + r.status + ' — 주소와 규칙을 확인하십시오', 'err');
+        else setStatus('dbStatus', 'DB 응답 HTTP ' + r.status + ' — 주소와 규칙, 로그인 상태를 확인하십시오', 'err');
       } catch (err) {
         setStatus('dbStatus', '연결할 수 없습니다: ' + (err.message || err), 'err');
       }
@@ -5419,6 +5762,8 @@ const App = (function () {
 
     $('#dbLocal').addEventListener('click', function () {
       Store.localOnly();
+      authHidden = true;
+      updateAuthUi();
       setStatus('dbStatus', '한지 모드(이 브라우저 저장)로 돌아왔습니다.', 'info');
       toast('한지 모드로 전환했습니다');
     });
